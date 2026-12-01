@@ -77,6 +77,8 @@
   </div>
   <div class="card" id="card-cuit-reel" style="display:none;">
     <h2>🔥 Tradition réellement cuite <small id="date-cuit-reel" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
+    <input type="date" id="jour-cuit-reel" onchange="afficherCuitReel(this.value)" style="margin-bottom:8px;">
+    <button class="secondaire" onclick="afficherCuitReel('semaine')" style="margin:0 0 8px;">↩️ Même jour la semaine dernière</button>
     <div id="contenu-cuit-reel"></div>
   </div>
   <div class="card">
@@ -117,6 +119,15 @@ const PRODUITS_BOULANGERIE = [
   { nom: "Brique d'épeautre", unite: 'kg' },
   { nom: 'Pains au maïs', unite: 'kg' }
 ];
+// Saisies de l'après-midi (par Adel) : affichées et téléchargées, mais pas dans le formulaire
+const EXTRAS_BOULANGERIE = [
+  { nom: 'Tradition après-midi', unite: 'pièce' },
+  { nom: 'Tradition pas cuite', unite: 'pièce' },
+  { nom: 'Tradition pas cuite après-midi', unite: 'pièce' }
+];
+const TOUS_PRODUITS = PRODUITS_BOULANGERIE.concat(EXTRAS_BOULANGERIE);
+const LIBELLES = { 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi' };
+const lib = (n) => LIBELLES[n] || n;
 
 function afficherFormulaireProduction() {
   document.getElementById('liste-produits-production').innerHTML = PRODUITS_BOULANGERIE.map(p => `
@@ -200,8 +211,8 @@ async function afficherDocument() {
   const date = jourSelectionneProduction();
   const totaux = await obtenirTotalDuJour(date);
 
-  const lignesDoc = PRODUITS_BOULANGERIE.map(p => `
-    <div class="ligne-doc"><span>${p.nom}</span><strong>${totaux[p.nom]} ${p.unite}</strong></div>
+  const lignesDoc = TOUS_PRODUITS.filter(p => PRODUITS_BOULANGERIE.includes(p) || totaux[p.nom] > 0).map(p => `
+    <div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${totaux[p.nom] || 0} ${p.unite}</strong></div>
   `).join('');
 
   zone.innerHTML = `
@@ -241,9 +252,9 @@ async function basculerTotalMois() {
 
   if (resultat.erreur) { zone.innerHTML = `<p>Erreur : ${resultat.erreur}</p>`; zone.style.display = 'block'; return; }
 
-  const lignesDoc = PRODUITS_BOULANGERIE
+  const lignesDoc = TOUS_PRODUITS
     .filter(p => resultat.totaux[p.nom])
-    .map(p => `<div class="ligne-doc"><span>${p.nom}</span><strong>${resultat.totaux[p.nom]} ${p.unite}</strong></div>`)
+    .map(p => `<div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${resultat.totaux[p.nom]} ${p.unite}</strong></div>`)
     .join('');
 
   zone.innerHTML = `
@@ -263,8 +274,8 @@ async function telechargerProductionMois() {
 
   const lignes = [['Mois', mois + '/' + an], ['']];
   lignes.push(['Produit', 'Quantité totale', 'Unité']);
-  PRODUITS_BOULANGERIE.forEach(p => {
-    if (totaux[p.nom]) lignes.push([p.nom, totaux[p.nom], p.unite]);
+  TOUS_PRODUITS.forEach(p => {
+    if (totaux[p.nom]) lignes.push([lib(p.nom), totaux[p.nom], p.unite]);
   });
 
   const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
@@ -301,7 +312,7 @@ async function chargerLignesAnnee() {
 }
 
 function ordreProduits(noms) {
-  const connus = PRODUITS_BOULANGERIE.map(p => p.nom);
+  const connus = TOUS_PRODUITS.map(p => p.nom);
   return noms.slice().sort((a, b) => {
     const ia = connus.indexOf(a), ib = connus.indexOf(b);
     return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib) || a.localeCompare(b);
@@ -339,7 +350,7 @@ function dessinerHistoriqueAnnee() {
   const totalAn = {};
   historiqueAnnee.forEach(l => { totalAn[l.produit] = (totalAn[l.produit] || 0) + parseFloat(l.quantite); });
   const lignesAn = ordreProduits(Object.keys(totalAn)).map(n =>
-    `<div class="ligne-doc"><span>${n}</span><strong>${formaterNombre(totalAn[n])}</strong></div>`).join('');
+    `<div class="ligne-doc"><span>${lib(n)}</span><strong>${formaterNombre(totalAn[n])}</strong></div>`).join('');
 
   // 2) Onglets des mois
   const nomMois = (m) => {
@@ -355,14 +366,14 @@ function dessinerHistoriqueAnnee() {
   const totalMois = {};
   duMois.forEach(l => { totalMois[l.produit] = (totalMois[l.produit] || 0) + parseFloat(l.quantite); });
   const lignesMois = ordreProduits(Object.keys(totalMois)).map(n =>
-    `<div class="ligne-doc"><span>${n}</span><strong>${formaterNombre(totalMois[n])}</strong></div>`).join('');
+    `<div class="ligne-doc"><span>${lib(n)}</span><strong>${formaterNombre(totalMois[n])}</strong></div>`).join('');
 
   const parJour = {};
   duMois.forEach(l => { (parJour[l.date_production] = parJour[l.date_production] || {})[l.produit] = parseFloat(l.quantite); });
   const jours = Object.keys(parJour).sort().reverse().map(d => {
     const [an, mo, jo] = d.split('-').map(Number);
     const titre = new Date(an, mo - 1, jo).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const detail = ordreProduits(Object.keys(parJour[d])).map(n => `${n} ${formaterNombre(parJour[d][n])}`).join(' · ');
+    const detail = ordreProduits(Object.keys(parJour[d])).map(n => `${lib(n)} ${formaterNombre(parJour[d][n])}`).join(' · ');
     return `<div class="jour-histo"><b>${titre}</b>${detail}</div>`;
   }).join('');
 
@@ -384,7 +395,7 @@ async function telechargerHistoriqueAnnuel() {
 
   const lignes = [['Date', 'Produit', 'Quantité', 'Unité', 'Enregistré par']];
   data.forEach(l => {
-    lignes.push([l.date_production.split('-').reverse().join('/'), l.produit, l.quantite, l.unite || '', l.enregistre_par || '']);
+    lignes.push([l.date_production.split('-').reverse().join('/'), lib(l.produit), l.quantite, l.unite || '', l.enregistre_par || '']);
   });
 
   const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
@@ -401,11 +412,14 @@ async function telechargerHistoriqueAnnuel() {
 
 window.INACTIVITE_RETOUR_ACCUEIL = true;
 
-async function afficherCuitReel() {
-  const d = new Date(); d.setDate(d.getDate() - 7);
+async function afficherCuitReel(choix) {
+  let d = new Date();
+  if (choix === 'semaine') d.setDate(d.getDate() - 7);
+  else if (choix) d = new Date(choix + 'T12:00:00');
   const date = dateLocale(d);
+  document.getElementById('jour-cuit-reel').value = date;
   document.getElementById('card-cuit-reel').style.display = 'block';
-  document.getElementById('date-cuit-reel').textContent = '(il y a 7 jours : ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
+  document.getElementById('date-cuit-reel').textContent = '(' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
   const noms = ['Tradition', 'Tradition après-midi', 'Tradition pas cuite', 'Tradition pas cuite après-midi'];
   const { data, error } = await supabaseClient.from('production_jour').select('produit, quantite')
     .eq('atelier', 'boulangerie').eq('date_production', date).in('produit', noms);
@@ -421,7 +435,7 @@ async function afficherCuitReel() {
   const ligne = (titre, faites, cassees) => `
     <div style="padding:10px 0;border-top:1px solid #f0ebe3;">
       <b>${titre}</b> : ${faites} faites ${bacs(faites)}${cassees ? ', <span style="color:#B00020;font-weight:700;">' + cassees + ' cassées ' + bacs(cassees) + '</span>' : ''}, donc <b>${faites - cassees} cuites</b> ${bacs(faites - cassees)}
-      ${cassees ? '<div style="margin-top:4px;color:#B00020;font-weight:600;">➜ prévoir ' + cassees + ' de moins ' + bacs(cassees) + ' la semaine prochaine</div>' : ''}
+      ${cassees ? '<div style="margin-top:4px;color:#B00020;font-weight:600;">➜ prévoir ' + cassees + ' de moins ' + bacs(cassees) + ' le même jour la semaine prochaine</div>' : ''}
     </div>`;
   zone.innerHTML = `
     <p style="font-size:42px;font-weight:700;margin:0;font-family:'Fraunces',serif;">${total} <small style="font-size:16px;font-weight:400;opacity:.6;">traditions cuites <span style="font-size:15px;">${bacs(total)}</span></small></p>
