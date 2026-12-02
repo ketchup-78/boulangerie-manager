@@ -1,0 +1,36 @@
+/* Habillage « pro » — couleurs et style communs à toutes les pages */
+:root{--accent:#D81B7B;--accent-dark:#A8135E;--bg:#F7F2EC;--ink:#2A1D18;--radius:18px;--ombre:0 1px 2px rgba(42,29,24,.06),0 6px 18px rgba(42,29,24,.06);}
+body{background:var(--bg);}
+/* Bandeau du haut : fond foncé + fin trait rose */
+header{background:var(--ink)!important;border-bottom:3px solid var(--accent);}
+/* Cartes */
+.card,.tuile,a.choice,.raccourci,.carte{box-shadow:var(--ombre)!important;}
+.card,.tuile,a.choice{border-radius:18px;}
+/* Boutons principaux : rose, texte blanc */
+button.primary,.primary,.primaire,.btn,.plus,.qte button.plus,#bouton-notifs,
+[style*="background:var(--accent)"],[style*="background: var(--accent)"],[style*="background:#D81B7B"]{color:#fff!important;}
+button.primary,.primaire,.btn,#bouton-notifs{box-shadow:0 6px 16px rgba(216,27,123,.25);}
+/* Logo dans le bandeau du haut */
+.logo-lien{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;text-decoration:none;}
+.logo-entete{height:46px;max-width:100%;width:auto;object-fit:contain;}
+/* Petits ronds du bandeau (retour, accueil, profil) */
+header a[href="index.html"],header button[onclick="effacerProfil()"],header div[title="Profil verrouillé sur cette page"],#bouton-retour{
+  width:44px!important;height:44px!important;border-radius:50%!important;background:rgba(255,255,255,.1)!important;
+  color:#fff!important;border:1px solid rgba(255,255,255,.2)!important;display:inline-flex;align-items:center;justify-content:center;
+  font-size:15px!important;font-weight:700;padding:0;cursor:pointer;flex-shrink:0;letter-spacing:.02em;}
+header svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+#bandeau-profil{display:none!important;}
+/* Titre de la page sous le bandeau */
+.barre-titre{padding:18px 20px 0;max-width:900px;margin:0 auto;}
+.barre-titre h1{margin:0!important;font-family:'Fraunces',serif;font-size:26px!important;font-weight:600;color:var(--ink);text-align:left!important;flex:none;}
+/* Raccourcis et tuiles : icône dans une pastille rose clair */
+.raccourci{background:#fff!important;border-radius:16px!important;color:var(--ink)!important;font-weight:600;}
+.ico-pastille,.raccourci>span:first-child,.tuile .ico,a.choice .emoji{
+  display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;border-radius:13px;
+  background:#FBE4F0;color:var(--accent);font-size:0!important;flex-shrink:0;margin:0 auto 4px;}
+.tuile .ico,a.choice .emoji{margin:0;width:52px;height:52px;border-radius:15px;}
+.ico-pastille svg,.raccourci>span:first-child svg,.tuile .ico svg,a.choice .emoji svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+/* Pages client (Casino, L'Escale) */
+header.entete-client{text-align:center;padding:18px 20px 14px!important;}
+header.entete-client .logo-client{height:64px;width:auto;display:block;margin:0 auto;}
+header.entete-client .sous{opacity:.75;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:6px 0 0;}

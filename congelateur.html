@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg:#FAF7F2;--ink:#241A14;--accent:#C68A2E;--rouge:#B00020;--vert:#2E7D32;}
+  :root{--bg:#FAF7F2;--ink:#241A14;--accent:#D81B7B;--rouge:#B00020;--vert:#2E7D32;}
   *{box-sizing:border-box;touch-action:manipulation;}
   body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
   header{background:var(--ink);color:#fff;padding:22px 20px;display:flex;justify-content:space-between;align-items:center;}
@@ -34,7 +34,7 @@
   .ligne-bilan input{width:76px;border:1px solid #ddd;border-radius:10px;font-size:18px;text-align:center;padding:8px 0;}
   .conseil{color:#8a4b00;font-weight:600;font-size:14px;margin:0 0 6px;}
   .sel-jour{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-  .sel-jour button{border:none;background:#f1e4c8;border-radius:8px;padding:10px 16px;font-size:18px;}
+  .sel-jour button{border:none;background:#FBE4F0;border-radius:8px;padding:10px 16px;font-size:18px;}
   .sel-jour input{flex:1;padding:10px;font-size:16px;border-radius:10px;border:1px solid #ddd;}
   .primaire{width:100%;border:none;background:var(--accent);color:var(--ink);padding:16px;border-radius:14px;font-size:18px;font-weight:600;margin-top:10px;}
   .histo{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #f0ebe3;font-size:15px;}
@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -133,7 +134,7 @@ function retirer(i) {
   if (!n) { toast('Tape d\'abord un nombre', true); return; }
   if (n > p.stock) { toast('Il n\'y en a que ' + p.stock + ' en stock', true); return; }
   ouvrir(`<h3>${n} ${echap(p.produit)}</h3><p>Tu les sors pour quand ?</p>
-    <button style="background:#C98A26;color:#fff" onclick="validerSortie(${i},${n},0)">☀️ Aujourd'hui</button>
+    <button style="background:#D81B7B;color:#fff" onclick="validerSortie(${i},${n},0)">☀️ Aujourd'hui</button>
     <button style="background:#2C1F1A;color:#fff" onclick="validerSortie(${i},${n},1)">🌙 Demain</button>
     <button style="background:#eee" onclick="fermer()">Annuler</button>`);
 }
@@ -148,7 +149,7 @@ function corriger(i) {
   const p = produits[i];
   ouvrir(`<h3>Corriger ${echap(p.produit)}</h3><p>Combien y en a-t-il vraiment dans le congélateur ?</p>
     <input type="number" inputmode="numeric" min="0" id="reel" placeholder="${p.stock}">
-    <button style="background:#C98A26;color:#fff" onclick="validerCorrection(${i})">Valider</button>
+    <button style="background:#D81B7B;color:#fff" onclick="validerCorrection(${i})">Valider</button>
     <button style="background:#eee" onclick="fermer()">Annuler</button>`);
 }
 async function validerCorrection(i) {
@@ -250,5 +251,6 @@ initProfil(async (profil) => {
   }).subscribe();
 });
 </script>
+<script src="theme.js?v=1"></script>
 </body>
 </html>

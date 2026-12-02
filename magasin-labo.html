@@ -11,7 +11,7 @@
 <style>
   :root{
     --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#C68A2E; --accent-dark:#9C6B1E; --radius:18px;
+    --accent:#D81B7B; --accent-dark:#A8135E; --radius:18px;
   }
   *{box-sizing:border-box;}
   body{font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);}
@@ -25,11 +25,12 @@
   .demande small{opacity:.6;}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
   button.small{border:none; background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; flex-shrink:0;}
-  .done{color:var(--accent-dark, #9C6B1E); font-weight:600; font-size:14px;}
+  .done{color:var(--accent-dark, #A8135E); font-weight:600; font-size:14px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 
@@ -159,5 +160,6 @@ initProfil((profil) => {
 }, 'patisserie');
 
 </script>
+<script src="theme.js?v=1"></script>
 </body>
 </html>

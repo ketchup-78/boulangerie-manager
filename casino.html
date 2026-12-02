@@ -11,7 +11,7 @@
 <style>
   html,body,button,input,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
   button{-webkit-user-select:none;user-select:none;}
-  :root{--bg:#FAF7F2;--surface:#fff;--ink:#241A14;--accent:#C68A2E;--accent-dark:#9C6B1E;--danger:#B00020;--success:#16803C;--radius:18px;}
+  :root{--bg:#FAF7F2;--surface:#fff;--ink:#241A14;--accent:#D81B7B;--accent-dark:#A8135E;--danger:#B00020;--success:#16803C;--radius:18px;}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);padding-bottom:200px;}
   header{background:var(--ink);color:#fff;padding:26px 20px 22px;text-align:center;}
@@ -55,10 +55,11 @@
 </style>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
-<header>
-  <p class="nom">Pâtisserie Desauw Daniel</p>
+<header class="entete-client">
+  <img class="logo-client" src="logo-blanc.png" alt="Pâtisserie Desauw">
   <p class="sous">Commande Casino Shop</p>
 </header>
 
@@ -234,7 +235,7 @@ function limiteProduit(i) {
 function saisirQte(i, valeur) {
   const n = parseInt(valeur, 10);
   quantites[i] = isNaN(n) ? 0 : Math.max(0, Math.min(limiteProduit(i), n));
-  if (!isNaN(n) && n > limiteProduit(i)) { document.getElementById('n-' + i).value = quantites[i]; toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#9C6B1E'); }
+  if (!isNaN(n) && n > limiteProduit(i)) { document.getElementById('n-' + i).value = quantites[i]; toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E'); }
   document.getElementById('carte-' + i).classList.toggle('choisi', quantites[i] > 0);
   majBouton();
 }
@@ -245,7 +246,7 @@ function finSaisie(i) {
 
 function changerQte(i, delta) {
   const voulu = quantites[i] + delta;
-  if (voulu > limiteProduit(i)) toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#9C6B1E');
+  if (voulu > limiteProduit(i)) toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E');
   quantites[i] = Math.max(0, Math.min(limiteProduit(i), voulu));
   document.getElementById('n-' + i).value = quantites[i];
   document.getElementById('carte-' + i).classList.toggle('choisi', quantites[i] > 0);

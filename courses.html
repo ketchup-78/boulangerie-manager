@@ -11,7 +11,7 @@
 <style>
   :root{
     --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#C68A2E; --accent-dark:#9C6B1E; --danger:#B00020; --radius:18px;
+    --accent:#D81B7B; --accent-dark:#A8135E; --danger:#B00020; --radius:18px;
   }
   *{box-sizing:border-box;}
   body{font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);}
@@ -35,7 +35,7 @@
   .article:last-child{border-bottom:none;}
   .article input[type="checkbox"]{width:auto; margin-top:4px;}
   .badge{font-size:11px; font-weight:600; padding:3px 9px; border-radius:20px; display:inline-block; margin-top:4px;}
-  .badge.vente{background:#f1e4c8; color:#7a5a12;}
+  .badge.vente{background:#FBE4F0; color:#7a5a12;}
   .badge.boulangerie{background:#ead9c4; color:#7a4a1a;}
   .badge.patisserie{background:#f3ddea; color:#8a3a68;}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
@@ -45,6 +45,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 
@@ -131,7 +132,7 @@ function afficherCourses() {
     const nb = derniereListeCourses.filter(a => a.fournisseur === cle).length;
     const actif = fournisseurOuvert === cle;
     return `
-      <div onclick="ouvrirFournisseur('${cle}')" style="cursor:pointer; text-align:center; padding:16px 8px; border-radius:14px; background:${actif ? '#f1e4c8' : '#f7f4ee'}; flex:1; min-width:100px;">
+      <div onclick="ouvrirFournisseur('${cle}')" style="cursor:pointer; text-align:center; padding:16px 8px; border-radius:14px; background:${actif ? '#FBE4F0' : '#f7f4ee'}; flex:1; min-width:100px;">
         <div style="font-family:'Fraunces',serif; font-weight:700; font-size:15px;">${NOMS_FOURNISSEURS[cle]}</div>
         <div style="font-size:20px; font-weight:700; color:var(--accent-dark); margin-top:6px;">${nb}</div>
       </div>`;
@@ -221,5 +222,6 @@ initProfil((profil) => {
 });
 
 </script>
+<script src="theme.js?v=1"></script>
 </body>
 </html>

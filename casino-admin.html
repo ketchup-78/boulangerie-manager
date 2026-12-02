@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{--bg:#FAF7F2;--surface:#fff;--ink:#241A14;--accent:#C68A2E;--danger:#B00020;--radius:18px;}
+  :root{--bg:#FAF7F2;--surface:#fff;--ink:#241A14;--accent:#D81B7B;--danger:#B00020;--radius:18px;}
   *{box-sizing:border-box;}
   body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
   header{background:var(--ink);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px;}
@@ -47,6 +47,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 <header>
@@ -293,5 +294,6 @@ initProfil((profil) => {
   supabaseClient.channel('demandes-casino').on('postgres_changes', { event: '*', schema: 'public', table: 'demandes_casino' }, chargerDemandes).subscribe();
 });
 </script>
+<script src="theme.js?v=1"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 <style>
   :root{
     --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#C68A2E; --accent-dark:#9C6B1E;
+    --accent:#D81B7B; --accent-dark:#A8135E;
     --danger:#B00020; --success:#16803C; --radius:18px;
   }
   *{box-sizing:border-box;}
@@ -36,12 +36,13 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 
-<header>
-  <h1>🥖 Pâtisserie Desauw Daniel</h1>
-  <p>Choisis ton poste pour ce terminal</p>
+<header class="entete-client">
+  <img class="logo-client" src="logo-blanc.png" alt="Pâtisserie Desauw">
+  <p class="sous">Choisis ton poste pour ce terminal</p>
 </header>
 
 <main>
@@ -87,5 +88,6 @@
 
 <footer>Astuce : mets chaque tablette en favori directement sur sa page (boutique.html ou labo.html?atelier=...)</footer>
 
+<script src="theme.js?v=1"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
 <style>
   :root{
     --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#C68A2E; --accent-dark:#9C6B1E;
+    --accent:#D81B7B; --accent-dark:#A8135E;
     --danger:#B00020; --success:#16803C; --radius:18px;
   }
   *{box-sizing:border-box;}
@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
 
@@ -65,7 +66,7 @@
 </header>
 
 <main>
-  <a href="casino-admin.html" id="bandeau-demandes" style="display:none; background:#C68A2E; color:#241A14; text-decoration:none; font-weight:700; padding:16px; border-radius:14px; margin-bottom:16px; text-align:center;"></a>
+  <a href="casino-admin.html" id="bandeau-demandes" style="display:none; background:#D81B7B; color:#241A14; text-decoration:none; font-weight:700; padding:16px; border-radius:14px; margin-bottom:16px; text-align:center;"></a>
   <div class="card" id="card-pas-cuites" style="display:none;">
     <h2>🥖 Cuit ou pas cuit ?</h2>
     <div id="tuiles-tradition" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;"></div>
@@ -113,9 +114,9 @@
   <div class="card">
     <h2>🗓️ Vue de la semaine</h2>
     <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-      <button onclick="changerSemaineVue(-1)" style="border:none; background:#f1e4c8; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;">◀</button>
+      <button onclick="changerSemaineVue(-1)" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;">◀</button>
       <span id="label-semaine-vue" style="flex:1; text-align:center; font-size:13px; opacity:.7;"></span>
-      <button onclick="changerSemaineVue(1)" style="border:none; background:#f1e4c8; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;">▶</button>
+      <button onclick="changerSemaineVue(1)" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;">▶</button>
     </div>
     <div id="vue-semaine" style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;"></div>
   </div>
@@ -668,5 +669,6 @@ initProfil((profil) => {
 }, atelier);
 
 </script>
+<script src="theme.js?v=1"></script>
 </body>
 </html>

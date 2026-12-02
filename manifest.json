@@ -1,20 +1,12 @@
 {
-  "name": "Boulangerie Manager",
-  "short_name": "Boulangerie",
+  "name": "Pâtisserie Desauw Daniel",
+  "short_name": "Desauw",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#FAF7F2",
-  "theme_color": "#241A14",
+  "background_color": "#2A1D18",
+  "theme_color": "#2A1D18",
   "icons": [
-    {
-      "src": "icone-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icone-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
