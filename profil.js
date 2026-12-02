@@ -239,3 +239,24 @@ function demanderCodePin(employe, siValide) {
   document.getElementById('btn-annuler-pin').onclick = () => overlayPin.remove();
   champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') tenterValidation(); });
 }
+
+
+// ---------- Bouton « page précédente » sur toutes les pages (sauf l'accueil) ----------
+document.addEventListener('DOMContentLoaded', function () {
+  const page = location.pathname.split('/').pop();
+  if (page === '' || page === 'index.html') return;
+  const header = document.querySelector('header');
+  if (!header || document.getElementById('bouton-retour')) return;
+  const b = document.createElement('button');
+  b.id = 'bouton-retour';
+  b.type = 'button';
+  b.title = 'Page précédente';
+  b.textContent = '←';
+  b.setAttribute('aria-label', 'Page précédente');
+  b.style.cssText = 'width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:#fff;color:#241A14;font-size:24px;font-weight:700;cursor:pointer;padding:0;line-height:1;';
+  b.onclick = function () {
+    if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
+    else location.href = 'index.html';
+  };
+  header.insertBefore(b, header.firstChild);
+});

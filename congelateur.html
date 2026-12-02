@@ -57,7 +57,14 @@
 <link rel="icon" type="image/png" href="icone-192.png">
 </head>
 <body>
-<header><h1>❄️ Congélateur</h1><div style="text-align:right;"><span id="bandeau-profil"></span><br><a href="#" onclick="effacerProfil();return false;" style="color:#fff;opacity:.8;font-size:13px;">🔄 Changer de profil</a></div></header>
+<header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+  <a href="index.html" title="Accueil" style="display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#241A14; text-decoration:none; font-size:24px;">🏠</a>
+  <h1 style="margin:0; text-align:center; flex:1;">❄️ Congélateur</h1>
+  <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
+    <button onclick="effacerProfil()" title="Changer de profil" style="width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#241A14; font-size:26px; cursor:pointer; padding:0;">👨‍🍳</button>
+    <span id="bandeau-profil" style="font-size:10px; opacity:.8; margin-top:3px; text-align:center;"></span>
+  </div>
+</header>
 <main>
   <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock.</div>
   <h2 style="margin-top:6px;">Mon stock</h2>
@@ -81,7 +88,7 @@
 <div id="toast"></div>
 
 <script src="supabase-config.js?v=6"></script>
-<script src="profil.js?v=14"></script>
+<script src="profil.js?v=16"></script>
 <script>
 let peutModifier = false, produits = [], profilNom = null;
 const num = (v) => { const n = parseInt(v, 10); return n > 0 ? n : 0; };
