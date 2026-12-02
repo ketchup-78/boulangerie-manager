@@ -67,9 +67,11 @@
 <main id="contenu" style="display:none;">
   <a class="tuile" href="casino-admin.html"><span class="ico">🛍️</span><span><b>Boutique Casino</b><small>Produits, photos, demandes de retrait</small></span></a>
   <a class="tuile" id="tuile-escale" href="escale-admin.html" style="display:none;"><span class="ico">🛍️</span><span><b>Boutique L'Escale</b><small>Produits et photos</small></span></a>
+  <div id="info-clients"></div>
 </main>
 
 <script src="supabase-config.js?v=6"></script>
+<script src="info-boutique.js?v=1"></script>
 <script src="profil.js?v=16"></script>
 <script>
 initProfil((profil) => {
@@ -78,6 +80,7 @@ initProfil((profil) => {
   if (!estChef && nom !== 'mathieu') { document.getElementById('verrou').style.display = 'block'; return; }
   document.getElementById('contenu').style.display = 'block';
   document.getElementById('tuile-escale').style.display = 'flex';
+  initInfoClients('info-clients');
 }, 'boulangerie');
 </script>
 <script src="theme.js?v=1"></script>

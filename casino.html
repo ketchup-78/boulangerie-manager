@@ -72,6 +72,7 @@
 </div>
 
 <main id="boutique" style="display:none;">
+  <div id="bandeau-info"></div>
   <h2 style="margin-top:0;">Nos produits</h2>
   <div class="grille" id="grille"><p class="vide">Chargement…</p></div>
   <h2>Mes commandes à venir</h2>
@@ -98,6 +99,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="supabase-config.js?v=6"></script>
+<script src="info-boutique.js?v=1"></script>
 <script>
 let produits = [];
 let quantites = [];
@@ -151,6 +153,7 @@ function deconnecter() {
 }
 
 async function ouvrirBoutique() {
+  afficherInfoClient('casino');
   document.getElementById('boutique').style.display = 'block';
   document.getElementById('panier').style.display = 'block';
   const demain = new Date(); demain.setDate(demain.getDate() + 1);
