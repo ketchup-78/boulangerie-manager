@@ -100,6 +100,10 @@
       <span style="font-size:24px;">🏭</span>
       <span>Production</span>
     </a>
+    <a href="congelateur.html" id="lien-congelateur" class="raccourci" style="display:none;">
+      <span style="font-size:24px;">❄️</span>
+      <span>Congélateur</span>
+    </a>
     <a href="magasin-labo.html" id="lien-magasin" class="raccourci" style="display:none;">
       <span style="font-size:24px;">🛒</span>
       <span>Commande magasin</span>
@@ -629,6 +633,7 @@ function afficherRappelTemperature(manquants) {
 
 initProfil((profil) => {
   window.profilActuel = profil;
+  if (profil.role === 'chef' || (profil.nom || '').trim().toLowerCase() === 'maxence') document.getElementById('lien-congelateur').style.display = 'flex';
   // Profils qui ne voient pas certains raccourcis
   const MASQUES = { 'lola apprentie': ['lien-boutique-client', 'lien-facture-client', 'lien-production', 'lien-lot'] };
   (MASQUES[(profil.nom || '').trim().toLowerCase()] || []).forEach(id => {

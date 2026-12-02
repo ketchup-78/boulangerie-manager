@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Congélateur</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#FAF7F2;--ink:#241A14;--accent:#C68A2E;--rouge:#B00020;--vert:#2E7D32;}
+  *{box-sizing:border-box;touch-action:manipulation;}
+  body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
+  header{background:var(--ink);color:#fff;padding:22px 20px;display:flex;justify-content:space-between;align-items:center;}
+  header h1{margin:0;font-family:'Fraunces',serif;font-size:22px;}
+  main{padding:16px;max-width:520px;margin:auto;padding-bottom:60px;}
+  h2{font-family:'Fraunces',serif;font-size:21px;margin:22px 0 8px;}
+  .tot{opacity:.65;font-size:14px;margin:0 0 8px;}
+  .carte{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+  .haut{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .nom{font-weight:600;font-size:17px;}
+  .stock{font-family:'Fraunces',serif;font-weight:700;font-size:34px;}
+  .stock small{font:400 13px 'Inter';opacity:.55;}
+  .bas{color:var(--rouge);}
+  .badge{background:#FDE7EA;color:var(--rouge);font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;margin-left:6px;white-space:nowrap;}
+  .actions{display:flex;gap:8px;margin-top:8px;}
+  .actions input{width:80px;border:1px solid #ddd;border-radius:10px;font-size:20px;text-align:center;padding:8px 0;}
+  .actions button{flex:1;border:0;border-radius:10px;font-weight:700;font-size:16px;padding:12px;}
+  .moins{background:#F6DDE0;color:var(--rouge);} .plus{background:var(--accent);color:#fff;}
+  .lien{border:none;background:none;color:#7a6a5c;font-size:13px;text-decoration:underline;padding:6px 0 0;}
+  .ligne-bilan{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ebe3;}
+  .ligne-bilan:first-of-type{border-top:none;}
+  .ligne-bilan .nom{flex:1;font-size:16px;} .ligne-bilan small{display:block;font-weight:400;opacity:.6;font-size:13px;}
+  .ligne-bilan input{width:76px;border:1px solid #ddd;border-radius:10px;font-size:18px;text-align:center;padding:8px 0;}
+  .conseil{color:#8a4b00;font-weight:600;font-size:14px;margin:0 0 6px;}
+  .sel-jour{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .sel-jour button{border:none;background:#f1e4c8;border-radius:8px;padding:10px 16px;font-size:18px;}
+  .sel-jour input{flex:1;padding:10px;font-size:16px;border-radius:10px;border:1px solid #ddd;}
+  .primaire{width:100%;border:none;background:var(--accent);color:var(--ink);padding:16px;border-radius:14px;font-size:18px;font-weight:600;margin-top:10px;}
+  .histo{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #f0ebe3;font-size:15px;}
+  .histo:first-child{border-top:none;} .histo small{display:block;opacity:.6;}
+  .histo b.p{color:var(--vert);font-size:20px;} .histo b.m{color:var(--rouge);font-size:20px;}
+  .histo button{border:none;background:#eee;border-radius:8px;padding:4px 9px;margin-left:8px;}
+  .jour{padding:9px 0;border-top:1px solid #f0ebe3;font-size:14px;} .jour:first-child{border-top:none;} .jour b{display:block;font-size:15px;}
+  .vide{opacity:.5;margin:0;}
+  #voile{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  #boite{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 18px 30px;}
+  #boite h3{margin:0 0 6px;font-family:'Fraunces',serif;font-size:22px;} #boite p{margin:0 0 14px;opacity:.7;}
+  #boite button{display:block;width:100%;border:none;border-radius:14px;padding:18px;font-size:19px;font-weight:700;margin-top:10px;}
+  #boite input{width:100%;font-size:24px;text-align:center;padding:12px;border-radius:12px;border:1px solid #ddd;}
+  #toast{position:fixed;left:16px;right:16px;top:14px;background:var(--vert);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600;z-index:60;display:none;}
+  #toast.err{background:var(--rouge);}
+  .consult{background:#FFF6DD;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px;}
+</style>
+<link rel="stylesheet" href="responsive.css?v=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+</head>
+<body>
+<header><h1>❄️ Congélateur</h1><div style="text-align:right;"><span id="bandeau-profil"></span><br><a href="#" onclick="effacerProfil();return false;" style="color:#fff;opacity:.8;font-size:13px;">🔄 Changer de profil</a></div></header>
+<main>
+  <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock.</div>
+  <h2 style="margin-top:6px;">Mon stock</h2>
+  <p class="tot" id="total"></p>
+  <div id="stock"><p class="vide">Chargement...</p></div>
+
+  <h2>📊 Bilan du jour</h2>
+  <div class="carte">
+    <div class="sel-jour"><button onclick="changerJour(-1)">◀</button><input type="date" id="jour" onchange="chargerBilan()"><button onclick="changerJour(1)">▶</button></div>
+    <div id="bilan"><p class="vide">Chargement...</p></div>
+  </div>
+
+  <h2>📅 Sorties par jour</h2>
+  <div class="carte" id="par-jour"><p class="vide">Chargement...</p></div>
+
+  <h2>📜 Historique</h2>
+  <div class="carte" id="historique"><p class="vide">Chargement...</p></div>
+</main>
+
+<div id="voile" onclick="if(event.target===this)fermer()"><div id="boite"></div></div>
+<div id="toast"></div>
+
+<script src="supabase-config.js?v=6"></script>
+<script src="profil.js?v=14"></script>
+<script>
+let peutModifier = false, produits = [], profilNom = null;
+const num = (v) => { const n = parseInt(v, 10); return n > 0 ? n : 0; };
+const echap = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n) => Number(n).toLocaleString('fr-FR');
+const idp = (n) => 'p' + produits.findIndex(p => p.produit === n);
+function formatJour(d) { const [a, m, j] = d.split('-').map(Number); return new Date(a, m - 1, j).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function jourPlus(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return dateLocale(x); }
+function toast(t, err) { const e = document.getElementById('toast'); e.textContent = t; e.className = err ? 'err' : ''; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 3500); }
+function fermer() { document.getElementById('voile').style.display = 'none'; }
+function ouvrir(html) { document.getElementById('boite').innerHTML = html; document.getElementById('voile').style.display = 'flex'; }
+
+async function chargerStock() {
+  const { data, error } = await supabaseClient.from('congelateur_stock').select('*').order('ordre', { ascending: true });
+  const zone = document.getElementById('stock');
+  if (error) { zone.innerHTML = '<p class="vide">Erreur : ' + echap(error.message) + '</p>'; return; }
+  produits = data || [];
+  document.getElementById('total').textContent = 'Total : ' + fmt(produits.reduce((s, p) => s + p.stock, 0)) + ' pièces';
+  zone.innerHTML = produits.map((p, i) => {
+    const bas = p.stock <= p.seuil;
+    return `<div class="carte"><div class="haut"><span class="nom">${echap(p.produit)}${bas ? '<span class="badge">' + (p.stock <= 0 ? 'Vide' : 'Bientôt vide') + '</span>' : ''}</span>
+      <span class="stock ${bas ? 'bas' : ''}">${fmt(p.stock)} <small>pièces</small></span></div>
+      ${peutModifier ? `<div class="actions"><input type="number" inputmode="numeric" min="0" id="p${i}" placeholder="0">
+        <button class="moins" onclick="retirer(${i})">− Retirer</button><button class="plus" onclick="ajouter(${i})">+ Ajouter</button></div>
+        <button class="lien" onclick="corriger(${i})">Le stock est faux ? Corriger</button>` : ''}</div>`;
+  }).join('') || '<p class="vide">Aucun produit.</p>';
+}
+
+async function enregistrer(ligne) {
+  ligne.cree_par = profilNom;
+  const { error } = await supabaseClient.from('congelateur_mouvements').insert([ligne]);
+  if (error) { toast('Erreur : ' + error.message, true); return false; }
+  return true;
+}
+async function ajouter(i) {
+  const n = num(document.getElementById('p' + i).value);
+  if (!n) { toast('Tape d\'abord un nombre', true); return; }
+  if (await enregistrer({ produit: produits[i].produit, type: 'entree', quantite: n })) { toast('✅ +' + n + ' ' + produits[i].produit); toutRecharger(); }
+}
+function retirer(i) {
+  const p = produits[i], n = num(document.getElementById('p' + i).value);
+  if (!n) { toast('Tape d\'abord un nombre', true); return; }
+  if (n > p.stock) { toast('Il n\'y en a que ' + p.stock + ' en stock', true); return; }
+  ouvrir(`<h3>${n} ${echap(p.produit)}</h3><p>Tu les sors pour quand ?</p>
+    <button style="background:#C98A26;color:#fff" onclick="validerSortie(${i},${n},0)">☀️ Aujourd'hui</button>
+    <button style="background:#2C1F1A;color:#fff" onclick="validerSortie(${i},${n},1)">🌙 Demain</button>
+    <button style="background:#eee" onclick="fermer()">Annuler</button>`);
+}
+async function validerSortie(i, n, decalage) {
+  fermer();
+  const jour = jourPlus(dateLocale(), decalage);
+  if (await enregistrer({ produit: produits[i].produit, type: 'sortie', quantite: n, pour_le: jour })) {
+    toast('✅ −' + n + ' ' + produits[i].produit + (decalage ? ' (pour demain)' : ' (pour aujourd\'hui)')); toutRecharger();
+  }
+}
+function corriger(i) {
+  const p = produits[i];
+  ouvrir(`<h3>Corriger ${echap(p.produit)}</h3><p>Combien y en a-t-il vraiment dans le congélateur ?</p>
+    <input type="number" inputmode="numeric" min="0" id="reel" placeholder="${p.stock}">
+    <button style="background:#C98A26;color:#fff" onclick="validerCorrection(${i})">Valider</button>
+    <button style="background:#eee" onclick="fermer()">Annuler</button>`);
+}
+async function validerCorrection(i) {
+  const v = document.getElementById('reel').value; if (v === '') return;
+  const diff = parseInt(v, 10) - produits[i].stock; fermer();
+  if (!diff) return;
+  if (await enregistrer({ produit: produits[i].produit, type: diff > 0 ? 'entree' : 'sortie', quantite: Math.abs(diff), pour_le: null, note: 'correction' })) { toast('✅ Stock corrigé'); toutRecharger(); }
+}
+
+// ---------- Bilan du jour ----------
+function changerJour(n) { const e = document.getElementById('jour'); e.value = jourPlus(e.value || dateLocale(), n); chargerBilan(); }
+async function chargerBilan() {
+  const jour = document.getElementById('jour').value || dateLocale();
+  const zone = document.getElementById('bilan');
+  const [s, r] = await Promise.all([
+    supabaseClient.from('congelateur_mouvements').select('produit, quantite').eq('type', 'sortie').eq('pour_le', jour),
+    supabaseClient.from('congelateur_restes').select('produit, quantite').eq('date_jour', jour)
+  ]);
+  if (s.error) { zone.innerHTML = '<p class="vide">Erreur : ' + echap(s.error.message) + '</p>'; return; }
+  const sorti = {}; (s.data || []).forEach(l => { sorti[l.produit] = (sorti[l.produit] || 0) + l.quantite; });
+  const reste = {}; (r.data || []).forEach(l => { reste[l.produit] = l.quantite; });
+  const noms = Object.keys(sorti);
+  const sem = new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' });
+  if (!noms.length) { zone.innerHTML = '<p class="vide">Rien n\'a été sorti pour ce jour.</p>'; return; }
+  const ordre = produits.map(p => p.produit);
+  noms.sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b));
+  zone.innerHTML = '<p style="margin:0 0 6px;opacity:.7;font-size:14px;">Sorti pour le ' + echap(formatJour(jour)) + ' — ' + fmt(noms.reduce((t, n) => t + sorti[n], 0)) + ' pièces</p>' +
+    noms.map(n => {
+      const rs = reste[n];
+      const conseil = rs > 0 ? `<p class="conseil">➜ Il en est resté ${rs} : sors-en ${rs} de moins le ${echap(sem)} prochain.</p>` : (rs === 0 ? '<p class="conseil" style="color:#2E7D32;">Tout est parti ✅</p>' : '');
+      return `<div><div class="ligne-bilan"><span class="nom">${echap(n)}<small>Sorti : ${fmt(sorti[n])}</small></span>
+        ${peutModifier ? `<input type="number" inputmode="numeric" min="0" data-p="${echap(n)}" value="${rs ?? ''}" placeholder="Resté">` : (rs !== undefined ? '<b>Resté ' + rs + '</b>' : '')}</div>${conseil}</div>`;
+    }).join('') + (peutModifier ? '<button class="primaire" onclick="enregistrerBilan()">Enregistrer ce qui est resté</button>' : '');
+}
+async function enregistrerBilan() {
+  const jour = document.getElementById('jour').value || dateLocale();
+  const lignes = [...document.querySelectorAll('#bilan input[data-p]')].filter(e => e.value !== '')
+    .map(e => ({ date_jour: jour, produit: e.dataset.p, quantite: num(e.value), cree_par: profilNom }));
+  if (!lignes.length) { toast('Note ce qui est resté (0 si rien)', true); return; }
+  const { error } = await supabaseClient.from('congelateur_restes').upsert(lignes, { onConflict: 'date_jour,produit' });
+  if (error) { toast('Erreur : ' + error.message, true); return; }
+  toast('✅ Bilan enregistré'); chargerBilan(); chargerParJour();
+}
+
+// ---------- Sorties par jour ----------
+async function chargerParJour() {
+  const zone = document.getElementById('par-jour');
+  const depuis = jourPlus(dateLocale(), -14);
+  const [s, r] = await Promise.all([
+    supabaseClient.from('congelateur_mouvements').select('produit, quantite, pour_le').eq('type', 'sortie').gte('pour_le', depuis).order('pour_le', { ascending: false }),
+    supabaseClient.from('congelateur_restes').select('date_jour, produit, quantite').gte('date_jour', depuis)
+  ]);
+  if (s.error) { zone.innerHTML = '<p class="vide">Erreur : ' + echap(s.error.message) + '</p>'; return; }
+  const j = {};
+  (s.data || []).forEach(l => { const d = j[l.pour_le] = j[l.pour_le] || { sorti: {}, reste: {} }; d.sorti[l.produit] = (d.sorti[l.produit] || 0) + l.quantite; });
+  (r.data || []).forEach(l => { if (j[l.date_jour]) j[l.date_jour].reste[l.produit] = l.quantite; });
+  const jours = Object.keys(j).sort().reverse();
+  zone.innerHTML = jours.map(d => {
+    const tot = Object.values(j[d].sorti).reduce((a, b) => a + b, 0);
+    const detail = Object.keys(j[d].sorti).map(n => echap(n) + ' ' + j[d].sorti[n] + (j[d].reste[n] !== undefined ? ' (resté ' + j[d].reste[n] + ')' : '')).join(' · ');
+    return `<div class="jour"><b>${echap(formatJour(d))} : ${fmt(tot)} sorties</b>${detail}</div>`;
+  }).join('') || '<p class="vide">Pas encore de sorties.</p>';
+}
+
+// ---------- Historique ----------
+async function chargerHistorique() {
+  const zone = document.getElementById('historique');
+  const { data, error } = await supabaseClient.from('congelateur_mouvements').select('*').order('created_at', { ascending: false }).limit(40);
+  if (error) { zone.innerHTML = '<p class="vide">Erreur : ' + echap(error.message) + '</p>'; return; }
+  const auj = dateLocale();
+  zone.innerHTML = (data || []).map(m => {
+    const quand = new Date(m.created_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const pour = m.type === 'sortie' && m.pour_le ? ' · pour ' + (m.pour_le === auj ? 'aujourd\'hui' : m.pour_le === jourPlus(auj, 1) ? 'demain' : 'le ' + m.pour_le.split('-').reverse().join('/')) : '';
+    return `<div class="histo"><div>${echap(m.produit)}${m.note ? ' (' + echap(m.note) + ')' : ''}<small>${quand}${pour}${m.cree_par ? ' · ' + echap(m.cree_par) : ''}</small></div>
+      <div><b class="${m.type === 'entree' ? 'p' : 'm'}">${m.type === 'entree' ? '+' : '−'} ${m.quantite}</b>${peutModifier ? `<button onclick="annuler('${m.id}')" title="Annuler">✖</button>` : ''}</div></div>`;
+  }).join('') || '<p class="vide">Rien pour l\'instant.</p>';
+}
+async function annuler(id) {
+  if (!confirm('Annuler ce mouvement ? Le stock sera remis comme avant.')) return;
+  const { error } = await supabaseClient.from('congelateur_mouvements').delete().eq('id', id);
+  if (error) { toast('Erreur : ' + error.message, true); return; }
+  toast('Mouvement annulé'); toutRecharger();
+}
+
+function toutRecharger() { chargerStock(); chargerBilan(); chargerParJour(); chargerHistorique(); }
+
+window.INACTIVITE_RETOUR_ACCUEIL = true;
+initProfil(async (profil) => {
+  window.profilActuel = profil; profilNom = profil.nom;
+  const maxence = (profil.nom || '').trim().toLowerCase() === 'maxence';
+  if (!maxence && profil.role !== 'chef') { location.href = 'index.html'; return; }
+  peutModifier = maxence;
+  document.getElementById('consult').style.display = peutModifier ? 'none' : 'block';
+  document.getElementById('jour').value = dateLocale();
+  await chargerStock();
+  chargerBilan(); chargerParJour(); chargerHistorique();
+  supabaseClient.channel('congelateur').on('postgres_changes', { event: '*', schema: 'public', table: 'congelateur_mouvements' }, () => {
+    if (!document.getElementById('voile').style.display || document.getElementById('voile').style.display === 'none') toutRecharger();
+  }).subscribe();
+});
+</script>
+</body>
+</html>
