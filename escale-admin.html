@@ -7,6 +7,8 @@
 <title>Boutique L'Escale — gestion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{--bg:#FAF7F2;--surface:#fff;--ink:#241A14;--accent:#D81B7B;--danger:#B00020;--radius:18px;}
@@ -133,7 +135,7 @@ async function chargerProduits() {
   if (produits.length === 0) { zone.innerHTML = '<p class="empty">Aucun produit pour l\'instant.</p>'; return; }
   zone.innerHTML = produits.map((p, i) => `
     <div class="prod ${p.actif ? '' : 'cache'}">
-      <div class="vignette">${p.photo_url ? `<img src="${echapper(p.photo_url)}" alt="" style="object-position:${p.photo_x ?? 50}% ${p.photo_y ?? 50}%;">` : '🥖'}</div>
+      <div class="vignette">${p.photo_url ? `<img loading="lazy" decoding="async" src="${echapper(p.photo_url)}" alt="" style="object-position:${p.photo_x ?? 50}% ${p.photo_y ?? 50}%;">` : '🥖'}</div>
       <div class="infos">
         <div class="nom">${echapper(p.nom)}${p.actif ? '' : ' <small>(masqué)</small>'}</div>
         <div class="desc">${echapper(p.description || 'Pas de descriptif')} · ${p.atelier === 'patisserie' ? '🧁 Pâtisserie' : '🍞 Boulangerie'}</div>

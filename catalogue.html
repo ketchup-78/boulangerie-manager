@@ -7,6 +7,8 @@
 <title>Catalogue — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -117,7 +119,7 @@ function afficherCatalogue() {
 
   conteneur.innerHTML = resultats.map(p => `
     <div class="fiche">
-      ${p.photo_url ? `<img src="${p.photo_url}" alt="${p.nom}">` : ''}
+      ${p.photo_url ? `<img loading="lazy" decoding="async" src="${p.photo_url}" alt="${p.nom}">` : ''}
       <div class="contenu">
         <h3>${p.nom}</h3>
         ${p.description ? `<p>${p.description}</p>` : ''}
