@@ -88,7 +88,7 @@ function proposerNotifications(employe) {
   const b = document.createElement('button');
   b.id = 'bouton-notifs';
   b.textContent = '🔔 Activer les notifications';
-  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9000;border:none;background:#C68A2E;color:#241A14;padding:16px;border-radius:14px;font-size:17px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);';
+  b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9000;border:none;background:#D81B7B;color:#fff;padding:16px;border-radius:14px;font-size:17px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);';
   b.onclick = async () => {
     const reponse = await Notification.requestPermission();
     b.remove();
@@ -170,7 +170,7 @@ async function initProfil(callback, filtreService) {
             width:118px;padding:20px 8px;border:none;border-radius:16px;
             background:#FAF7F2;cursor:pointer;font-family:inherit;
             transition:transform .1s ease;">
-            <span style="width:56px;height:56px;border-radius:50%;background:#C68A2E;color:#241A14;
+            <span style="width:56px;height:56px;border-radius:50%;background:#D81B7B;color:#fff;
               display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;
               font-family:'Fraunces',serif;">
               ${e.nom.charAt(0).toUpperCase()}
@@ -216,7 +216,7 @@ function demanderCodePin(employe, siValide) {
       <h2 style="font-family:'Fraunces',serif;margin-top:0;">Code de ${employe.nom}</h2>
       <input id="saisie-pin" type="password" inputmode="numeric" maxlength="6" style="width:100%;padding:14px;border-radius:10px;border:1px solid #ddd;font-size:22px;text-align:center;letter-spacing:6px;" autofocus>
       <p id="erreur-pin" style="color:#B00020;font-size:13px;height:16px;margin:8px 0 0;"></p>
-      <button id="btn-valider-pin" style="width:100%;border:none;background:#C68A2E;color:#241A14;padding:14px;border-radius:12px;font-size:16px;font-weight:600;margin-top:10px;">Valider</button>
+      <button id="btn-valider-pin" style="width:100%;border:none;background:#D81B7B;color:#fff;padding:14px;border-radius:12px;font-size:16px;font-weight:600;margin-top:10px;">Valider</button>
       <button id="btn-annuler-pin" style="width:100%;border:none;background:none;color:#999;padding:10px;margin-top:4px;">Annuler</button>
     </div>`;
   document.body.appendChild(overlayPin);
