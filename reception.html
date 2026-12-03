@@ -46,6 +46,11 @@
   .surv .jours.rouge{background:#FDE3E3;color:#9B1C1C;} .surv .jours.orange{background:#FFE9CC;color:#8A4B00;} .surv .jours.vert{background:#DFF3E4;color:#14602F;}
   .surv button{border:none;background:#eee;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer;}
   .tag-utilise{opacity:.55;}
+  .modes{display:flex;gap:8px;margin-bottom:12px;}
+  .modes button{flex:1;border:2px solid #ddd;background:#fff;border-radius:12px;padding:12px 6px;font-size:14px;font-weight:700;cursor:pointer;}
+  .modes button.sel{border-color:var(--accent);background:#FBE4F0;}
+  .puce{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:#eee;margin-left:4px;vertical-align:middle;}
+  select{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;font-family:inherit;background:#fff;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -66,10 +71,20 @@
 <main id="zone-reception">
   <div class="card">
     <h2>Scanner une étiquette</h2>
+    <div class="modes">
+      <button id="mode-utilisation" class="sel" onclick="choisirMode('utilisation')">🔧 J'utilise un produit<br><small style="font-weight:500;opacity:.7;">suivi des lots</small></button>
+      <button id="mode-reception" onclick="choisirMode('reception')">📥 Je reçois<br><small style="font-weight:500;opacity:.7;">alerte DLC</small></button>
+    </div>
     <button class="scan-btn" onclick="document.getElementById('photo-etiquette').click()">📷 Prendre l'étiquette en photo</button>
     <input type="file" id="photo-etiquette" accept="image/*" capture="environment" style="display:none;" onchange="lireEtiquette(this)">
     <p class="etat-scan" id="etat-scan"></p>
     <div id="alerte-lot"></div>
+    <div id="bloc-utilisation" style="margin-top:12px;">
+      <label>Produit</label><input id="produit-util" placeholder="ex: Farine T65">
+      <label>Numéro de lot</label><input id="lot-util" placeholder="ex: L2456A">
+      <label>DLC / DDM (facultatif)</label><input id="date-util" type="date">
+      <button class="primary" onclick="noterUtilisation()">📝 Noter l'utilisation</button>
+    </div>
   </div>
 
   <div class="card">
@@ -78,7 +93,9 @@
     <input id="produit-reception" placeholder="ex: Farine T65">
     <label>Numéro de lot</label>
     <input id="lot-reception" placeholder="ex: L2456A">
-    <label>DLC (date limite de consommation)</label>
+    <label>Type de date</label>
+    <select id="type-reception"><option value="DLC">DLC (date limite de consommation)</option><option value="DDM">DDM (à consommer de préférence avant, ex. farine)</option></select>
+    <label>Date indiquée sur l'étiquette</label>
     <input id="dlc-reception" type="date">
     <label>Date de réception</label>
     <input id="date-reception" type="date">
@@ -89,6 +106,14 @@
     <h2>À surveiller</h2>
     <p style="margin:0 0 6px;font-size:13px;opacity:.65;">Les produits en stock, triés par DLC. Appuie sur « Utilisé » quand il n'y en a plus (ou rescanne l'étiquette).</p>
     <div id="liste-surveillance"><p class="empty">Chargement...</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Lots utilisés</h2>
+    <p style="margin:0 0 6px;font-size:13px;opacity:.65;">Chaque produit scanné en « J'utilise » est noté ici : tu sais quel lot a servi quel jour (pratique en cas de contrôle).</p>
+    <input type="date" id="jour-util" onchange="chargerUtilisations()">
+    <div id="liste-utilisations" style="margin-top:8px;"><p class="empty">Chargement...</p></div>
+    <button class="primary" onclick="telechargerUtilisations()">⬇️ Télécharger les lots utilisés (3 mois)</button>
   </div>
 
   <div class="card">
@@ -141,7 +166,7 @@ function datesDuTexte(t) {
 }
 function lireTexteEtiquette(texte) {
   const t = String(texte || '').replace(/\r/g, '');
-  const res = { produit: '', lot: '', dlc: '' };
+  const res = { produit: '', lot: '', dlc: '', type: 'DLC' };
   // Lot
   const ml = t.match(/(?:n[°o]?\s*(?:de\s*)?lot|lot|batch|l\s*:)\s*[:#.\-]?\s*([A-Z0-9][A-Z0-9\-\/.]{2,20})/i);
   if (ml) res.lot = ml[1].replace(/[.\-\/]+$/, '').toUpperCase();
@@ -155,6 +180,7 @@ function lireTexteEtiquette(texte) {
   }
   if (!meilleure && dates.length) meilleure = dates.map(x => x.d).sort().pop();
   res.dlc = meilleure || '';
+  res.type = /(ddm|dluo|de\s*pr[ée]f[ée]rence|best\s*before)/i.test(t) ? 'DDM' : 'DLC';
   // Produit : première ligne "propre" qui n'est pas une mention technique
   const exclure = /(lot|dlc|dluo|ddm|date|poids|net|kg|\bg\b|www|tel|t[ée]l|fabriqu|origine|conserv|ean|ingr[ée]dient|valeurs|nutri|adresse|france|produit de|consommer|tva|prix)/i;
   const lignes = t.split('\n').map(x => x.replace(/[^A-Za-zÀ-ÿ0-9' \-]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -188,10 +214,22 @@ async function lireEtiquette(input) {
     const image = await preparerImage(f);
     const r = await window.Tesseract.recognize(image, 'fra+eng', {});
     const lu = lireTexteEtiquette(r.data.text);
+    if (modeScan === 'utilisation') {
+      // le lot déjà connu donne le bon nom de produit
+      const connu = lu.lot && derniereListeReceptions.find(x => normLot(x.numero_lot) === normLot(lu.lot));
+      document.getElementById('produit-util').value = connu ? connu.produit : lu.produit;
+      document.getElementById('lot-util').value = lu.lot;
+      document.getElementById('date-util').value = lu.dlc || '';
+      document.getElementById('bloc-utilisation').style.display = 'block';
+      etat.style.color = lu.lot ? '#2E7D32' : '#B00020';
+      etat.textContent = lu.lot ? '✅ Lot lu : ' + lu.lot + '. Vérifie, puis note l\'utilisation.' : 'Je n\'ai pas pu lire le lot. Tape-le à la main ou reprends la photo.';
+      return;
+    }
     if (lu.produit) document.getElementById('produit-reception').value = lu.produit;
     if (lu.lot) document.getElementById('lot-reception').value = lu.lot;
     if (lu.dlc) document.getElementById('dlc-reception').value = lu.dlc;
-    const trouve = [lu.produit && 'produit', lu.lot && 'lot', lu.dlc && 'DLC'].filter(Boolean);
+    document.getElementById('type-reception').value = lu.type;
+    const trouve = [lu.produit && 'produit', lu.lot && 'lot', lu.dlc && (lu.type === 'DDM' ? 'DDM' : 'DLC')].filter(Boolean);
     etat.style.color = trouve.length ? '#2E7D32' : '#B00020';
     etat.textContent = trouve.length ? '✅ Lu : ' + trouve.join(', ') + '. Vérifie bien avant d\'enregistrer.' : 'Je n\'ai rien pu lire. Reprends la photo plus près, bien à plat, ou remplis à la main.';
     verifierDejaEnStock(lu.lot);
@@ -207,9 +245,65 @@ function verifierDejaEnStock(lot) {
   const trouve = enStock.filter(r => normLot(r.numero_lot) === n);
   if (!trouve.length) return;
   const r = trouve[0];
+  const ddm = r.type_date === 'DDM';
   zone.innerHTML = `<div class="alerte-lot">Ce lot est déjà en stock : ${echap(r.produit)} (lot ${echap(r.numero_lot)}).<br>
-    <button style="background:#D81B7B;color:#fff" onclick="marquerUtilise('${r.id}')">✅ Je l'ai utilisé</button>
-    <button style="background:#eee" onclick="document.getElementById('alerte-lot').innerHTML=''">Non, c'est une nouvelle livraison</button></div>`;
+    ${ddm ? `<button style="background:#D81B7B;color:#fff" onclick="noterUtilisationDe('${r.id}')">📝 J'utilise un sac</button>
+    <button style="background:#eee" onclick="marquerUtilise('${r.id}')">Plus de sac de ce lot</button>` :
+    `<button style="background:#D81B7B;color:#fff" onclick="marquerUtilise('${r.id}')">✅ Je l'ai utilisé</button>`}
+    <button style="background:#eee" onclick="document.getElementById('alerte-lot').innerHTML=''">Nouvelle livraison</button></div>`;
+}
+
+// ---------- Mode « J'utilise un sac » ----------
+let modeScan = 'utilisation';
+function choisirMode(m) {
+  modeScan = m;
+  document.getElementById('mode-reception').classList.toggle('sel', m === 'reception');
+  document.getElementById('mode-utilisation').classList.toggle('sel', m === 'utilisation');
+  document.getElementById('bloc-utilisation').style.display = m === 'utilisation' ? 'block' : 'none';
+  document.getElementById('alerte-lot').innerHTML = ''; document.getElementById('etat-scan').textContent = '';
+}
+async function enregistrerUtilisation(produit, lot, dateLimite) {
+  const { error } = await supabaseClient.from('utilisations_lot').insert([{ produit, numero_lot: lot, date_limite: dateLimite || null, date_utilisation: dateLocale(), utilise_par: window.profilActuel ? window.profilActuel.nom : null }]);
+  if (error) { alert('Erreur : ' + error.message); return false; }
+  return true;
+}
+async function noterUtilisation() {
+  const produit = document.getElementById('produit-util').value.trim(), lot = document.getElementById('lot-util').value.trim();
+  if (!produit || !lot) { alert('Il faut le produit et le numéro de lot.'); return; }
+  if (await enregistrerUtilisation(produit, lot, document.getElementById('date-util').value)) {
+    document.getElementById('produit-util').value = ''; document.getElementById('lot-util').value = ''; document.getElementById('date-util').value = '';
+    const etat = document.getElementById('etat-scan'); etat.style.color = '#2E7D32'; etat.textContent = '✅ Noté : ' + produit + ' · lot ' + lot;
+    document.getElementById('jour-util').value = dateLocale(); chargerUtilisations();
+  }
+}
+async function noterUtilisationDe(id) {
+  const r = derniereListeReceptions.find(x => x.id === id); if (!r) return;
+  if (await enregistrerUtilisation(r.produit, r.numero_lot, r.dlc)) {
+    document.getElementById('alerte-lot').innerHTML = '';
+    const etat = document.getElementById('etat-scan'); etat.style.color = '#2E7D32'; etat.textContent = '✅ Noté : ' + r.produit + ' · lot ' + r.numero_lot;
+    document.getElementById('jour-util').value = dateLocale(); chargerUtilisations();
+  }
+}
+let dernieresUtilisations = [];
+async function chargerUtilisations() {
+  const z = document.getElementById('liste-utilisations');
+  const jour = document.getElementById('jour-util').value || dateLocale();
+  const { data, error } = await supabaseClient.from('utilisations_lot').select('*').eq('date_utilisation', jour).order('created_at', { ascending: true });
+  if (error) { z.innerHTML = `<p class="empty">Erreur : ${echap(error.message)}</p>`; return; }
+  const g = {};
+  (data || []).forEach(u => { const k = u.produit + '|' + u.numero_lot; g[k] = g[k] || { produit: u.produit, lot: u.numero_lot, n: 0 }; g[k].n++; });
+  const l = Object.values(g);
+  z.innerHTML = l.length ? l.map(x => `<div class="surv"><span class="jours vert">${x.n} sac${x.n > 1 ? 's' : ''}</span><div style="flex:1;"><strong>${echap(x.produit)}</strong><br><small style="opacity:.6;">Lot ${echap(x.lot)}</small></div></div>`).join('') : '<p class="empty">Aucun sac noté ce jour-là.</p>';
+}
+async function telechargerUtilisations() {
+  const depuis = new Date(); depuis.setMonth(depuis.getMonth() - 3);
+  const { data, error } = await supabaseClient.from('utilisations_lot').select('*').gte('date_utilisation', dateLocale(depuis)).order('date_utilisation', { ascending: false });
+  if (error) { alert('Erreur : ' + error.message); return; }
+  if (!data || !data.length) { alert('Aucune utilisation à télécharger.'); return; }
+  const lignes = [['Date d\'utilisation', 'Produit', 'Numéro de lot', 'DLC / DDM', 'Noté par']].concat(data.map(u => [formaterDateAffichage(u.date_utilisation), u.produit, u.numero_lot, formaterDateAffichage(u.date_limite), u.utilise_par || '']));
+  const csv = lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'lots_utilises_' + dateLocale() + '.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
 }
 
 // ---------- Données ----------
@@ -228,7 +322,7 @@ async function chargerReceptions() {
       <div style="width:64px;height:64px;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🏷️</div>
       <div style="flex:1;">
         <strong>${echap(r.produit)}</strong><br>
-        <small>Lot ${echap(r.numero_lot)} · reçu le ${formaterDateAffichage(r.date_reception)}${r.dlc ? ' · DLC ' + formaterDateAffichage(r.dlc) : ''}${r.statut === 'utilise' ? ' · ✅ utilisé' : ''}${r.enregistre_par ? ' · ' + echap(r.enregistre_par) : ''}</small>
+        <small>Lot ${echap(r.numero_lot)} · reçu le ${formaterDateAffichage(r.date_reception)}${r.dlc ? ' · ' + (r.type_date === 'DDM' ? 'DDM ' : 'DLC ') + formaterDateAffichage(r.dlc) : ''}${r.statut === 'utilise' ? ' · ✅ utilisé' : ''}${r.enregistre_par ? ' · ' + echap(r.enregistre_par) : ''}</small>
       </div>
     </div>`).join('');
 }
@@ -240,8 +334,8 @@ function afficherSurveillance() {
     const cls = j <= 0 ? 'rouge' : j <= 3 ? 'orange' : 'vert';
     const txt = j < 0 ? 'Périmé' : j === 0 ? 'Aujourd\'hui' : 'J-' + j;
     return `<div class="surv"><span class="jours ${cls}">${txt}</span>
-      <div style="flex:1;"><strong>${echap(r.produit)}</strong><br><small style="opacity:.6;">Lot ${echap(r.numero_lot)} · DLC ${formaterDateAffichage(r.dlc)}</small></div>
-      <button onclick="marquerUtilise('${r.id}')">Utilisé</button></div>`;
+      <div style="flex:1;"><strong>${echap(r.produit)}</strong><span class="puce">${r.type_date === 'DDM' ? 'DDM' : 'DLC'}</span><br><small style="opacity:.6;">Lot ${echap(r.numero_lot)} · ${formaterDateAffichage(r.dlc)}</small></div>
+      <button onclick="marquerUtilise('${r.id}')">${r.type_date === 'DDM' ? 'Terminé' : 'Utilisé'}</button></div>`;
   }).join('');
 }
 async function marquerUtilise(id) {
@@ -254,7 +348,7 @@ async function marquerUtilise(id) {
 
 function telechargerCSV() {
   if (!derniereListeReceptions.length) { alert('Aucune réception à télécharger.'); return; }
-  const lignes = [['Produit', 'Numéro de lot', 'DLC', 'Date de réception', 'Statut', 'Enregistré par']];
+  const lignes = [['Produit', 'Numéro de lot', 'DLC / DDM', 'Date de réception', 'Statut', 'Enregistré par']];
   derniereListeReceptions.forEach(r => {
     lignes.push([r.produit, r.numero_lot, formaterDateAffichage(r.dlc), formaterDateAffichage(r.date_reception), r.statut === 'utilise' ? 'Utilisé' : 'En stock', r.enregistre_par || '']);
   });
@@ -274,7 +368,7 @@ async function ajouterReception() {
   const enregistre_par = window.profilActuel ? window.profilActuel.nom : null;
   if (!produit || !numero_lot) { alert('Merci de renseigner au moins le produit et le numéro de lot.'); return; }
   bouton.disabled = true; bouton.textContent = 'Enregistrement...';
-  const { error } = await supabaseClient.from('receptions').insert([{ produit, numero_lot, date_reception, dlc, statut: 'en_stock', enregistre_par }]);
+  const { error } = await supabaseClient.from('receptions').insert([{ produit, numero_lot, date_reception, dlc, type_date: document.getElementById('type-reception').value, statut: 'en_stock', enregistre_par }]);
   bouton.disabled = false; bouton.textContent = 'Enregistrer la réception';
   if (error) { alert('Erreur : ' + error.message); return; }
   ['produit-reception', 'lot-reception', 'dlc-reception'].forEach(i => document.getElementById(i).value = '');
@@ -293,7 +387,10 @@ initProfil((profil) => {
     return;
   }
   document.getElementById('date-reception').value = dateLocale();
+  document.getElementById('jour-util').value = dateLocale();
   chargerReceptions();
+  chargerUtilisations();
+  choisirMode('utilisation');
 });
 </script>
 <script src="theme.js?v=1"></script>
