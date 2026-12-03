@@ -27,7 +27,7 @@
   input{width:100%; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit;}
   input[type="date"]{max-width:100%; min-width:0; box-sizing:border-box;}
   button.primary{
-    margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14;
+    margin-top:16px; width:100%; border:none; background:var(--accent); color:#fff;
     padding:14px; border-radius:12px; font-size:16px; font-weight:600;
   }
   button.primary:active{transform:scale(0.98); }
@@ -36,6 +36,16 @@
   .reception:last-child{border-bottom:none;}
   .reception small{opacity:.6;}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
+  .scan-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:none;background:var(--accent);color:#fff;padding:18px;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(216,27,123,.25);}
+  .etat-scan{margin:12px 0 0;font-size:14px;font-weight:600;}
+  .alerte-lot{background:#FFF6DD;border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:600;}
+  .alerte-lot button{margin-top:8px;margin-right:6px;border:none;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;}
+  .surv{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;}
+  .surv:last-child{border-bottom:none;}
+  .surv .jours{min-width:64px;text-align:center;border-radius:10px;padding:8px 4px;font-weight:700;font-size:13px;background:#eee;}
+  .surv .jours.rouge{background:#FDE3E3;color:#9B1C1C;} .surv .jours.orange{background:#FFE9CC;color:#8A4B00;} .surv .jours.vert{background:#DFF3E4;color:#14602F;}
+  .surv button{border:none;background:#eee;border-radius:10px;padding:10px 12px;font-weight:700;cursor:pointer;}
+  .tag-utilise{opacity:.55;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -55,17 +65,30 @@
 
 <main id="zone-reception">
   <div class="card">
+    <h2>Scanner une étiquette</h2>
+    <button class="scan-btn" onclick="document.getElementById('photo-etiquette').click()">📷 Prendre l'étiquette en photo</button>
+    <input type="file" id="photo-etiquette" accept="image/*" capture="environment" style="display:none;" onchange="lireEtiquette(this)">
+    <p class="etat-scan" id="etat-scan"></p>
+    <div id="alerte-lot"></div>
+  </div>
+
+  <div class="card">
     <h2>Nouvelle réception</h2>
     <label>Produit</label>
     <input id="produit-reception" placeholder="ex: Farine T65">
-
     <label>Numéro de lot</label>
     <input id="lot-reception" placeholder="ex: L2456A">
-
+    <label>DLC (date limite de consommation)</label>
+    <input id="dlc-reception" type="date">
     <label>Date de réception</label>
     <input id="date-reception" type="date">
-
     <button class="primary" id="btn-enregistrer" onclick="ajouterReception()">Enregistrer la réception</button>
+  </div>
+
+  <div class="card">
+    <h2>À surveiller</h2>
+    <p style="margin:0 0 6px;font-size:13px;opacity:.65;">Les produits en stock, triés par DLC. Appuie sur « Utilisé » quand il n'y en a plus (ou rescanne l'étiquette).</p>
+    <div id="liste-surveillance"><p class="empty">Chargement...</p></div>
   </div>
 
   <div class="card">
@@ -78,110 +101,200 @@
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
-
+const echap = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function formaterDateAffichage(dateStr) {
+  if (!dateStr) return '';
   const [an, mois, jour] = dateStr.split('-');
   return `${jour}/${mois}/${an}`;
 }
+const normLot = (l) => String(l || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const joursEntre = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(dateLocale() + 'T12:00:00')) / 86400000);
 
-let derniereListeReceptions = [];
+// ---------- Lecture de l'étiquette (texte -> produit / lot / DLC) ----------
+const MOIS = { janv: 1, jan: 1, janvier: 1, fevr: 2, fev: 2, feb: 2, fevrier: 2, mars: 3, mar: 3, avr: 4, apr: 4, avril: 4, mai: 5, may: 5, juin: 6, jun: 6, juil: 7, jul: 7, juillet: 7, aout: 8, aug: 8, sept: 9, sep: 9, septembre: 9, oct: 10, octobre: 10, nov: 11, novembre: 11, dec: 12, decembre: 12 };
+function dateValide(j, m, a) {
+  if (a < 100) a += 2000;
+  if (m < 1 || m > 12 || j < 1 || j > 31 || a < 2020 || a > 2100) return null;
+  const d = new Date(a, m - 1, j);
+  if (d.getMonth() !== m - 1) return null;
+  return a + '-' + String(m).padStart(2, '0') + '-' + String(j).padStart(2, '0');
+}
+function datesDuTexte(t) {
+  const trouvees = [];
+  const sans = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const texte = t.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
+  let m;
+  const re1 = /(\d{1,2})\s*[\/.\-\s]\s*(\d{1,2})\s*[\/.\-\s]\s*(\d{4}|\d{2})(?!\d)/g;
+  while ((m = re1.exec(texte))) { const d = dateValide(+m[1], +m[2], +m[3]); if (d) trouvees.push({ d, pos: m.index }); }
+  const re2 = /(\d{1,2})\s*[\/.\-\s]?\s*([A-Za-zéûÉ]{3,9})\.?\s*[\/.\-\s]?\s*(\d{4}|\d{2})(?!\d)/g;
+  while ((m = re2.exec(texte))) { const mo = MOIS[sans(m[2])]; if (mo) { const d = dateValide(+m[1], mo, +m[3]); if (d) trouvees.push({ d, pos: m.index }); } }
+  const re4 = /(?<![\d\/.\-])(\d{1,2})\s*[\/.\-]\s*(\d{4})(?![\d\/.\-])/g;
+  while ((m = re4.exec(texte))) { const mo = +m[1], an = +m[2]; if (mo >= 1 && mo <= 12 && an >= 2020 && an <= 2100) { const dernier = new Date(an, mo, 0).getDate(); const d = dateValide(dernier, mo, an); if (d) trouvees.push({ d, pos: m.index }); } }
+  const re3 = /(?<![\d\/.\-])(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?![\d\/.\-])/g;
+  const annee = new Date().getFullYear();
+  while ((m = re3.exec(texte))) {
+    let d = dateValide(+m[1], +m[2], annee);
+    if (d && d < dateLocale()) d = dateValide(+m[1], +m[2], annee + 1);
+    if (d) trouvees.push({ d, pos: m.index });
+  }
+  return trouvees;
+}
+function lireTexteEtiquette(texte) {
+  const t = String(texte || '').replace(/\r/g, '');
+  const res = { produit: '', lot: '', dlc: '' };
+  // Lot
+  const ml = t.match(/(?:n[°o]?\s*(?:de\s*)?lot|lot|batch|l\s*:)\s*[:#.\-]?\s*([A-Z0-9][A-Z0-9\-\/.]{2,20})/i);
+  if (ml) res.lot = ml[1].replace(/[.\-\/]+$/, '').toUpperCase();
+  // DLC : de préférence la date juste après un mot-clé
+  const dates = datesDuTexte(t);
+  const cles = /(dlc|dluo|ddm|a\s*consommer|à\s*consommer|jusqu|avant\s*le|use\s*by|best\s*before|exp(?:iry|\.|\s)|p[ée]remption|dlv)/ig;
+  let km, meilleure = null;
+  while ((km = cles.exec(t))) {
+    const apres = dates.filter(x => x.pos >= km.index && x.pos - km.index < 70).sort((a, b) => a.pos - b.pos)[0];
+    if (apres) { meilleure = apres.d; break; }
+  }
+  if (!meilleure && dates.length) meilleure = dates.map(x => x.d).sort().pop();
+  res.dlc = meilleure || '';
+  // Produit : première ligne "propre" qui n'est pas une mention technique
+  const exclure = /(lot|dlc|dluo|ddm|date|poids|net|kg|\bg\b|www|tel|t[ée]l|fabriqu|origine|conserv|ean|ingr[ée]dient|valeurs|nutri|adresse|france|produit de|consommer|tva|prix)/i;
+  const lignes = t.split('\n').map(x => x.replace(/[^A-Za-zÀ-ÿ0-9' \-]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const cand = lignes.filter(x => x.length >= 4 && x.length <= 40 && !exclure.test(x) && (x.match(/[A-Za-zÀ-ÿ]/g) || []).length >= x.length * 0.5);
+  if (cand.length) res.produit = cand[0].charAt(0).toUpperCase() + cand[0].slice(1).toLowerCase();
+  return res;
+}
 
+function chargerScript(src) {
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('chargement')); document.head.appendChild(s); });
+}
+function preparerImage(fichier) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(fichier); const img = new Image();
+    img.onload = () => {
+      const max = 1800, r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.4)'; x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : ko(new Error('image')), 'image/png');
+    };
+    img.onerror = () => ko(new Error('image')); img.src = url;
+  });
+}
+async function lireEtiquette(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  const etat = document.getElementById('etat-scan'); document.getElementById('alerte-lot').innerHTML = '';
+  etat.style.color = ''; etat.textContent = '⏳ Lecture de l\'étiquette... (la première fois, ça peut prendre un moment)';
+  try {
+    if (!window.Tesseract) await chargerScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const image = await preparerImage(f);
+    const r = await window.Tesseract.recognize(image, 'fra+eng', {});
+    const lu = lireTexteEtiquette(r.data.text);
+    if (lu.produit) document.getElementById('produit-reception').value = lu.produit;
+    if (lu.lot) document.getElementById('lot-reception').value = lu.lot;
+    if (lu.dlc) document.getElementById('dlc-reception').value = lu.dlc;
+    const trouve = [lu.produit && 'produit', lu.lot && 'lot', lu.dlc && 'DLC'].filter(Boolean);
+    etat.style.color = trouve.length ? '#2E7D32' : '#B00020';
+    etat.textContent = trouve.length ? '✅ Lu : ' + trouve.join(', ') + '. Vérifie bien avant d\'enregistrer.' : 'Je n\'ai rien pu lire. Reprends la photo plus près, bien à plat, ou remplis à la main.';
+    verifierDejaEnStock(lu.lot);
+  } catch (e) {
+    etat.style.color = '#B00020';
+    etat.textContent = 'La lecture n\'a pas marché (connexion ?). Remplis à la main ou réessaie.';
+  }
+}
+// Rescan d'un lot déjà en stock = proposer « Utilisé »
+function verifierDejaEnStock(lot) {
+  const zone = document.getElementById('alerte-lot'); zone.innerHTML = '';
+  const n = normLot(lot); if (!n) return;
+  const trouve = enStock.filter(r => normLot(r.numero_lot) === n);
+  if (!trouve.length) return;
+  const r = trouve[0];
+  zone.innerHTML = `<div class="alerte-lot">Ce lot est déjà en stock : ${echap(r.produit)} (lot ${echap(r.numero_lot)}).<br>
+    <button style="background:#D81B7B;color:#fff" onclick="marquerUtilise('${r.id}')">✅ Je l'ai utilisé</button>
+    <button style="background:#eee" onclick="document.getElementById('alerte-lot').innerHTML=''">Non, c'est une nouvelle livraison</button></div>`;
+}
+
+// ---------- Données ----------
+let derniereListeReceptions = [], enStock = [];
 async function chargerReceptions() {
   const conteneur = document.getElementById('liste-receptions');
-  const troisMoisAvant = new Date();
-  troisMoisAvant.setMonth(troisMoisAvant.getMonth() - 3);
-  const dateLimite = dateLocale(troisMoisAvant);
-
-  const { data, error } = await supabaseClient
-    .from('receptions')
-    .select('*')
-    .gte('date_reception', dateLimite)
-    .order('date_reception', { ascending: false });
-
-  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-
+  const troisMoisAvant = new Date(); troisMoisAvant.setMonth(troisMoisAvant.getMonth() - 3);
+  const { data, error } = await supabaseClient.from('receptions').select('*').gte('date_reception', dateLocale(troisMoisAvant)).order('date_reception', { ascending: false });
+  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${echap(error.message)}</p>`; return; }
   derniereListeReceptions = data || [];
-
-  if (derniereListeReceptions.length === 0) { conteneur.innerHTML = `<p class="empty">Aucune réception enregistrée sur les 3 derniers mois.</p>`; return; }
-
+  enStock = derniereListeReceptions.filter(r => r.dlc && r.statut !== 'utilise').sort((a, b) => a.dlc < b.dlc ? -1 : 1);
+  afficherSurveillance();
+  if (!derniereListeReceptions.length) { conteneur.innerHTML = '<p class="empty">Aucune réception enregistrée sur les 3 derniers mois.</p>'; return; }
   conteneur.innerHTML = derniereListeReceptions.map(r => `
-    <div class="reception">
+    <div class="reception ${r.statut === 'utilise' ? 'tag-utilise' : ''}">
       <div style="width:64px;height:64px;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🏷️</div>
       <div style="flex:1;">
-        <strong>${r.produit}</strong><br>
-        <small>Lot ${r.numero_lot} · ${formaterDateAffichage(r.date_reception)}${r.enregistre_par ? ' · ' + r.enregistre_par : ''}</small>
+        <strong>${echap(r.produit)}</strong><br>
+        <small>Lot ${echap(r.numero_lot)} · reçu le ${formaterDateAffichage(r.date_reception)}${r.dlc ? ' · DLC ' + formaterDateAffichage(r.dlc) : ''}${r.statut === 'utilise' ? ' · ✅ utilisé' : ''}${r.enregistre_par ? ' · ' + echap(r.enregistre_par) : ''}</small>
       </div>
-    </div>
-  `).join('');
+    </div>`).join('');
+}
+function afficherSurveillance() {
+  const z = document.getElementById('liste-surveillance');
+  if (!enStock.length) { z.innerHTML = '<p class="empty">Rien à surveiller pour l\'instant.</p>'; return; }
+  z.innerHTML = enStock.map(r => {
+    const j = joursEntre(r.dlc);
+    const cls = j <= 0 ? 'rouge' : j <= 3 ? 'orange' : 'vert';
+    const txt = j < 0 ? 'Périmé' : j === 0 ? 'Aujourd\'hui' : 'J-' + j;
+    return `<div class="surv"><span class="jours ${cls}">${txt}</span>
+      <div style="flex:1;"><strong>${echap(r.produit)}</strong><br><small style="opacity:.6;">Lot ${echap(r.numero_lot)} · DLC ${formaterDateAffichage(r.dlc)}</small></div>
+      <button onclick="marquerUtilise('${r.id}')">Utilisé</button></div>`;
+  }).join('');
+}
+async function marquerUtilise(id) {
+  const { error } = await supabaseClient.from('receptions').update({ statut: 'utilise', utilise_le: new Date().toISOString(), utilise_par: window.profilActuel ? window.profilActuel.nom : null }).eq('id', id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  document.getElementById('alerte-lot').innerHTML = '';
+  document.getElementById('etat-scan').textContent = '';
+  chargerReceptions();
 }
 
 function telechargerCSV() {
-  if (!derniereListeReceptions.length) {
-    alert('Aucune réception à télécharger.');
-    return;
-  }
-
-  const lignes = [['Produit', 'Numéro de lot', 'Date de réception', 'Enregistré par']];
+  if (!derniereListeReceptions.length) { alert('Aucune réception à télécharger.'); return; }
+  const lignes = [['Produit', 'Numéro de lot', 'DLC', 'Date de réception', 'Statut', 'Enregistré par']];
   derniereListeReceptions.forEach(r => {
-    lignes.push([r.produit, r.numero_lot, formaterDateAffichage(r.date_reception), r.enregistre_par || '']);
+    lignes.push([r.produit, r.numero_lot, formaterDateAffichage(r.dlc), formaterDateAffichage(r.date_reception), r.statut === 'utilise' ? 'Utilisé' : 'En stock', r.enregistre_par || '']);
   });
-
   const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'receptions_matieres_premieres_' + dateLocale() + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  const lien = document.createElement('a'); lien.href = url; lien.download = 'receptions_matieres_premieres_' + dateLocale() + '.csv';
+  document.body.appendChild(lien); lien.click(); document.body.removeChild(lien); URL.revokeObjectURL(url);
 }
 
 async function ajouterReception() {
   const bouton = document.getElementById('btn-enregistrer');
   const produit = document.getElementById('produit-reception').value.trim();
   const numero_lot = document.getElementById('lot-reception').value.trim();
+  const dlc = document.getElementById('dlc-reception').value || null;
   const date_reception = document.getElementById('date-reception').value || dateLocale();
   const enregistre_par = window.profilActuel ? window.profilActuel.nom : null;
-
-  if (!produit || !numero_lot) {
-    alert('Merci de renseigner au moins le produit et le numéro de lot.');
-    return;
-  }
-
-  bouton.disabled = true;
-  bouton.textContent = 'Enregistrement...';
-
-  const { error } = await supabaseClient.from('receptions').insert([
-    { produit, numero_lot, date_reception, enregistre_par }
-  ]);
-
-  bouton.disabled = false;
-  bouton.textContent = 'Enregistrer la réception';
-
+  if (!produit || !numero_lot) { alert('Merci de renseigner au moins le produit et le numéro de lot.'); return; }
+  bouton.disabled = true; bouton.textContent = 'Enregistrement...';
+  const { error } = await supabaseClient.from('receptions').insert([{ produit, numero_lot, date_reception, dlc, statut: 'en_stock', enregistre_par }]);
+  bouton.disabled = false; bouton.textContent = 'Enregistrer la réception';
   if (error) { alert('Erreur : ' + error.message); return; }
-
-  document.getElementById('produit-reception').value = '';
-  document.getElementById('lot-reception').value = '';
+  ['produit-reception', 'lot-reception', 'dlc-reception'].forEach(i => document.getElementById(i).value = '');
   document.getElementById('date-reception').value = dateLocale();
+  document.getElementById('etat-scan').textContent = '✅ Réception enregistrée'; document.getElementById('etat-scan').style.color = '#2E7D32';
+  document.getElementById('alerte-lot').innerHTML = '';
   chargerReceptions();
 }
 
-// Réservé au chef : seul lui peut enregistrer et consulter les réceptions
+// Réservé au chef et à Mathieu
 initProfil((profil) => {
   window.profilActuel = profil;
-
-  if (profil.role !== 'chef') {
-    document.getElementById('zone-reception').innerHTML =
-      '<div class="card"><p class="empty">Cette page est réservée au chef.</p></div>';
+  const nom = (profil.nom || '').trim().toLowerCase();
+  if (profil.role !== 'chef' && nom !== 'mathieu') {
+    document.getElementById('zone-reception').innerHTML = '<div class="card"><p class="empty">Cette page est réservée au chef et à Mathieu.</p></div>';
     return;
   }
-
   document.getElementById('date-reception').value = dateLocale();
   chargerReceptions();
 });
-
 </script>
 <script src="theme.js?v=1"></script>
 </body>
