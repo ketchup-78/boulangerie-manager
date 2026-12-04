@@ -208,10 +208,10 @@ function imageEnBase64(fichier) {
   return new Promise((ok, ko) => {
     const url = URL.createObjectURL(fichier); const img = new Image();
     img.onload = () => {
-      const max = 1600, r = Math.min(1, max / Math.max(img.width, img.height));
+      const max = 1280, r = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-      ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+      ok(c.toDataURL('image/jpeg', 0.72).split(',')[1]);
     };
     img.onerror = () => ko(new Error('image')); img.src = url;
   });
@@ -223,7 +223,7 @@ async function lireParIA(fichier) {
   erreurIA = '';
   try {
     const image = await imageEnBase64(fichier);
-    const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 25000);
+    const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 45000);
     if (error) {
       let detail = '';
       try { const j = await error.context.json(); detail = j.erreur || ''; } catch (e) {}
