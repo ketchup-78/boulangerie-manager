@@ -224,7 +224,11 @@ async function lireParIA(fichier) {
   try {
     const image = await imageEnBase64(fichier);
     const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 25000);
-    if (error) { erreurIA = (error.context && error.context.status) ? 'erreur ' + error.context.status : (error.message || 'erreur'); return null; }
+    if (error) {
+      let detail = '';
+      try { const j = await error.context.json(); detail = j.erreur || ''; } catch (e) {}
+      erreurIA = detail || ((error.context && error.context.status) ? 'erreur ' + error.context.status : (error.message || 'erreur')); return null;
+    }
     if (!data || data.erreur) { erreurIA = (data && data.erreur) || 'réponse vide'; return null; }
     return { produit: data.produit || '', lot: (data.lot || '').toUpperCase(), dlc: data.date || '', type: data.type === 'DDM' ? 'DDM' : 'DLC' };
   } catch (e) { erreurIA = e.message === 'delai' ? 'trop long' : (e.message || 'erreur'); return null; }
