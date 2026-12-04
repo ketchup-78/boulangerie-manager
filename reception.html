@@ -204,16 +204,41 @@ function preparerImage(fichier) {
     img.onerror = () => ko(new Error('image')); img.src = url;
   });
 }
+function imageEnBase64(fichier) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(fichier); const img = new Image();
+    img.onload = () => {
+      const max = 1600, r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => ko(new Error('image')); img.src = url;
+  });
+}
+// Lecture par l'IA (fiable) ; renvoie null si indisponible
+async function lireParIA(fichier) {
+  try {
+    const image = await imageEnBase64(fichier);
+    const { data, error } = await supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } });
+    if (error || !data || data.erreur) return null;
+    return { produit: data.produit || '', lot: (data.lot || '').toUpperCase(), dlc: data.date || '', type: data.type === 'DDM' ? 'DDM' : 'DLC' };
+  } catch (e) { return null; }
+}
 async function lireEtiquette(input) {
   const f = input.files && input.files[0]; input.value = '';
   if (!f) return;
   const etat = document.getElementById('etat-scan'); document.getElementById('alerte-lot').innerHTML = '';
-  etat.style.color = ''; etat.textContent = '⏳ Lecture de l\'étiquette... (la première fois, ça peut prendre un moment)';
+  etat.style.color = ''; etat.textContent = '⏳ Lecture de l\'étiquette...';
   try {
-    if (!window.Tesseract) await chargerScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    const image = await preparerImage(f);
-    const r = await window.Tesseract.recognize(image, 'fra+eng', {});
-    const lu = lireTexteEtiquette(r.data.text);
+    let lu = await lireParIA(f);
+    if (!lu) {
+      // secours : lecture gratuite sur le téléphone (moins fiable)
+      if (!window.Tesseract) await chargerScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+      const image = await preparerImage(f);
+      const r = await window.Tesseract.recognize(image, 'fra+eng', {});
+      lu = lireTexteEtiquette(r.data.text);
+    }
     if (modeScan === 'utilisation') {
       // le lot déjà connu donne le bon nom de produit
       const connu = lu.lot && derniereListeReceptions.find(x => normLot(x.numero_lot) === normLot(lu.lot));
