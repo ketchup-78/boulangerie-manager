@@ -252,7 +252,7 @@ async function lireEtiquette(input) {
       document.getElementById('date-util').value = lu.dlc || '';
       document.getElementById('bloc-utilisation').style.display = 'block';
       etat.style.color = lu.lot ? '#2E7D32' : '#B00020';
-      etat.textContent = lu.lot ? '✅ Lot lu : ' + lu.lot + '. Vérifie, puis note l\'utilisation.' : 'Je n\'ai pas pu lire le lot. Tape-le à la main ou reprends la photo.';
+      etat.textContent = lu.lot ? '✅ Lot lu : ' + lu.lot + '. Vérifie, puis note l\'utilisation.' : 'Je n\'ai pas pu lire le lot' + (erreurIA ? ' (IA : ' + erreurIA + ')' : '') + '. Tape-le à la main ou reprends la photo.';
       return;
     }
     if (lu.produit) document.getElementById('produit-reception').value = lu.produit;
@@ -261,7 +261,7 @@ async function lireEtiquette(input) {
     document.getElementById('type-reception').value = lu.type;
     const trouve = [lu.produit && 'produit', lu.lot && 'lot', lu.dlc && (lu.type === 'DDM' ? 'DDM' : 'DLC')].filter(Boolean);
     etat.style.color = trouve.length ? '#2E7D32' : '#B00020';
-    etat.textContent = trouve.length ? '✅ Lu : ' + trouve.join(', ') + '. Vérifie bien avant d\'enregistrer.' : 'Je n\'ai rien pu lire. Reprends la photo plus près, bien à plat, ou remplis à la main.';
+    etat.textContent = trouve.length ? '✅ Lu : ' + trouve.join(', ') + '. Vérifie bien avant d\'enregistrer.' : 'Je n\'ai rien pu lire' + (erreurIA ? ' (IA : ' + erreurIA + ')' : '') + '. Reprends la photo plus près, bien à plat, ou remplis à la main.';
     verifierDejaEnStock(lu.lot);
   } catch (e) {
     etat.style.color = '#B00020';
