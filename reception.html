@@ -217,13 +217,17 @@ function imageEnBase64(fichier) {
   });
 }
 // Lecture par l'IA (fiable) ; renvoie null si indisponible
+let erreurIA = '';
+function avecDelai(p, ms) { return Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('delai')), ms))]); }
 async function lireParIA(fichier) {
+  erreurIA = '';
   try {
     const image = await imageEnBase64(fichier);
-    const { data, error } = await supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } });
-    if (error || !data || data.erreur) return null;
+    const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 25000);
+    if (error) { erreurIA = (error.context && error.context.status) ? 'erreur ' + error.context.status : (error.message || 'erreur'); return null; }
+    if (!data || data.erreur) { erreurIA = (data && data.erreur) || 'réponse vide'; return null; }
     return { produit: data.produit || '', lot: (data.lot || '').toUpperCase(), dlc: data.date || '', type: data.type === 'DDM' ? 'DDM' : 'DLC' };
-  } catch (e) { return null; }
+  } catch (e) { erreurIA = e.message === 'delai' ? 'trop long' : (e.message || 'erreur'); return null; }
 }
 async function lireEtiquette(input) {
   const f = input.files && input.files[0]; input.value = '';
@@ -234,9 +238,10 @@ async function lireEtiquette(input) {
     let lu = await lireParIA(f);
     if (!lu) {
       // secours : lecture gratuite sur le téléphone (moins fiable)
-      if (!window.Tesseract) await chargerScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+      etat.textContent = '⏳ Lecture IA indisponible (' + erreurIA + '), lecture de secours...';
+      if (!window.Tesseract) await avecDelai(chargerScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'), 20000);
       const image = await preparerImage(f);
-      const r = await window.Tesseract.recognize(image, 'fra+eng', {});
+      const r = await avecDelai(window.Tesseract.recognize(image, 'fra+eng', {}), 40000);
       lu = lireTexteEtiquette(r.data.text);
     }
     if (modeScan === 'utilisation') {
@@ -260,7 +265,7 @@ async function lireEtiquette(input) {
     verifierDejaEnStock(lu.lot);
   } catch (e) {
     etat.style.color = '#B00020';
-    etat.textContent = 'La lecture n\'a pas marché (connexion ?). Remplis à la main ou réessaie.';
+    etat.textContent = 'La lecture n\'a pas marché' + (erreurIA ? ' (IA : ' + erreurIA + ')' : '') + '. Remplis à la main ou réessaie.';
   }
 }
 // Rescan d'un lot déjà en stock = proposer « Utilisé »
