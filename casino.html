@@ -100,6 +100,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="info-boutique.js?v=1"></script>
 <script>
@@ -202,12 +203,8 @@ async function chargerFacture() {
 
 function telechargerFacture() {
   const mois = document.getElementById('mois-facture').value;
-  const lignes = [['Date', 'Produit', 'Quantité']].concat(derniereFacture.map(l => [l.date_retrait, l.produit, Number(l.quantite)]));
-  const csv = '\ufeff' + lignes.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\n');
-  const lien = document.createElement('a');
-  lien.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  lien.download = 'facture_casino_' + mois + '.csv';
-  lien.click();
+  const lignes = derniereFacture.map(l => [l.date_retrait.split('-').reverse().join('/'), l.produit, Number(l.quantite)]);
+  telechargerPDF('facture_casino_' + mois, 'Facture Casino', ['Date', 'Produit', 'Quantité'], lignes, ['Mois : ' + mois.split('-').reverse().join('/')]);
 }
 
 async function chargerProduits() {

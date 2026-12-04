@@ -54,10 +54,11 @@
   <div class="card">
     <h2>📊 Total du mois</h2>
     <div id="total-mois"><p class="empty">Chargement...</p></div>
-    <button class="small" style="width:100%; margin-top:10px; padding:12px;" onclick="telechargerTotalMoisMagasin()">⬇️ Télécharger (Excel)</button>
+    <button class="small" style="width:100%; margin-top:10px; padding:12px;" onclick="telechargerTotalMoisMagasin()">⬇️ Télécharger (PDF)</button>
   </div>
 </main>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -132,19 +133,8 @@ function telechargerTotalMoisMagasin() {
     return;
   }
 
-  const lignes = [['Produit', 'Quantité totale du mois']];
-  derniersTotauxMois.forEach(t => lignes.push([t.produit, t.total]));
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'total_magasin_' + dateLocale().slice(0,7) + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  const lignes = derniersTotauxMois.map(t => [t.produit, t.total]);
+  telechargerPDF('total_magasin_' + dateLocale().slice(0,7), 'Total du mois - Magasin', ['Produit', 'Quantité totale du mois'], lignes, ['Mois : ' + dateLocale().slice(0,7).split('-').reverse().join('/')]);
 }
 
 initProfil((profil) => {

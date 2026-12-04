@@ -102,6 +102,7 @@
   </div>
 </main>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -275,22 +276,11 @@ async function telechargerProductionMois() {
   if (erreur) { alert('Erreur : ' + erreur); return; }
   if (!totaux || Object.keys(totaux).length === 0) { alert('Aucune donnée pour ce mois.'); return; }
 
-  const lignes = [['Mois', mois + '/' + an], ['']];
-  lignes.push(['Produit', 'Quantité totale', 'Unité']);
+  const lignes = [];
   TOUS_PRODUITS.forEach(p => {
     if (totaux[p.nom]) lignes.push([lib(p.nom), totaux[p.nom], p.unite]);
   });
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'production_boulangerie_' + an + '-' + mois + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  telechargerPDF('production_boulangerie_' + an + '-' + mois, 'Production du mois', ['Produit', 'Quantité totale', 'Unité'], lignes, ['Mois : ' + mois + '/' + an]);
 }
 
 
@@ -396,21 +386,8 @@ async function telechargerHistoriqueAnnuel() {
   const data = r.lignes;
   if (!data || data.length === 0) { alert('Aucune donnée sur les 12 derniers mois.'); return; }
 
-  const lignes = [['Date', 'Produit', 'Quantité', 'Unité', 'Enregistré par']];
-  data.forEach(l => {
-    lignes.push([l.date_production.split('-').reverse().join('/'), lib(l.produit), l.quantite, l.unite || '', l.enregistre_par || '']);
-  });
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'historique_production_boulangerie_1an.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  const lignes = data.map(l => [l.date_production.split('-').reverse().join('/'), lib(l.produit), l.quantite, l.unite || '', l.enregistre_par || '']);
+  telechargerPDF('historique_production_boulangerie_1an', 'Historique de production (12 mois)', ['Date', 'Produit', 'Quantité', 'Unité', 'Enregistré par'], lignes);
 }
 
 window.INACTIVITE_RETOUR_ACCUEIL = true;

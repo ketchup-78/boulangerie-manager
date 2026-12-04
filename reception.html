@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="carte-reception" style="display:none;">
     <h2>Nouvelle réception</h2>
     <label>Produit</label>
     <input id="produit-reception" placeholder="ex: Farine T65">
@@ -119,10 +119,11 @@
   <div class="card">
     <h2>Réceptions des 3 derniers mois</h2>
     <div id="liste-receptions"><p class="empty">Chargement...</p></div>
-    <button class="primary" onclick="telechargerCSV()">⬇️ Télécharger la liste (Excel)</button>
+    <button class="primary" onclick="telechargerCSV()">⬇️ Télécharger la liste (PDF)</button>
   </div>
 </main>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -294,6 +295,7 @@ function choisirMode(m) {
   document.getElementById('mode-reception').classList.toggle('sel', m === 'reception');
   document.getElementById('mode-utilisation').classList.toggle('sel', m === 'utilisation');
   document.getElementById('bloc-utilisation').style.display = m === 'utilisation' ? 'block' : 'none';
+  document.getElementById('carte-reception').style.display = m === 'reception' ? 'block' : 'none';
   document.getElementById('alerte-lot').innerHTML = ''; document.getElementById('etat-scan').textContent = '';
 }
 async function enregistrerUtilisation(produit, lot, dateLimite) {
@@ -334,10 +336,8 @@ async function telechargerUtilisations() {
   const { data, error } = await supabaseClient.from('utilisations_lot').select('*').gte('date_utilisation', dateLocale(depuis)).order('date_utilisation', { ascending: false });
   if (error) { alert('Erreur : ' + error.message); return; }
   if (!data || !data.length) { alert('Aucune utilisation à télécharger.'); return; }
-  const lignes = [['Date d\'utilisation', 'Produit', 'Numéro de lot', 'DLC / DDM', 'Noté par']].concat(data.map(u => [formaterDateAffichage(u.date_utilisation), u.produit, u.numero_lot, formaterDateAffichage(u.date_limite), u.utilise_par || '']));
-  const csv = lignes.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
-  const a = document.createElement('a'); a.href = url; a.download = 'lots_utilises_' + dateLocale() + '.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  const lignes = data.map(u => [formaterDateAffichage(u.date_utilisation), u.produit, u.numero_lot, formaterDateAffichage(u.date_limite), u.utilise_par || '']);
+  telechargerPDF('lots_utilises_' + dateLocale(), 'Traçabilité - lots utilisés (3 mois)', ['Date d\'utilisation', 'Produit', 'Numéro de lot', 'DLC / DDM', 'Noté par'], lignes);
 }
 
 // ---------- Données ----------
@@ -382,15 +382,8 @@ async function marquerUtilise(id) {
 
 function telechargerCSV() {
   if (!derniereListeReceptions.length) { alert('Aucune réception à télécharger.'); return; }
-  const lignes = [['Produit', 'Numéro de lot', 'DLC / DDM', 'Date de réception', 'Statut', 'Enregistré par']];
-  derniereListeReceptions.forEach(r => {
-    lignes.push([r.produit, r.numero_lot, formaterDateAffichage(r.dlc), formaterDateAffichage(r.date_reception), r.statut === 'utilise' ? 'Utilisé' : 'En stock', r.enregistre_par || '']);
-  });
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a'); lien.href = url; lien.download = 'receptions_matieres_premieres_' + dateLocale() + '.csv';
-  document.body.appendChild(lien); lien.click(); document.body.removeChild(lien); URL.revokeObjectURL(url);
+  const lignes = derniereListeReceptions.map(r => [r.produit, r.numero_lot, formaterDateAffichage(r.dlc), formaterDateAffichage(r.date_reception), r.statut === 'utilise' ? 'Utilisé' : 'En stock', r.enregistre_par || '']);
+  telechargerPDF('receptions_matieres_premieres_' + dateLocale(), 'Traçabilité - réceptions (3 mois)', ['Produit', 'Numéro de lot', 'DLC / DDM', 'Date de réception', 'Statut', 'Enregistré par'], lignes);
 }
 
 async function ajouterReception() {

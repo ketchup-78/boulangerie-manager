@@ -57,6 +57,7 @@
   <div id="liste-clients-reguliers"></div>
 </main>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -193,19 +194,8 @@ async function telechargerTotalMois(nomClient, clientId) {
 
   const nomMois = maintenant.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
-  const lignes = [['Client', nomClient], ['Mois', nomMois], [''], ['Produit', 'Quantité totale']];
-  Object.keys(totaux).forEach(p => lignes.push([p, totaux[p]]));
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'total_mois_' + nomClient.replace(/\s+/g, '_') + '_' + moisChoisi + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  const lignes = Object.keys(totaux).map(p => [p, totaux[p]]);
+  telechargerPDF('total_mois_' + nomClient.replace(/\s+/g, '_') + '_' + moisChoisi, 'Total du mois - ' + nomClient, ['Produit', 'Quantité totale'], lignes, ['Mois : ' + nomMois]);
 }
 
 function ajouterLigneLibre(clientId) {
@@ -423,7 +413,7 @@ function afficherHistorique(clientId) {
     return bloc;
   }).join('');
 
-  html += `<button class="primary" onclick="telechargerHistoriqueCSV('${clientId}')">⬇️ Télécharger l'historique (Excel)</button>`;
+  html += `<button class="primary" onclick="telechargerHistoriqueCSV('${clientId}')">⬇️ Télécharger l'historique (PDF)</button>`;
 
   zone.innerHTML = html;
 }
@@ -432,24 +422,12 @@ function telechargerHistoriqueCSV(clientId) {
   const { parJour, nomClient } = historiqueParClient[clientId];
   if (!parJour) { alert('Aucun historique à télécharger.'); return; }
 
-  const lignes = [['Date', 'Produit', 'Quantité']];
+  const lignes = [];
   Object.keys(parJour).sort().forEach(jour => {
     const libelle = jour.slice(8,10) + '/' + jour.slice(5,7) + '/' + jour.slice(0,4);
-    parJour[jour].forEach(c => {
-      lignes.push([libelle, c.produit, c.quantite]);
-    });
+    parJour[jour].forEach(c => { lignes.push([libelle, c.produit, c.quantite]); });
   });
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'historique_' + nomClient.replace(/\s+/g, '_') + '_' + dateLocale() + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  telechargerPDF('historique_' + nomClient.replace(/\s+/g, '_') + '_' + dateLocale(), 'Historique - ' + nomClient, ['Date', 'Produit', 'Quantité'], lignes);
 }
 
 function ouvrirJourHistorique(clientId, jour) {

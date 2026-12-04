@@ -71,10 +71,11 @@
   <div class="card">
     <h2>Historique (3 derniers mois)</h2>
     <div id="liste-releves"><p class="empty">Chargement...</p></div>
-    <button class="primary" onclick="telechargerCSV()">⬇️ Télécharger la liste (Excel)</button>
+    <button class="primary" onclick="telechargerCSV()">⬇️ Télécharger la liste (PDF)</button>
   </div>
 </main>
 
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -214,21 +215,8 @@ function telechargerCSV() {
     return;
   }
 
-  const lignes = [['Équipement', 'Moment', 'Température (°C)', 'Date', 'Enregistré par']];
-  derniereListeReleves.forEach(r => {
-    lignes.push([r.equipement, LIBELLES_MOMENT[r.moment] || '', r.temperature, formaterDateAffichage(r.date_releve), r.enregistre_par || '']);
-  });
-
-  const csv = lignes.map(l => l.map(champ => `"${String(champ).replace(/"/g, '""')}"`).join(';')).join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = 'temperatures_' + atelier + '_' + dateLocale() + '.csv';
-  document.body.appendChild(lien);
-  lien.click();
-  document.body.removeChild(lien);
-  URL.revokeObjectURL(url);
+  const lignes = derniereListeReleves.map(r => [r.equipement, LIBELLES_MOMENT[r.moment] || '', r.temperature, formaterDateAffichage(r.date_releve), r.enregistre_par || '']);
+  telechargerPDF('temperatures_' + atelier + '_' + dateLocale(), 'Relevés de température', ['Équipement', 'Moment', 'Température (°C)', 'Date', 'Enregistré par'], lignes);
 }
 
 initProfil((profil) => {
