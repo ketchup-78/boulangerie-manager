@@ -223,7 +223,7 @@ async function lireParIA(fichier) {
   erreurIA = '';
   try {
     const image = await imageEnBase64(fichier);
-    const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 45000);
+    const { data, error } = await avecDelai(supabaseClient.functions.invoke('lire-etiquette-ts', { body: { image, mime: 'image/jpeg' } }), 60000);
     if (error) {
       let detail = '';
       try { const j = await error.context.json(); detail = j.erreur || ''; } catch (e) {}
