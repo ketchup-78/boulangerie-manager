@@ -69,7 +69,7 @@
   </div>
 </header>
 <main>
-  <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock.</div>
+  <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock (sauf les pains briochés, modifiables par le chef).</div>
   <h2 style="margin-top:6px;">Mon stock</h2>
   <p class="tot" id="total"></p>
   <div id="stock"><p class="vide">Chargement...</p></div>
@@ -93,7 +93,9 @@
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
-let peutModifier = false, produits = [], profilNom = null;
+let peutModifier = false, estChef = false, produits = [], profilNom = null;
+// Maxence modifie tout ; le chef peut seulement modifier les pains briochés (c'est lui qui les produit)
+const peutProduit = (nom) => peutModifier || (estChef && /pain/i.test(nom || '') && /brioch/i.test(nom || ''));
 const num = (v) => { const n = parseInt(v, 10); return n > 0 ? n : 0; };
 const echap = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n) => Number(n).toLocaleString('fr-FR');
@@ -114,7 +116,7 @@ async function chargerStock() {
     const bas = p.stock <= p.seuil;
     return `<div class="carte"><div class="haut"><span class="nom">${echap(p.produit)}${bas ? '<span class="badge">' + (p.stock <= 0 ? 'Vide' : 'Bientôt vide') + '</span>' : ''}</span>
       <span class="stock ${bas ? 'bas' : ''}">${fmt(p.stock)} <small>pièces</small></span></div>
-      ${peutModifier ? `<div class="actions"><input type="number" inputmode="numeric" min="0" id="p${i}" placeholder="0">
+      ${peutProduit(p.produit) ? `<div class="actions"><input type="number" inputmode="numeric" min="0" id="p${i}" placeholder="0">
         <button class="moins" onclick="retirer(${i})">− Retirer</button><button class="plus" onclick="ajouter(${i})">+ Ajouter</button></div>
         <button class="lien" onclick="corriger(${i})">Le stock est faux ? Corriger</button>` : ''}</div>`;
   }).join('') || '<p class="vide">Aucun produit.</p>';
@@ -226,7 +228,7 @@ async function chargerHistorique() {
     const quand = new Date(m.created_at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const pour = m.type === 'sortie' && m.pour_le ? ' · pour ' + (m.pour_le === auj ? 'aujourd\'hui' : m.pour_le === jourPlus(auj, 1) ? 'demain' : 'le ' + m.pour_le.split('-').reverse().join('/')) : '';
     return `<div class="histo"><div>${echap(m.produit)}${m.note ? ' (' + echap(m.note) + ')' : ''}<small>${quand}${pour}${m.cree_par ? ' · ' + echap(m.cree_par) : ''}</small></div>
-      <div><b class="${m.type === 'entree' ? 'p' : 'm'}">${m.type === 'entree' ? '+' : '−'} ${m.quantite}</b>${peutModifier ? `<button onclick="annuler('${m.id}')" title="Annuler">✖</button>` : ''}</div></div>`;
+      <div><b class="${m.type === 'entree' ? 'p' : 'm'}">${m.type === 'entree' ? '+' : '−'} ${m.quantite}</b>${peutProduit(m.produit) ? `<button onclick="annuler('${m.id}')" title="Annuler">✖</button>` : ''}</div></div>`;
   }).join('') || '<p class="vide">Rien pour l\'instant.</p>';
 }
 async function annuler(id) {
@@ -243,7 +245,7 @@ initProfil(async (profil) => {
   window.profilActuel = profil; profilNom = profil.nom;
   const maxence = (profil.nom || '').trim().toLowerCase() === 'maxence';
   if (!maxence && profil.role !== 'chef') { location.href = 'index.html'; return; }
-  peutModifier = maxence;
+  peutModifier = maxence; estChef = !maxence && profil.role === 'chef';
   document.getElementById('consult').style.display = peutModifier ? 'none' : 'block';
   document.getElementById('jour').value = dateLocale();
   await chargerStock();

@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <div class="card" id="carte-reception" style="display:none;">
+  <div class="card" id="carte-reception">
     <h2>Nouvelle réception</h2>
     <label>Produit</label>
     <input id="produit-reception" placeholder="ex: Farine T65">
@@ -279,13 +279,19 @@ function verifierDejaEnStock(lot) {
   const n = normLot(lot); if (!n) return;
   const trouve = enStock.filter(r => normLot(r.numero_lot) === n);
   if (!trouve.length) return;
-  const r = trouve[0];
+  const r = trouve[0], nb = trouve.length;
   const ddm = r.type_date === 'DDM';
-  zone.innerHTML = `<div class="alerte-lot">Ce lot est déjà en stock : ${echap(r.produit)} (lot ${echap(r.numero_lot)}).<br>
+  // en réception : un même lot peut arriver en plusieurs exemplaires, on ne propose pas « utilisé »
+  if (modeScan === 'reception') {
+    zone.innerHTML = `<div class="alerte-lot">Ce lot est déjà en stock (×${nb}) : ${echap(r.produit)}.<br>Appuie sur « Enregistrer la réception » pour en ajouter un de plus.</div>`;
+    return;
+  }
+  const reste = nb > 1 ? ` (×${nb} en stock)` : '';
+  zone.innerHTML = `<div class="alerte-lot">Ce lot est en stock${reste} : ${echap(r.produit)} (lot ${echap(r.numero_lot)}).<br>
     ${ddm ? `<button style="background:#D81B7B;color:#fff" onclick="noterUtilisationDe('${r.id}')">📝 J'utilise un sac</button>
     <button style="background:#eee" onclick="marquerUtilise('${r.id}')">Plus de sac de ce lot</button>` :
-    `<button style="background:#D81B7B;color:#fff" onclick="marquerUtilise('${r.id}')">✅ Je l'ai utilisé</button>`}
-    <button style="background:#eee" onclick="document.getElementById('alerte-lot').innerHTML=''">Nouvelle livraison</button></div>`;
+    `<button style="background:#D81B7B;color:#fff" onclick="marquerUtilise('${r.id}')">✅ J'en ai utilisé 1</button>`}
+    <button style="background:#eee" onclick="document.getElementById('alerte-lot').innerHTML=''">Annuler</button></div>`;
 }
 
 // ---------- Mode « J'utilise un sac » ----------
@@ -295,10 +301,13 @@ function choisirMode(m) {
   document.getElementById('mode-reception').classList.toggle('sel', m === 'reception');
   document.getElementById('mode-utilisation').classList.toggle('sel', m === 'utilisation');
   document.getElementById('bloc-utilisation').style.display = m === 'utilisation' ? 'block' : 'none';
-  document.getElementById('carte-reception').style.display = m === 'reception' ? 'block' : 'none';
   document.getElementById('alerte-lot').innerHTML = ''; document.getElementById('etat-scan').textContent = '';
 }
 async function enregistrerUtilisation(produit, lot, dateLimite) {
+  try {
+    const { data: deja } = await supabaseClient.from('utilisations_lot').select('produit').eq('numero_lot', lot).order('created_at', { ascending: false }).limit(1);
+    if (deja && deja[0] && deja[0].produit) produit = deja[0].produit;
+  } catch (e) {}
   const { error } = await supabaseClient.from('utilisations_lot').insert([{ produit, numero_lot: lot, date_limite: dateLimite || null, date_utilisation: dateLocale(), utilise_par: window.profilActuel ? window.profilActuel.nom : null }]);
   if (error) { alert('Erreur : ' + error.message); return false; }
   return true;
@@ -326,10 +335,24 @@ async function chargerUtilisations() {
   const jour = document.getElementById('jour-util').value || dateLocale();
   const { data, error } = await supabaseClient.from('utilisations_lot').select('*').eq('date_utilisation', jour).order('created_at', { ascending: true });
   if (error) { z.innerHTML = `<p class="empty">Erreur : ${echap(error.message)}</p>`; return; }
+  // même numéro de lot = même produit : on regroupe, quel que soit le nom lu
   const g = {};
-  (data || []).forEach(u => { const k = u.produit + '|' + u.numero_lot; g[k] = g[k] || { produit: u.produit, lot: u.numero_lot, n: 0 }; g[k].n++; });
-  const l = Object.values(g);
-  z.innerHTML = l.length ? l.map(x => `<div class="surv"><span class="jours vert">${x.n} sac${x.n > 1 ? 's' : ''}</span><div style="flex:1;"><strong>${echap(x.produit)}</strong><br><small style="opacity:.6;">Lot ${echap(x.lot)}</small></div></div>`).join('') : '<p class="empty">Aucun sac noté ce jour-là.</p>';
+  (data || []).forEach(u => {
+    const k = normLot(u.numero_lot);
+    g[k] = g[k] || { lot: u.numero_lot, lots: new Set(), noms: {}, n: 0 };
+    g[k].n++; g[k].lots.add(u.numero_lot); g[k].noms[u.produit] = (g[k].noms[u.produit] || 0) + 1;
+  });
+  groupesUtil = Object.values(g).map(x => ({ ...x, lots: [...x.lots], produit: Object.keys(x.noms).sort((a, b) => x.noms[b] - x.noms[a])[0] }));
+  z.innerHTML = groupesUtil.length ? groupesUtil.map((x, i) => `<div class="surv"><span class="jours vert">${x.n} sac${x.n > 1 ? 's' : ''}</span><div style="flex:1;"><strong>${echap(x.produit)}</strong><br><small style="opacity:.6;">Lot ${echap(x.lot)}</small></div><button onclick="renommerLot(${i})" style="background:#FBE4F0;color:#A8135E;border:none;border-radius:10px;padding:8px 12px;font-weight:700;">✏️</button></div>`).join('') : '<p class="empty">Aucun sac noté ce jour-là.</p>';
+}
+let groupesUtil = [];
+async function renommerLot(i) {
+  const x = groupesUtil[i]; if (!x) return;
+  const nom = prompt('Nom correct du produit (tous les sacs du lot ' + x.lot + ' seront renommés) :', x.produit);
+  if (!nom || !nom.trim() || nom.trim() === x.produit && Object.keys(x.noms).length === 1) return;
+  const { error } = await supabaseClient.from('utilisations_lot').update({ produit: nom.trim() }).in('numero_lot', x.lots);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  chargerUtilisations();
 }
 async function telechargerUtilisations() {
   const depuis = new Date(); depuis.setMonth(depuis.getMonth() - 3);
@@ -363,13 +386,20 @@ async function chargerReceptions() {
 function afficherSurveillance() {
   const z = document.getElementById('liste-surveillance');
   if (!enStock.length) { z.innerHTML = '<p class="empty">Rien à surveiller pour l\'instant.</p>'; return; }
-  z.innerHTML = enStock.map(r => {
+  const groupes = [];
+  enStock.forEach(r => {
+    const k = normLot(r.numero_lot) + '|' + r.dlc + '|' + (r.type_date || '');
+    let g = groupes.find(x => x.k === k);
+    if (!g) { g = { k, r, n: 0 }; groupes.push(g); }
+    g.n++;
+  });
+  z.innerHTML = groupes.map(({ r, n }) => {
     const j = joursEntre(r.dlc);
     const cls = j <= 0 ? 'rouge' : j <= 3 ? 'orange' : 'vert';
     const txt = j < 0 ? 'Périmé' : j === 0 ? 'Aujourd\'hui' : 'J-' + j;
     return `<div class="surv"><span class="jours ${cls}">${txt}</span>
-      <div style="flex:1;"><strong>${echap(r.produit)}</strong><span class="puce">${r.type_date === 'DDM' ? 'DDM' : 'DLC'}</span><br><small style="opacity:.6;">Lot ${echap(r.numero_lot)} · ${formaterDateAffichage(r.dlc)}</small></div>
-      <button onclick="marquerUtilise('${r.id}')">${r.type_date === 'DDM' ? 'Terminé' : 'Utilisé'}</button></div>`;
+      <div style="flex:1;"><strong>${echap(r.produit)}</strong>${n > 1 ? ' <span class="puce">×' + n + '</span>' : ''}<span class="puce">${r.type_date === 'DDM' ? 'DDM' : 'DLC'}</span><br><small style="opacity:.6;">Lot ${echap(r.numero_lot)} · ${formaterDateAffichage(r.dlc)}</small></div>
+      <button onclick="marquerUtilise('${r.id}')">${r.type_date === 'DDM' ? 'Terminé' : (n > 1 ? 'Utilisé 1' : 'Utilisé')}</button></div>`;
   }).join('');
 }
 async function marquerUtilise(id) {
