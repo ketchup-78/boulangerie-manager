@@ -127,10 +127,11 @@ const PRODUITS_BOULANGERIE = [
 const EXTRAS_BOULANGERIE = [
   { nom: 'Tradition après-midi', unite: 'pièce' },
   { nom: 'Tradition pas cuite', unite: 'pièce' },
-  { nom: 'Tradition pas cuite après-midi', unite: 'pièce' }
+  { nom: 'Tradition pas cuite après-midi', unite: 'pièce' },
+  { nom: 'Tradition manquante matin', unite: 'pièce' }
 ];
 const TOUS_PRODUITS = PRODUITS_BOULANGERIE.concat(EXTRAS_BOULANGERIE);
-const LIBELLES = { 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi' };
+const LIBELLES = { 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi', 'Tradition manquante matin': 'Tradition manquante matin' };
 const lib = (n) => LIBELLES[n] || n;
 
 function afficherFormulaireProduction() {
@@ -139,7 +140,21 @@ function afficherFormulaireProduction() {
       <span>${p.nom}${p.nom === 'Tradition' ? ' <b>(matin)</b>' : ''} <small style="opacity:.5;">(${p.unite})</small></span>
       <input type="number" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${p.nom.replace(/\s+/g, '_')}" placeholder="0">
     </div>
-  `).join('');
+  `).join('') + `
+    <div class="ligne-produit" style="margin-top:10px;">
+      <span>Il a manqué de Tradition ce matin ?</span>
+      <select id="manque-choix" onchange="majManque()" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select>
+    </div>
+    <div class="ligne-produit" id="ligne-manque" style="display:none;">
+      <span>Combien en a-t-il manqué ? <small style="opacity:.5;">(pièces)</small></span>
+      <input type="number" inputmode="numeric" min="0" step="1" id="manque-nb" placeholder="ex : 20">
+    </div>`;
+}
+function majManque() { document.getElementById('ligne-manque').style.display = document.getElementById('manque-choix').value === 'oui' ? 'flex' : 'none'; }
+function remplirManque(n) {
+  document.getElementById('manque-choix').value = n > 0 ? 'oui' : 'non';
+  document.getElementById('manque-nb').value = n > 0 ? n : '';
+  majManque();
 }
 
 function jourSelectionneProduction() {
@@ -169,6 +184,7 @@ function changerJourProduction() {
     if (input) input.value = '';
   });
 
+  remplirManque(0);
   const zoneDoc = document.getElementById('document-production');
   if (zoneDoc.style.display === 'block') afficherDocument();
 }
@@ -180,6 +196,7 @@ async function chargerValeursExistantes() {
     const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
     if (input) input.value = totaux[p.nom] > 0 ? totaux[p.nom] : '';
   });
+  remplirManque(totaux['Tradition manquante matin'] || 0);
 }
 
 async function enregistrerProduction() {
@@ -190,6 +207,10 @@ async function enregistrerProduction() {
     const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
     return { produit: p.nom, unite: p.unite, quantite: parseFloat(input.value) || 0, date_production: date, atelier: 'boulangerie', enregistre_par };
   });
+
+  const manque = document.getElementById('manque-choix').value === 'oui' ? (parseInt(document.getElementById('manque-nb').value, 10) || 0) : 0;
+  if (document.getElementById('manque-choix').value === 'oui' && !manque) { alert('Dis combien de Tradition il a manqué (ex : 20).'); return; }
+  lignes.push({ produit: 'Tradition manquante matin', unite: 'pièce', quantite: manque, date_production: date, atelier: 'boulangerie', enregistre_par });
 
   const { error } = await supabaseClient
     .from('production_jour')
@@ -400,7 +421,7 @@ async function afficherCuitReel(choix) {
   document.getElementById('jour-cuit-reel').value = date;
   document.getElementById('card-cuit-reel').style.display = 'block';
   document.getElementById('date-cuit-reel').textContent = '(' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
-  const noms = ['Tradition', 'Tradition après-midi', 'Tradition pas cuite', 'Tradition pas cuite après-midi'];
+  const noms = ['Tradition', 'Tradition après-midi', 'Tradition pas cuite', 'Tradition pas cuite après-midi', 'Tradition manquante matin'];
   const { data, error } = await supabaseClient.from('production_jour').select('produit, quantite')
     .eq('atelier', 'boulangerie').eq('date_production', date).in('produit', noms);
   const zone = document.getElementById('contenu-cuit-reel');
@@ -411,16 +432,18 @@ async function afficherCuitReel(choix) {
   const matin = lu['Tradition'] || 0, apm = lu['Tradition après-midi'] || 0;
   const pcM = lu['Tradition pas cuite'] || 0, pcA = lu['Tradition pas cuite après-midi'] || 0;
   const total = matin + apm - pcM - pcA;
+  const manqueM = lu['Tradition manquante matin'] || 0;
   const bacs = (n) => { const b = Math.round(n / 20 * 10) / 10; return '(' + String(b).replace('.', ',') + ' bac' + (b > 1 ? 's' : '') + ')'; };
-  const ligne = (titre, faites, cassees) => `
+  const ligne = (titre, faites, cassees, manque) => `
     <div style="padding:10px 0;border-top:1px solid #f0ebe3;">
       <b>${titre}</b> : ${faites} faites ${bacs(faites)}${cassees ? ', <span style="color:#B00020;font-weight:700;">' + cassees + ' cassées ' + bacs(cassees) + '</span>' : ''}, donc <b>${faites - cassees} cuites</b> ${bacs(faites - cassees)}
       ${cassees ? '<div style="margin-top:4px;color:#B00020;font-weight:600;">➜ prévoir ' + cassees + ' de moins ' + bacs(cassees) + ' le même jour la semaine prochaine</div>' : ''}
+      ${manque ? '<div style="margin-top:4px;color:#A8135E;font-weight:700;">⚠️ Il a manqué ' + manque + ' ' + bacs(manque) + ' ➜ prévoir ' + manque + ' de plus ' + bacs(manque) + ' le même jour la semaine prochaine</div>' : ''}
     </div>`;
   zone.innerHTML = `
     <p style="font-size:42px;font-weight:700;margin:0;font-family:'Fraunces',serif;">${total} <small style="font-size:16px;font-weight:400;opacity:.6;">traditions cuites <span style="font-size:15px;">${bacs(total)}</span></small></p>
     <div style="margin-top:10px;">
-      ${ligne('Matin', matin, pcM)}
+      ${ligne('Matin', matin, pcM, manqueM)}
       ${ligne('Après-midi', apm, pcA)}
     </div>`;
 }
