@@ -74,6 +74,8 @@
     <div id="pieces-Graines" class="pieces"></div>
     <div class="ligne"><span>Héritage <small style="font-weight:400;opacity:.6;">(bacs)</small></span><input type="number" inputmode="numeric" min="0" id="prod-Héritage" placeholder="0" oninput="majPieces()"></div>
     <div id="pieces-Héritage" class="pieces"></div>
+    <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" onchange="majManqueBag()" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select></div>
+    <div class="ligne" id="ligne-manque-bag" style="display:none;"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input type="number" inputmode="numeric" min="0" id="manque-bag-nb" placeholder="ex : 10"></div>
     <button class="primary" onclick="enregistrer()">Enregistrer</button>
     <div id="ok"></div>
   </div>
@@ -84,7 +86,10 @@
 const PRODUITS = ['Tradition', 'Graines', 'Héritage'];
 const PAS_CUITE = 'Tradition pas cuite après-midi';
 const CLE = { 'Tradition': 'Tradition après-midi', 'Graines': 'Graines', 'Héritage': 'Héritage' };
-const TOUTES_CLES = Object.values(CLE).concat([PAS_CUITE]);
+const BAG_MANQUE = 'Baguettes manquantes après-midi';
+const TOUTES_CLES = Object.values(CLE).concat([PAS_CUITE, BAG_MANQUE]);
+function majManqueBag() { document.getElementById('ligne-manque-bag').style.display = document.getElementById('manque-bag-choix').value === 'oui' ? 'flex' : 'none'; }
+function remplirManqueBag(n) { document.getElementById('manque-bag-choix').value = n > 0 ? 'oui' : 'non'; document.getElementById('manque-bag-nb').value = n > 0 ? n : ''; majManqueBag(); }
 const PIECES_PAR_BAC = 20;
 
 function majPieces() {
@@ -151,7 +156,7 @@ async function charger7Jours() {
 }
 
 function champsSaisie() {
-  return [...PRODUITS.map(n => document.getElementById('prod-' + n)), document.getElementById('prod-pas-cuite')];
+  return [...PRODUITS.map(n => document.getElementById('prod-' + n)), document.getElementById('prod-pas-cuite'), document.getElementById('manque-bag-choix'), document.getElementById('manque-bag-nb')];
 }
 function verrouiller(oui) {
   champsSaisie().forEach(c => { c.disabled = oui; });
@@ -177,6 +182,10 @@ async function enregistrerReel() {
     date_production: date, atelier: 'boulangerie', enregistre_par: par
   }));
   lignes.push({ produit: PAS_CUITE, unite: 'pièce', quantite: pasCuite, date_production: date, atelier: 'boulangerie', enregistre_par: par });
+  const oui = document.getElementById('manque-bag-choix').value === 'oui';
+  const manqueBag = oui ? (parseInt(document.getElementById('manque-bag-nb').value, 10) || 0) : 0;
+  if (oui && !manqueBag) { alert('Dis combien de baguettes il aurait fallu en plus (ex : 10).'); return; }
+  lignes.push({ produit: BAG_MANQUE, unite: 'pièce', quantite: manqueBag, date_production: date, atelier: 'boulangerie', enregistre_par: par });
   const { error } = await supabaseClient.from('production_jour').upsert(lignes, { onConflict: 'produit,atelier,date_production' });
   const ok = document.getElementById('ok');
   if (error) { ok.style.color = '#B00020'; ok.textContent = 'Erreur : ' + error.message; return; }
@@ -207,6 +216,7 @@ async function chargerJour() {
   const date = jourChoisi();
   PRODUITS.forEach(n => { document.getElementById('prod-' + n).value = ''; });
   document.getElementById('prod-pas-cuite').value = '';
+  remplirManqueBag(0);
   document.getElementById('ok').textContent = '';
   const { data } = await supabaseClient.from('production_jour').select('*')
     .eq('date_production', date).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
@@ -214,6 +224,7 @@ async function chargerJour() {
   (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
   const pc = lu[PAS_CUITE] || 0;
   if (pc > 0) document.getElementById('prod-pas-cuite').value = pc;
+  remplirManqueBag(lu[BAG_MANQUE] || 0);
   PRODUITS.forEach(nom => {
     const pieces = lu[CLE[nom]] || 0;
     if (pieces > 0) document.getElementById('prod-' + nom).value = Math.round(pieces / PIECES_PAR_BAC * 10) / 10;
