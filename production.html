@@ -141,23 +141,8 @@ function afficherFormulaireProduction() {
       <span>${p.nom}${p.nom === 'Tradition' ? ' <b>(matin)</b>' : ''} <small style="opacity:.5;">(${p.unite})</small></span>
       <input type="number" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${p.nom.replace(/\s+/g, '_')}" placeholder="0">
     </div>
-  `).join('') + `
-    <div class="ligne-produit" style="margin-top:10px;">
-      <span>Il a manqué de Tradition ce matin ?</span>
-      <select id="manque-choix" onchange="majManque()" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select>
-    </div>
-    <div class="ligne-produit" id="ligne-manque" style="display:none;">
-      <span>Combien en a-t-il manqué ? <small style="opacity:.5;">(pièces)</small></span>
-      <input type="number" inputmode="numeric" min="0" step="1" id="manque-nb" placeholder="ex : 20">
-    </div>`;
+  `).join('');
 }
-function majManque() { document.getElementById('ligne-manque').style.display = document.getElementById('manque-choix').value === 'oui' ? 'flex' : 'none'; }
-function remplirManque(n) {
-  document.getElementById('manque-choix').value = n > 0 ? 'oui' : 'non';
-  document.getElementById('manque-nb').value = n > 0 ? n : '';
-  majManque();
-}
-
 function jourSelectionneProduction() {
   return document.getElementById('date-production').value || dateLocale();
 }
@@ -185,7 +170,6 @@ function changerJourProduction() {
     if (input) input.value = '';
   });
 
-  remplirManque(0);
   const zoneDoc = document.getElementById('document-production');
   if (zoneDoc.style.display === 'block') afficherDocument();
 }
@@ -197,7 +181,6 @@ async function chargerValeursExistantes() {
     const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
     if (input) input.value = totaux[p.nom] > 0 ? totaux[p.nom] : '';
   });
-  remplirManque(totaux['Tradition manquante matin'] || 0);
 }
 
 async function enregistrerProduction() {
@@ -208,10 +191,6 @@ async function enregistrerProduction() {
     const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
     return { produit: p.nom, unite: p.unite, quantite: parseFloat(input.value) || 0, date_production: date, atelier: 'boulangerie', enregistre_par };
   });
-
-  const manque = document.getElementById('manque-choix').value === 'oui' ? (parseInt(document.getElementById('manque-nb').value, 10) || 0) : 0;
-  if (document.getElementById('manque-choix').value === 'oui' && !manque) { alert('Dis combien de Tradition il a manqué (ex : 20).'); return; }
-  lignes.push({ produit: 'Tradition manquante matin', unite: 'pièce', quantite: manque, date_production: date, atelier: 'boulangerie', enregistre_par });
 
   const { error } = await supabaseClient
     .from('production_jour')

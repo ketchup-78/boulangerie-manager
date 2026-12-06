@@ -388,6 +388,8 @@ async function marquerPretMultiple(ids, bouton) {
 
 // ---------- Tradition pas cuites ----------
 const PAS_CUITE = 'Tradition pas cuite';
+const MANQUE_TRAD = 'Tradition manquante matin';
+function majManqueTradition() { document.getElementById('bloc-manque').style.display = document.getElementById('manque-choix').value === 'oui' ? 'block' : 'none'; }
 
 async function afficherTuilesTradition() {
   const zone = document.getElementById('tuiles-tradition');
@@ -420,16 +422,25 @@ async function initCartePasCuites(profil) {
     const { data } = await supabaseClient.from('production_jour').select('quantite')
       .eq('produit', PAS_CUITE).eq('atelier', 'boulangerie').eq('date_production', dateLocale());
     const dejaSaisi = data && data[0] ? parseFloat(data[0].quantite) : '';
+    const { data: dm } = await supabaseClient.from('production_jour').select('quantite')
+      .eq('produit', MANQUE_TRAD).eq('atelier', 'boulangerie').eq('date_production', dateLocale());
+    const manqueDeja = dm && dm[0] ? parseFloat(dm[0].quantite) || 0 : 0;
     zone.innerHTML = `
       <label>Combien de traditions n'ont pas été cuites ce matin ? (en pièces)</label>
       <input id="saisie-pas-cuites" type="number" inputmode="numeric" min="0" placeholder="0" value="${dejaSaisi}">
+      <label style="margin-top:12px;display:block;">Est-ce qu'il a manqué de Tradition aujourd'hui ?</label>
+      <select id="manque-choix" onchange="majManqueTradition()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui" ${manqueDeja > 0 ? 'selected' : ''}>Oui</option></select>
+      <div id="bloc-manque" style="display:${manqueDeja > 0 ? 'block' : 'none'};">
+        <label style="margin-top:10px;display:block;">Combien en a-t-il manqué ? (en pièces)</label>
+        <input id="manque-nb" type="number" inputmode="numeric" min="0" placeholder="ex : 20" value="${manqueDeja > 0 ? manqueDeja : ''}">
+      </div>
       <button class="primary" onclick="enregistrerPasCuites()">Enregistrer</button>
       <p id="retour-pas-cuites" style="text-align:center;font-weight:600;color:#2E7D32;margin:8px 0 0;"></p>`;
   } else if (profil.role === 'chef') {
     carte.style.display = 'block';
     const hier = new Date(); hier.setDate(hier.getDate() - 1);
     const { data } = await supabaseClient.from('production_jour').select('produit, quantite')
-      .in('produit', [PAS_CUITE, 'Tradition pas cuite après-midi']).eq('atelier', 'boulangerie').eq('date_production', dateLocale(hier));
+      .in('produit', [PAS_CUITE, 'Tradition pas cuite après-midi', MANQUE_TRAD]).eq('atelier', 'boulangerie').eq('date_production', dateLocale(hier));
     const lu = {};
     (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
     const matin = lu[PAS_CUITE], apm = lu['Tradition pas cuite après-midi'];
@@ -437,17 +448,21 @@ async function initCartePasCuites(profil) {
       zone.innerHTML = '<p class="empty">Rien d\'enregistré hier.</p>';
     } else {
       zone.innerHTML = `<p style="font-size:18px;margin:0;">Hier : <b>${(matin || 0) + (apm || 0)}</b> traditions pas cuites</p>
-        <p style="opacity:.6;font-size:14px;margin:4px 0 0;">Matin (Mathieu) : ${matin || 0} · Aprem (Adel) : ${apm || 0}</p>`;
+        <p style="opacity:.6;font-size:14px;margin:4px 0 0;">Matin (Mathieu) : ${matin || 0} · Aprem (Adel) : ${apm || 0}</p>${lu[MANQUE_TRAD] ? '<p style="color:#A8135E;font-weight:700;margin:6px 0 0;">⚠️ Il a manqué ' + lu[MANQUE_TRAD] + ' Tradition hier matin</p>' : ''}`;
     }
   }
 }
 
 async function enregistrerPasCuites() {
   const q = parseFloat(document.getElementById('saisie-pas-cuites').value) || 0;
-  const { error } = await supabaseClient.from('production_jour').upsert([{
-    produit: PAS_CUITE, unite: 'pièce', quantite: q, date_production: dateLocale(),
-    atelier: 'boulangerie', enregistre_par: window.profilActuel ? window.profilActuel.nom : null
-  }], { onConflict: 'produit,atelier,date_production' });
+  const oui = document.getElementById('manque-choix').value === 'oui';
+  const manque = oui ? (parseInt(document.getElementById('manque-nb').value, 10) || 0) : 0;
+  if (oui && !manque) { alert('Dis combien de Tradition il a manqué (ex : 20).'); return; }
+  const par = window.profilActuel ? window.profilActuel.nom : null;
+  const { error } = await supabaseClient.from('production_jour').upsert([
+    { produit: PAS_CUITE, unite: 'pièce', quantite: q, date_production: dateLocale(), atelier: 'boulangerie', enregistre_par: par },
+    { produit: MANQUE_TRAD, unite: 'pièce', quantite: manque, date_production: dateLocale(), atelier: 'boulangerie', enregistre_par: par }
+  ], { onConflict: 'produit,atelier,date_production' });
   const r = document.getElementById('retour-pas-cuites');
   if (error) { r.style.color = '#B00020'; r.textContent = 'Erreur : ' + error.message; return; }
   r.style.color = '#2E7D32'; r.textContent = '✅ Enregistré';
