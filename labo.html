@@ -303,6 +303,13 @@ function selectionnerJour(date) {
 }
 
 // ---------- COMMANDES À PRÉPARER ----------
+// Ordre de lecture : Tradition, Baguette, Graines, Croissant, Pain au chocolat, puis le reste
+function rangProduit(nom) {
+  const n = String(nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const ordre = [/tradition/, /baguette/, /graine/, /croissant/, /pains? au chocolat|chocolatine/];
+  const i = ordre.findIndex(r => r.test(n));
+  return i === -1 ? ordre.length : i;
+}
 async function chargerCommandes() {
   const conteneur = document.getElementById('liste-commandes');
   const aujourdhui = dateLocale();
@@ -344,7 +351,7 @@ async function chargerCommandes() {
     const heure = (lignes.find(c => c.heure_retrait) || {}).heure_retrait;
     const notes = [...new Set(lignes.map(c => c.notes).filter(Boolean))].join(' · ');
 
-    const detailProduits = lignes.map(c => `
+    const detailProduits = lignes.slice().sort((a, b) => rangProduit(a.produit) - rangProduit(b.produit)).map(c => `
       <div style="${c.statut === 'annule' ? 'text-decoration:line-through; opacity:.5;' : ''}">
         ${c.produit} (x${c.quantite})${c.statut === 'annule' ? ' <strong style="color:var(--danger);">✕ Annulée</strong>' : ''}
       </div>
