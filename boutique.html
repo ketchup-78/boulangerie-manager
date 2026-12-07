@@ -54,7 +54,7 @@
   .commande-top strong{font-size:15px;}
   .commande small{opacity:.6;}
   .statut{
-    font-size:12px; font-weight:600; padding:4px 10px; border-radius:20px; white-space:nowrap;
+    font-size:13px; font-weight:600; padding:4px 10px; border-radius:20px; white-space:nowrap;
   }
   .statut.a_faire{background:#FBE4F0; color:#8C1250;}
   .statut.en_cours{background:#dcebf7; color:#1a5a8a;}
@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
-<link rel="stylesheet" href="theme.css?v=1">
+<link rel="stylesheet" href="theme.css?v=2">
 </head>
 <body>
 
@@ -248,7 +248,7 @@ function afficherCommandes() {
     const actif = jourSelectionneCommandes === j;
     return `
       <div onclick="selectionnerJourCommandes('${j}')" style="cursor:pointer; text-align:center; padding:10px 6px; border-radius:10px; background:${actif ? 'var(--accent)' : '#f7f4ee'}; border:${actif ? '2px solid var(--accent-dark)' : '2px solid transparent'}; min-width:58px; flex-shrink:0; transform:${actif ? 'scale(1.05)' : 'none'};">
-        <div style="font-size:11px; opacity:${actif ? '.85' : '.6'}; text-transform:capitalize; color:${actif ? '#241A14' : 'inherit'}; font-weight:${actif ? '700' : '400'};">${datesSemaineCommandes[i].toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
+        <div style="font-size:12px; opacity:${actif ? '.85' : '.6'}; text-transform:capitalize; color:${actif ? '#241A14' : 'inherit'}; font-weight:${actif ? '700' : '400'};">${datesSemaineCommandes[i].toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
         <div style="font-size:13px; font-weight:700; color:${actif ? '#241A14' : 'inherit'};">${j.slice(8,10)}/${j.slice(5,7)}</div>
         <div style="font-size:16px; font-weight:700; color:${actif ? '#241A14' : 'var(--accent-dark)'}; margin-top:4px;">${nb}</div>
       </div>`;
@@ -459,7 +459,7 @@ async function ouvrirModalRecurrence() {
       <label style="display:block;font-size:13px;opacity:.7;margin:12px 0 6px;">Jours de la semaine</label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
         ${Object.keys(NOMS_JOURS).map(j => `
-          <label style="display:flex;flex-direction:column;align-items:center;font-size:12px;gap:4px;">
+          <label style="display:flex;flex-direction:column;align-items:center;font-size:13px;gap:4px;">
             <input type="checkbox" value="${j}" class="recur-jour" style="width:auto;">
             ${NOMS_JOURS[j]}
           </label>
@@ -800,7 +800,7 @@ function ouvrirSelectionProduitEdition(lignes) {
         ` : `
           <div style="padding:12px 0; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; opacity:.4;">
             <span>${c.produit} (x${c.quantite})</span>
-            <span style="font-size:12px;">Prêt — non modifiable</span>
+            <span style="font-size:13px;">Prêt — non modifiable</span>
           </div>
         `;
       }).join('')}

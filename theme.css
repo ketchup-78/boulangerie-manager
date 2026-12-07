@@ -34,3 +34,21 @@ header svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8
 header.entete-client{text-align:center;padding:18px 20px 14px!important;}
 header.entete-client .logo-client{height:64px;width:auto;display:block;margin:0 auto;}
 header.entete-client .sous{opacity:.75;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:6px 0 0;}
+
+/* ---- Toucher et fluidité (inspiré des principes Apple) ---- */
+button,a,.raccourci,.tuile,a.choice,select,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+button,.raccourci,.tuile,a.choice,header a,#bouton-retour{
+  transition:transform .12s ease-out,background-color .18s ease,box-shadow .18s ease,opacity .18s ease;}
+/* retour immédiat au moment de l'appui, pas au relâchement */
+button:not(:disabled):active,.raccourci:active,.tuile:active,a.choice:active,header a:active,#bouton-retour:active{transform:scale(.96);}
+button:disabled{opacity:.55;}
+/* petits boutons d'action (Marquer prêt, Utilisé...) plus faciles à toucher */
+button.small{min-height:44px;padding:11px 16px!important;}
+/* les pages apparaissent en douceur */
+@keyframes bm-entree{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+main,.barre-titre{animation:bm-entree .28s ease-out both;}
+/* si le téléphone est réglé sur « réduire les animations » : plus rien ne bouge */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;}
+  button:active,.raccourci:active,.tuile:active,a.choice:active{transform:none!important;}
+}

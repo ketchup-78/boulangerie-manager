@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
-<link rel="stylesheet" href="theme.css?v=1">
+<link rel="stylesheet" href="theme.css?v=2">
 </head>
 <body>
 
@@ -197,7 +197,7 @@ async function chargerRaccourcisTaches() {
   if (!data || data.length === 0) { conteneur.innerHTML = ''; return; }
 
   conteneur.innerHTML = data.map(t => `
-    <button type="button" onclick='remplirDescriptionTache(${JSON.stringify(t.description)})' style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 12px; border-radius:20px; font-size:12px; cursor:pointer;">${t.description}</button>
+    <button type="button" onclick='remplirDescriptionTache(${JSON.stringify(t.description)})' style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 12px; border-radius:20px; font-size:13px; cursor:pointer;">${t.description}</button>
   `).join('');
 }
 
@@ -284,7 +284,7 @@ async function chargerVueSemaine() {
     const actif = j === jourChoisi;
     return `
     <div onclick="selectionnerJour('${j}')" style="cursor:pointer; text-align:center; padding:10px 6px; border-radius:10px; background:${actif ? 'var(--accent)' : '#f7f4ee'}; border:${actif ? '2px solid var(--accent-dark)' : '2px solid transparent'}; min-width:58px; flex-shrink:0; transform:${actif ? 'scale(1.05)' : 'none'};">
-      <div style="font-size:11px; opacity:${actif ? '.85' : '.6'}; text-transform:capitalize; color:${actif ? '#241A14' : 'inherit'}; font-weight:${actif ? '700' : '400'};">${dates[i].toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
+      <div style="font-size:12px; opacity:${actif ? '.85' : '.6'}; text-transform:capitalize; color:${actif ? '#241A14' : 'inherit'}; font-weight:${actif ? '700' : '400'};">${dates[i].toLocaleDateString('fr-FR', { weekday: 'short' })}</div>
       <div style="font-size:13px; font-weight:700; color:${actif ? '#241A14' : 'inherit'};">${j.slice(8,10)}/${j.slice(5,7)}</div>
       <div style="font-size:16px; font-weight:700; color:${actif ? '#241A14' : 'var(--accent-dark)'}; margin-top:4px;">${compte[j]}</div>
     </div>
@@ -542,7 +542,7 @@ async function chargerDlc() {
       <div class="dlc-item">
         <span>${d.produit}${d.quantite ? ' (' + d.quantite + ')' : ''}</span>
         <span class="${classe}">${etiquette}</span>
-        <button onclick="marquerProduitFini('${d.id}')" style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 10px; border-radius:8px; font-size:12px; margin-left:8px; flex-shrink:0;">✅ Produit fini</button>
+        <button onclick="marquerProduitFini('${d.id}')" style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 10px; border-radius:8px; font-size:13px; margin-left:8px; flex-shrink:0;">✅ Produit fini</button>
       </div>`;
   }).join('');
 }
