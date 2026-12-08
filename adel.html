@@ -15,7 +15,7 @@
   body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
   header{background:var(--ink);color:#fff;padding:22px 20px;display:flex;justify-content:space-between;align-items:center;}
   header h1{margin:0;font-family:'Fraunces',serif;font-size:22px;}
-  main{padding:20px;max-width:500px;margin:auto;}
+  main{padding:20px 20px 120px;max-width:500px;margin:auto;}
   .card{background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
   .date{opacity:.6;margin:0 0 20px;}
   .ligne{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-size:20px;}
@@ -31,7 +31,9 @@
   .cmd .heure{opacity:.6;font-size:14px;float:right;}
   .cmd div{font-size:16px;margin-top:4px;}
   .vide{opacity:.5;margin:0;}
-  #ok{text-align:center;color:#2E7D32;font-weight:600;height:24px;margin-top:12px;}
+  #ok{position:fixed;left:20px;right:20px;bottom:calc(88px + env(safe-area-inset-bottom));margin:0 auto;max-width:460px;text-align:center;font-weight:700;font-size:17px;background:#fff;border-radius:14px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.2);z-index:21;}
+  #ok:empty{display:none;}
+  button.primary[onclick="enregistrer()"]{position:fixed;left:20px;right:20px;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;max-width:460px;margin:0 auto;z-index:20;box-shadow:0 4px 18px rgba(0,0,0,.25);}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -77,10 +79,10 @@
     <div id="pieces-Héritage" class="pieces"></div>
     <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" onchange="majManqueBag()" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select></div>
     <div class="ligne" id="ligne-manque-bag" style="display:none;"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input type="number" inputmode="numeric" min="0" id="manque-bag-nb" placeholder="ex : 10"></div>
-    <button class="primary" onclick="enregistrer()">Enregistrer</button>
-    <div id="ok"></div>
   </div>
 </main>
+<button class="primary" onclick="enregistrer()">Enregistrer</button>
+<div id="ok"></div>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -185,12 +187,17 @@ async function enregistrerReel() {
   lignes.push({ produit: PAS_CUITE, unite: 'pièce', quantite: pasCuite, date_production: date, atelier: 'boulangerie', enregistre_par: par });
   const oui = document.getElementById('manque-bag-choix').value === 'oui';
   const manqueBag = oui ? (parseInt(document.getElementById('manque-bag-nb').value, 10) || 0) : 0;
-  if (oui && !manqueBag) { alert('Dis combien de baguettes il aurait fallu en plus (ex : 10).'); return; }
+  const ok = document.getElementById('ok');
+  if (oui && !manqueBag) {
+    ok.style.color = '#B00020'; ok.textContent = '⚠️ Pas enregistré : dis combien de baguettes il aurait fallu en plus (ex : 10).';
+    document.getElementById('manque-bag-nb').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
   lignes.push({ produit: BAG_MANQUE, unite: 'pièce', quantite: manqueBag, date_production: date, atelier: 'boulangerie', enregistre_par: par });
   const { error } = await supabaseClient.from('production_jour').upsert(lignes, { onConflict: 'produit,atelier,date_production' });
-  const ok = document.getElementById('ok');
-  if (error) { ok.style.color = '#B00020'; ok.textContent = 'Erreur : ' + error.message; return; }
+  if (error) { ok.style.color = '#B00020'; ok.textContent = '⚠️ Pas enregistré, réessaie : ' + error.message; return; }
   ok.style.color = '#2E7D32'; ok.textContent = '✅ Enregistré';
+  setTimeout(() => { if (ok.textContent === '✅ Enregistré') ok.textContent = ''; }, 4000);
   majBandeauRappel(date, lignes.length);
   verrouiller(true);
 }
