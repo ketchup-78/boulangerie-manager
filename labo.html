@@ -152,7 +152,7 @@
   </div>
 
   <div class="card">
-    <h2>📦 DLC à surveiller</h2>
+    <h2>🧊 Dans le frigo</h2>
     <div id="liste-dlc"><p class="empty">Chargement...</p></div>
   </div>
   <div class="card" id="card-reglage-notifs" style="display:none;">
@@ -515,36 +515,51 @@ async function verifierDemandesCasino(profil) {
   b.textContent = '⏳ ' + count + ' demande' + (count > 1 ? 's' : '') + ' Casino Shop à valider →';
 }
 
-// ---------- DLC ----------
+// ---------- Dans le frigo (produits avec une DLC) ----------
+function nettoyerLot(l) { return String(l || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function echapperTexte(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 async function chargerDlc() {
   const conteneur = document.getElementById('liste-dlc');
-  const { data, error } = await supabaseClient
-    .from('dlc')
-    .select('*')
-    .eq('ecoule', false)
-    .or(`atelier.eq.${atelier},atelier.is.null`)
-    .order('dlc', { ascending: true });
+  const [rec, anc] = await Promise.all([
+    supabaseClient.from('receptions').select('*').not('dlc', 'is', null).neq('statut', 'utilise').order('dlc', { ascending: true }),
+    supabaseClient.from('dlc').select('*').eq('ecoule', false).or(`atelier.eq.${atelier},atelier.is.null`).order('dlc', { ascending: true })
+  ]);
+  const erreur = rec.error || anc.error;
+  if (erreur) { conteneur.innerHTML = `<p class="empty">Erreur : ${echapperTexte(erreur.message)}</p>`; return; }
 
-  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-  if (!data || data.length === 0) { conteneur.innerHTML = `<p class="empty">Rien à surveiller.</p>`; return; }
+  const elements = [];
+  (rec.data || []).filter(r => r.type_date !== 'DDM').forEach(r => {
+    const k = 'r|' + nettoyerLot(r.numero_lot) + '|' + r.dlc + '|' + r.produit;
+    let g = elements.find(x => x.k === k);
+    if (!g) { g = { k, source: 'reception', id: r.id, produit: r.produit, dlc: r.dlc, n: 0 }; elements.push(g); }
+    g.n++;
+  });
+  (anc.data || []).forEach(d => elements.push({ k: 'd|' + d.id, source: 'dlc', id: d.id, produit: d.produit + (d.quantite ? ' (' + d.quantite + ')' : ''), dlc: d.dlc, n: 1 }));
+  elements.sort((a, b) => a.dlc < b.dlc ? -1 : a.dlc > b.dlc ? 1 : 0);
+  if (!elements.length) { conteneur.innerHTML = `<p class="empty">Rien dans le frigo pour l'instant.</p>`; return; }
 
   const aujourdhui = new Date(); aujourdhui.setHours(0,0,0,0);
-
-  conteneur.innerHTML = data.map(d => {
-    const dateDlc = new Date(d.dlc);
-    const joursRestants = Math.round((dateDlc - aujourdhui) / 86400000);
+  conteneur.innerHTML = elements.map(e => {
+    const joursRestants = Math.round((new Date(e.dlc) - aujourdhui) / 86400000);
     let etiquette, classe;
-    if (joursRestants <= 0) { etiquette = "Expire aujourd'hui"; classe = 'alert'; }
+    if (joursRestants < 0) { etiquette = 'Périmé'; classe = 'alert'; }
+    else if (joursRestants === 0) { etiquette = "Expire aujourd'hui"; classe = 'alert'; }
     else if (joursRestants === 1) { etiquette = 'Expire demain'; classe = 'soon'; }
-    else { etiquette = `Expire dans ${joursRestants} jours`; classe = ''; }
-
+    else { etiquette = `Expire dans ${joursRestants} jours`; classe = joursRestants <= 3 ? 'soon' : ''; }
+    const action = e.source === 'reception' ? `marquerRecuUtilise('${e.id}')` : `marquerProduitFini('${e.id}')`;
     return `
       <div class="dlc-item">
-        <span>${d.produit}${d.quantite ? ' (' + d.quantite + ')' : ''}</span>
+        <span>${echapperTexte(e.produit)}${e.n > 1 ? ' <b>×' + e.n + '</b>' : ''}</span>
         <span class="${classe}">${etiquette}</span>
-        <button onclick="marquerProduitFini('${d.id}')" style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 10px; border-radius:8px; font-size:13px; margin-left:8px; flex-shrink:0;">✅ Produit fini</button>
+        <button onclick="${action}" style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 10px; border-radius:8px; font-size:13px; margin-left:8px; flex-shrink:0;">✅ ${e.n > 1 ? 'Fini (1)' : 'Fini'}</button>
       </div>`;
   }).join('');
+}
+
+async function marquerRecuUtilise(id) {
+  const { error } = await supabaseClient.from('receptions').update({ statut: 'utilise', utilise_le: new Date().toISOString(), utilise_par: window.profilActuel ? window.profilActuel.nom : null }).eq('id', id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  chargerDlc();
 }
 
 async function marquerProduitFini(id) {
@@ -689,6 +704,7 @@ initProfil((profil) => {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'taches' }, chargerTaches)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'commandes' }, chargerCommandes)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'dlc' }, chargerDlc)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'receptions' }, chargerDlc)
     .subscribe();
 }, atelier);
 
