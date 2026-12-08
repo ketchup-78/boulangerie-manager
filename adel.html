@@ -48,6 +48,7 @@
   </div>
 </header>
 <main>
+  <a href="#date-choisie" id="bandeau-rappel" style="display:none;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;">⚠️ Tes quantités d'aujourd'hui ne sont pas encore notées<br><small style="font-weight:500;opacity:.9;">Touche ici pour les remplir</small></a>
   <div class="card" id="card-message" style="display:none;background:#FFF6DD;">
     <h2>✉️ Message de Hugo <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
     <div id="contenu-message"></div>
@@ -190,6 +191,7 @@ async function enregistrerReel() {
   const ok = document.getElementById('ok');
   if (error) { ok.style.color = '#B00020'; ok.textContent = 'Erreur : ' + error.message; return; }
   ok.style.color = '#2E7D32'; ok.textContent = '✅ Enregistré';
+  majBandeauRappel(date, lignes.length);
   verrouiller(true);
 }
 
@@ -211,6 +213,11 @@ async function chargerMessage() {
   carte.style.display = 'block';
 }
 
+function majBandeauRappel(date, nbLignes) {
+  const pourAdel = window.profilActuel && window.profilActuel.nom.trim().toLowerCase() === 'adel';
+  document.getElementById('bandeau-rappel').style.display = (pourAdel && date === dateLocale() && nbLignes === 0) ? 'block' : 'none';
+}
+
 async function chargerJour() {
   chargerMessage();
   const date = jourChoisi();
@@ -222,6 +229,7 @@ async function chargerJour() {
     .eq('date_production', date).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
   const lu = {};
   (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
+  majBandeauRappel(date, (data || []).length);
   const pc = lu[PAS_CUITE] || 0;
   if (pc > 0) document.getElementById('prod-pas-cuite').value = pc;
   remplirManqueBag(lu[BAG_MANQUE] || 0);
