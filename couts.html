@@ -44,6 +44,17 @@
   .fiche-tuile{width:100%; text-align:left; background:#fff; border:none; border-radius:14px; padding:14px 16px; margin-bottom:8px; box-shadow:0 2px 8px rgba(0,0,0,.06); cursor:pointer; font-family:inherit;}
   .fiche-tuile strong{font-family:'Fraunces',serif;}
   .fiche-tuile small{display:block; opacity:.6; margin-top:2px;}
+  .lf{border-top:1px solid #eee; padding:12px 0;}
+  .lf.off{opacity:.45;}
+  .lf-tete{display:flex; gap:10px; align-items:center;}
+  .lf-tete input[type=checkbox]{width:24px; height:24px; flex-shrink:0;}
+  .lf-tete input[type=text]{flex:1;}
+  .lf-ligne{display:flex; gap:8px; margin-top:8px; align-items:center;}
+  .lf-ligne input{flex:1; width:auto; min-width:0;}
+  .lf-ligne select{flex:1; width:auto;}
+  .lf-info{display:block; margin-top:6px; font-size:13px; opacity:.75;}
+  .lf-info.alerte{color:#B00020; opacity:1;}
+  .avert{background:#FFF6DD; border-radius:12px; padding:12px 14px; margin-top:12px; font-size:14px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -62,6 +73,17 @@
 </header>
 
 <main id="zone-principale">
+
+  <div class="card">
+    <h2>📄 Lire une facture fournisseur</h2>
+    <p style="margin:0 0 10px;font-size:14px;opacity:.7;">Envoie la facture (photos ou PDF). Le site lit les prix, tu vérifies, et les prix se mettent à jour.</p>
+    <input id="fichiers-facture" type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lireFacture(this)">
+    <button class="primary" onclick="document.getElementById('fichiers-facture').click()">📷 Envoyer une facture</button>
+    <div id="etat-facture" style="font-size:14px;margin-top:10px;"></div>
+    <div id="revue-facture"></div>
+  </div>
+
+  <datalist id="liste-noms-matieres"></datalist>
 
   <div class="card">
     <h2>🧂 Prix des matières premières</h2>
@@ -90,6 +112,14 @@
 
     <button class="primary" onclick="ajouterMatiere()">Ajouter / Mettre à jour</button>
     <div id="liste-matieres" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>📖 Lire une fiche recette</h2>
+    <p style="margin:0 0 10px;font-size:14px;opacity:.7;">Envoie une fiche recette (photo ou PDF) : le site remplit la fiche de coût ci-dessous avec les prix déjà enregistrés.</p>
+    <input id="fichiers-recette" type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lireRecette(this)">
+    <button class="primary" onclick="document.getElementById('fichiers-recette').click()">📷 Envoyer une fiche recette</button>
+    <div id="etat-recette" style="font-size:14px;margin-top:10px;"></div>
   </div>
 
   <div class="card">
@@ -156,6 +186,7 @@ async function chargerMatieres() {
   matieresPremieres = data || [];
   afficherMatieres();
   remplirSelectsIngredients();
+  document.getElementById('liste-noms-matieres').innerHTML = matieresPremieres.map(m => `<option value="${m.nom.replace(/"/g, '&quot;')}">`).join('');
 }
 
 function afficherMatieres() {
@@ -165,7 +196,7 @@ function afficherMatieres() {
   conteneur.innerHTML = matieresPremieres.map(m => `
     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">
       <span>${m.nom}</span>
-      <span style="opacity:.7;">${m.prix_unitaire.toFixed(2)} € / ${m.unite}</span>
+      <span style="opacity:.7;">${m.unite === 'g' ? (m.prix_unitaire * 1000).toFixed(2) + ' € / kg' : m.unite === 'ml' ? (m.prix_unitaire * 1000).toFixed(2) + ' € / L' : m.prix_unitaire.toFixed(2) + ' € / ' + m.unite}</span>
       <button onclick="supprimerMatiere('${m.id}')" style="border:none; background:none; font-size:16px; opacity:.4;">🗑️</button>
     </div>
   `).join('');
@@ -201,7 +232,10 @@ async function ajouterMatiere() {
 
   if (!nom || !resultat) { alert('Merci de renseigner le nom, le prix payé et la quantité correspondante.'); return; }
 
-  const { error } = await supabaseClient.from('prix_matieres').insert([{ nom, unite: resultat.uniteRecette, prix_unitaire: resultat.prixUnitaire }]);
+  const existante = matieresPremieres.find(m => normaliserNom(m.nom) === normaliserNom(nom));
+  const { error } = existante
+    ? await supabaseClient.from('prix_matieres').update({ unite: resultat.uniteRecette, prix_unitaire: resultat.prixUnitaire }).eq('id', existante.id)
+    : await supabaseClient.from('prix_matieres').insert([{ nom, unite: resultat.uniteRecette, prix_unitaire: resultat.prixUnitaire }]);
   if (error) { alert('Erreur : ' + error.message); return; }
 
   document.getElementById('nom-matiere').value = '';
@@ -216,6 +250,192 @@ async function supprimerMatiere(id) {
   const { error } = await supabaseClient.from('prix_matieres').delete().eq('id', id);
   if (error) { alert('Erreur : ' + error.message); return; }
   chargerMatieres();
+}
+
+
+// ---------- Outils communs pour lire un document ----------
+function echapper(t) {
+  return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function normaliserNom(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function trouverMatiere(nom) {
+  const n = normaliserNom(nom);
+  if (!n) return null;
+  let m = matieresPremieres.find(x => normaliserNom(x.nom) === n);
+  if (m) return m;
+  if (n.length >= 4) m = matieresPremieres.find(x => { const k = normaliserNom(x.nom); return k.length >= 4 && (k.includes(n) || n.includes(k)); });
+  return m || null;
+}
+function lireFichier64(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('Fichier illisible')); r.readAsDataURL(f); });
+}
+async function preparerFichier(f) {
+  if (f.type === 'application/pdf') {
+    if (f.size > 8e6) throw new Error('PDF trop lourd (8 Mo maximum)');
+    return { data: await lireFichier64(f), mime: 'application/pdf' };
+  }
+  const url = URL.createObjectURL(f);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Photo illisible')); i.src = url; });
+    const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return { data: c.toDataURL('image/jpeg', 0.8).split(',')[1], mime: 'image/jpeg' };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function lireDocument(input, mode, zoneEtat) {
+  const fichiers = Array.from(input.files || []);
+  input.value = '';
+  if (!fichiers.length) return null;
+  if (fichiers.length > 8) { zoneEtat.textContent = '8 fichiers au maximum à la fois.'; return null; }
+  zoneEtat.style.color = '';
+  zoneEtat.textContent = '⏳ Lecture en cours… (jusqu\'à 1 minute)';
+  try {
+    const preparés = [];
+    for (const f of fichiers) preparés.push(await preparerFichier(f));
+    const appel = supabaseClient.functions.invoke('lire-document', { body: { fichiers: preparés, mode } });
+    const delai = new Promise((_, rej) => setTimeout(() => rej(new Error('La lecture a pris trop de temps, réessaie')), 120000));
+    const { data, error } = await Promise.race([appel, delai]);
+    if (error) {
+      let detail = error.message || 'erreur';
+      try { const j = await error.context.json(); if (j && j.erreur) detail = j.erreur; } catch (e) {}
+      throw new Error(detail);
+    }
+    if (!data || data.erreur) throw new Error((data && data.erreur) || 'réponse vide');
+    zoneEtat.textContent = '';
+    return data;
+  } catch (e) {
+    zoneEtat.style.color = '#B00020';
+    zoneEtat.textContent = '⚠️ Lecture impossible : ' + e.message;
+    return null;
+  }
+}
+
+// ---------- Facture fournisseur ----------
+let lignesFacture = [];
+function versUniteAchat(contenu, unite) {
+  if (unite === 'kg') return { qte: contenu, unite: 'kg' };
+  if (unite === 'g') return { qte: contenu / 1000, unite: 'kg' };
+  if (unite === 'L') return { qte: contenu, unite: 'L' };
+  if (unite === 'mL') return { qte: contenu / 1000, unite: 'L' };
+  if (unite === 'pièce') return { qte: contenu, unite: 'pièce' };
+  return { qte: null, unite: 'kg' };
+}
+async function lireFacture(input) {
+  const etat = document.getElementById('etat-facture');
+  const data = await lireDocument(input, 'facture', etat);
+  if (!data) return;
+  lignesFacture = (data.lignes || []).map(l => {
+    const total = l.contenu_unitaire && l.nb_unites ? versUniteAchat(l.contenu_unitaire * l.nb_unites, l.unite_contenu) : { qte: null, unite: 'kg' };
+    return { nom: l.designation, total: l.total_ht, qte: total.qte != null ? Math.round(total.qte * 1000) / 1000 : null, unite: total.unite, matiere: l.est_matiere };
+  });
+  if (!lignesFacture.length) { etat.textContent = 'Aucune ligne trouvée sur cette facture.'; return; }
+  etat.textContent = '';
+  afficherRevueFacture(data);
+}
+function afficherRevueFacture(meta) {
+  const zone = document.getElementById('revue-facture');
+  const entete = [meta.fournisseur, meta.date ? new Date(meta.date + 'T12:00:00').toLocaleDateString('fr-FR') : ''].filter(Boolean).join(' · ');
+  zone.innerHTML = `
+    <p style="margin:14px 0 4px;font-weight:600;">${echapper(entete) || 'Facture lue'} — vérifie chaque ligne</p>
+    ${meta.prix_en_ttc ? '<div class="avert">⚠️ Cette facture affiche des prix TTC : les prix enregistrés seront TTC.</div>' : ''}
+    <p style="margin:8px 0 0;font-size:13px;opacity:.65;">Décoche ce que tu ne veux pas enregistrer. Les prix sont ceux hors taxes de la facture.</p>
+    ${lignesFacture.map((l, i) => `
+      <div class="lf" id="lf-${i}">
+        <label class="lf-tete"><input type="checkbox" id="lf-ok-${i}" onchange="majLigneFacture(${i})" ${l.matiere && l.total > 0 && l.qte > 0 ? 'checked' : ''}>
+          <input type="text" id="lf-nom-${i}" list="liste-noms-matieres" value="${echapper(l.nom)}" oninput="majLigneFacture(${i})"></label>
+        <div class="lf-ligne">
+          <input type="number" step="0.01" min="0" id="lf-total-${i}" placeholder="Prix payé (€)" value="${l.total != null ? l.total : ''}" oninput="majLigneFacture(${i})">
+          <input type="number" step="0.001" min="0" id="lf-qte-${i}" placeholder="Quantité" value="${l.qte != null ? l.qte : ''}" oninput="majLigneFacture(${i})">
+          <select id="lf-unite-${i}" onchange="majLigneFacture(${i})">
+            <option value="kg" ${l.unite === 'kg' ? 'selected' : ''}>kg</option><option value="L" ${l.unite === 'L' ? 'selected' : ''}>L</option><option value="pièce" ${l.unite === 'pièce' ? 'selected' : ''}>pièce(s)</option>
+          </select>
+        </div>
+        <span class="lf-info" id="lf-info-${i}"></span>
+      </div>`).join('')}
+    <button class="primary" style="margin-top:14px;" onclick="enregistrerPrixFacture()">Enregistrer les prix cochés</button>
+    <div id="resultat-facture" style="font-size:14px;margin-top:10px;font-weight:600;"></div>`;
+  lignesFacture.forEach((_, i) => majLigneFacture(i));
+}
+function valeursLigneFacture(i) {
+  return {
+    ok: document.getElementById('lf-ok-' + i).checked,
+    nom: document.getElementById('lf-nom-' + i).value.trim(),
+    total: parseFloat(document.getElementById('lf-total-' + i).value),
+    qte: parseFloat(document.getElementById('lf-qte-' + i).value),
+    unite: document.getElementById('lf-unite-' + i).value
+  };
+}
+function majLigneFacture(i) {
+  const v = valeursLigneFacture(i);
+  const info = document.getElementById('lf-info-' + i);
+  document.getElementById('lf-' + i).classList.toggle('off', !v.ok);
+  info.className = 'lf-info';
+  if (!(v.total >= 0) || !(v.qte > 0)) { info.className = 'lf-info alerte'; info.textContent = 'À compléter : prix payé et quantité.'; return; }
+  const conv = CONVERSIONS_ACHAT[v.unite];
+  const prix = v.total / (v.qte * conv.facteur);
+  const ex = trouverMatiere(v.nom);
+  const lisible = (x) => conv.uniteRecette === 'pièce' ? x.toFixed(2) + ' € / pièce' : (x * 1000).toFixed(2) + ' € / ' + (v.unite === 'L' ? 'L' : 'kg');
+  let txt = `Soit ${lisible(prix)}. `;
+  if (ex) {
+    const avant = ex.prix_unitaire;
+    const diff = avant > 0 ? Math.round((prix - avant) / avant * 100) : null;
+    txt += `Met à jour « ${echapper(ex.nom)} » (avant ${lisible(avant)}${diff != null ? ', ' + (diff > 0 ? '+' : '') + diff + ' %' : ''}).`;
+    if (ex.unite !== conv.uniteRecette) { info.className = 'lf-info alerte'; txt += ' ⚠️ Unité différente de l\'ancienne (' + ex.unite + ').'; }
+  } else { txt += 'Nouvelle matière.'; }
+  info.innerHTML = txt;
+}
+async function enregistrerPrixFacture() {
+  const resultat = document.getElementById('resultat-facture');
+  let maj = 0, ajout = 0, ignore = 0;
+  for (let i = 0; i < lignesFacture.length; i++) {
+    const v = valeursLigneFacture(i);
+    if (!v.ok) continue;
+    if (!v.nom || !(v.total >= 0) || !(v.qte > 0)) { ignore++; continue; }
+    const conv = CONVERSIONS_ACHAT[v.unite];
+    const prix = v.total / (v.qte * conv.facteur);
+    const ex = trouverMatiere(v.nom);
+    const { error } = ex
+      ? await supabaseClient.from('prix_matieres').update({ prix_unitaire: prix, unite: conv.uniteRecette }).eq('id', ex.id)
+      : await supabaseClient.from('prix_matieres').insert([{ nom: v.nom, unite: conv.uniteRecette, prix_unitaire: prix }]);
+    if (error) { resultat.style.color = '#B00020'; resultat.textContent = '⚠️ Erreur : ' + error.message; return; }
+    ex ? maj++ : ajout++;
+    await chargerMatieres(); // pour que deux lignes du même produit ne fassent pas de doublon
+  }
+  resultat.style.color = '#2E7D32';
+  resultat.textContent = `✅ ${maj} prix mis à jour, ${ajout} ajouté(s)` + (ignore ? ` — ${ignore} ligne(s) incomplète(s) non enregistrée(s)` : '');
+}
+
+// ---------- Fiche recette ----------
+async function lireRecette(input) {
+  const etat = document.getElementById('etat-recette');
+  const data = await lireDocument(input, 'recette', etat);
+  if (!data) return;
+  if (!data.ingredients || !data.ingredients.length) { etat.textContent = 'Aucun ingrédient trouvé sur cette fiche.'; return; }
+  document.getElementById('nom-fiche').value = data.nom_produit || '';
+  document.getElementById('mode-vente-fiche').value = 'piece';
+  changerModeVente();
+  document.getElementById('nombre-unites-fiche').value = data.nombre_unites > 0 ? data.nombre_unites : 1;
+  document.getElementById('poids-unite-fiche').value = data.poids_unite_g > 0 ? data.poids_unite_g : '';
+  document.getElementById('lignes-ingredients-fiche').innerHTML = '';
+  const sansPrix = [];
+  data.ingredients.forEach(ing => {
+    const m = trouverMatiere(ing.nom);
+    let qte = null;
+    if (m) {
+      const f = { g: ['g', 1], kg: ['g', 1000], mL: ['ml', 1], L: ['ml', 1000], 'pièce': ['pièce', 1] }[ing.unite];
+      if (f && f[0] === m.unite) qte = Math.round(ing.quantite * f[1] * 100) / 100;
+    }
+    if (qte != null) ajouterLigneIngredient(m.id, qte);
+    else sansPrix.push(ing.nom + (m ? ' (unité différente)' : ''));
+  });
+  etat.style.color = '';
+  etat.innerHTML = `✅ Fiche remplie plus bas : vérifie-la, puis « Enregistrer la fiche ».` +
+    (sansPrix.length ? `<div class="avert">⚠️ Pas de prix pour : <b>${sansPrix.map(echapper).join(', ')}</b>.<br>Le coût est donc incomplet. Envoie d'abord la facture de ces produits, puis relis la fiche.</div>` : '');
+  recalculerFiche();
+  document.getElementById('nom-fiche').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // ---------- FICHE DE COÛT ----------
