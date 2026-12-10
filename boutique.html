@@ -258,17 +258,19 @@ function afficherCommandes() {
 
   const groupes = {};
   commandesDuJour.forEach(c => {
-    if (!groupes[c.client]) groupes[c.client] = [];
-    groupes[c.client].push(c);
+    const cle = c.client + '|' + (c.heure_retrait ? c.heure_retrait.slice(0, 5) : '');
+    if (!groupes[cle]) groupes[cle] = [];
+    groupes[cle].push(c);
   });
 
   let html = `<div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px;">${tuiles}</div>`;
   html += `<div style="margin-top:14px;">`;
   html += Object.keys(groupes).length === 0
     ? `<p class="empty">Aucune commande ce jour-là.</p>`
-    : Object.keys(groupes).map(client => {
-      const lignes = groupes[client];
+    : Object.keys(groupes).map(cle => {
+      const lignes = groupes[cle];
       const premiere = lignes[0];
+      const client = premiere.client;
       const ids = lignes.map(c => c.id);
 
       let statutGroupe;

@@ -337,15 +337,17 @@ async function chargerCommandes() {
 
   const estAujourdhuiOuAvant = dateChoisie <= aujourdhui;
 
-  // Regroupe les lignes par client pour n'afficher qu'un seul bloc par personne
+  // Regroupe les lignes par client ET par heure de retrait : un même client peut commander à 8h30 puis à 17h
   const groupes = {};
   data.forEach(c => {
-    if (!groupes[c.client]) groupes[c.client] = [];
-    groupes[c.client].push(c);
+    const cle = c.client + '|' + (c.heure_retrait ? c.heure_retrait.slice(0, 5) : '');
+    if (!groupes[cle]) groupes[cle] = [];
+    groupes[cle].push(c);
   });
 
-  conteneur.innerHTML = Object.keys(groupes).map(client => {
-    const lignes = groupes[client];
+  conteneur.innerHTML = Object.keys(groupes).map(cle => {
+    const lignes = groupes[cle];
+    const client = lignes[0].client;
     const tousAnnules = lignes.every(c => c.statut === 'annule');
     const idsAFaire = lignes.filter(c => c.statut === 'a_faire').map(c => c.id);
     const heure = (lignes.find(c => c.heure_retrait) || {}).heure_retrait;
