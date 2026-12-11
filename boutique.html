@@ -438,7 +438,10 @@ async function ouvrirModalRecurrence() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(36,26,20,.6);display:flex;align-items:center;justify-content:center;z-index:9998;padding:20px;overflow-y:auto;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:18px;padding:24px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;">
-      <h2 style="font-family:'Fraunces',serif;margin-top:0;">🔁 Nouvelle récurrence</h2>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+        <h2 style="font-family:'Fraunces',serif;margin-top:0;">🔁 Nouvelle récurrence</h2>
+        <button type="button" onclick="fermerModalRecurrence()" aria-label="Fermer" style="flex-shrink:0;width:44px;height:44px;border-radius:50%;border:none;background:#F1EBE4;color:#241A14;font-size:22px;line-height:1;padding:0;margin:-6px -6px 0 0;cursor:pointer;">✕</button>
+      </div>
 
       <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Client</label>
       <input id="recur-client" placeholder="ex: Mme Dupont" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
@@ -474,6 +477,7 @@ async function ouvrirModalRecurrence() {
       <h3 style="font-family:'Fraunces',serif;margin:20px 0 10px;font-size:16px;">Récurrences existantes</h3>
       <div id="liste-recurrences"><p style="opacity:.5;font-size:14px;">Chargement...</p></div>
     </div>`;
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) fermerModalRecurrence(); });
   document.body.appendChild(overlay);
   chargerRecurrences();
 }
