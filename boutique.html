@@ -560,10 +560,18 @@ async function basculerActifRecurrence(id, nouvelEtat) {
 }
 
 async function supprimerRecurrence(id) {
-  if (!confirm('Supprimer définitivement cette récurrence ?')) return;
+  if (!confirm('Supprimer définitivement cette récurrence ? Les commandes à venir qu\'elle a créées seront aussi annulées.')) return;
+  const { data: recurrence } = await supabaseClient.from('commandes_recurrentes').select('*').eq('id', id).single();
   const { error } = await supabaseClient.from('commandes_recurrentes').delete().eq('id', id);
   if (error) { alert('Erreur : ' + error.message); return; }
+  if (recurrence) {
+    // Même chose qu'une mise en pause : on annule les commandes à venir créées par cette récurrence (jamais celles déjà prêtes ou passées)
+    await supabaseClient.from('commandes').update({ statut: 'annule' })
+      .eq('client', recurrence.client).eq('produit', recurrence.produit)
+      .eq('statut', 'a_faire').eq('notes', 'Récurrence automatique').gte('date_retrait', dateLocale());
+  }
   chargerRecurrences();
+  chargerCommandes();
 }
 
 // Génère les commandes à venir pour les 14 prochains jours à partir des récurrences actives
