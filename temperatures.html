@@ -23,22 +23,39 @@
   .card{background:var(--surface); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.06);}
   .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
   input{padding:10px; border-radius:8px; border:1px solid #ddd; font-size:15px; font-family:inherit; width:100%;}
-  button.primary{
-    margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14;
-    padding:14px; border-radius:12px; font-size:16px; font-weight:600;
-  }
-  button.primary:active{transform:scale(0.98);}
-  button.primary:disabled{opacity:.5;}
-  table{width:100%; border-collapse:collapse; margin-top:6px;}
-  th{font-size:12px; text-transform:uppercase; opacity:.5; text-align:center; padding:6px 4px; font-weight:600;}
-  th:first-child{text-align:left;}
-  td{padding:6px 4px; vertical-align:middle;}
-  td:first-child{font-size:14px; padding-right:8px;}
-  td input{text-align:center; padding:10px 4px;}
-  .releve{display:flex; gap:14px; align-items:center; padding:12px 0; border-bottom:1px solid #eee;}
-  .releve:last-child{border-bottom:none;}
-  .releve small{opacity:.6;}
+  button.primary{margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14; padding:14px; border-radius:12px; font-size:16px; font-weight:600;}
+  button.secondaire{margin-top:10px; width:100%; border:1px solid #E2D8CD; background:#fff; color:var(--ink); padding:14px; border-radius:12px; font-size:15px; font-weight:600;}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
+  .jour-nav{display:flex; align-items:center; justify-content:space-between; margin:4px 0 16px; gap:10px;}
+  .jour-nav .date{font-family:'Fraunces',serif; font-size:24px; font-weight:600;}
+  .kpis{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px;}
+  .kpi{border-radius:20px; padding:16px 18px; background:#fff; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .kpi .t{font-size:13px; font-weight:600; color:#6B5B52;}
+  .kpi .v{font-family:'Fraunces',serif; font-size:42px; font-weight:600; line-height:1.05; margin-top:4px;}
+  .kpi .v small{font-size:20px; color:#6B5B52; font-weight:600;}
+  .kpi .barre{height:8px; border-radius:99px; background:#EBE3D9; margin-top:10px;} .kpi .barre i{display:block; height:8px; border-radius:99px; background:var(--accent);}
+  .kpi.sombre{background:#2A1D18; color:#F7F2EC;} .kpi.sombre .t{color:#F7F2EC; opacity:.85;}
+  .equip{background:#fff; border-radius:18px; padding:14px 18px 16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .equip .nom{display:flex; align-items:center; gap:10px; font-size:17px; font-weight:600; margin-bottom:10px;}
+  .point{width:10px; height:10px; border-radius:50%; background:#CFC4B8; flex:none;} .point.ok{background:#2E7D32;}
+  .moments{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;}
+  .moments label{display:block; font-size:12px; font-weight:600; color:#6B5B52; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; text-align:center;}
+  .moments input{height:52px; text-align:center; font-size:20px; font-weight:700; border:1px solid #E2D8CD; background:#F7F2EC; border-radius:12px; padding:0 4px;}
+  .moments input:focus{background:#fff; border-color:var(--accent); outline:none;}
+  .repli{background:#fff; border-radius:18px; margin-bottom:12px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .repli > summary{list-style:none; min-height:60px; padding:0 22px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:600; cursor:pointer;}
+  .repli > summary::-webkit-details-marker{display:none;}
+  .repli > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
+  .repli[open] > summary::after{transform:rotate(180deg);}
+  .repli > .corps{padding:0 22px 20px;}
+  .jour-histo{padding:10px 0; border-top:1px solid #F0E9E0; font-size:14px;}
+  .jour-histo b{display:block; margin-bottom:4px; font-size:15px;}
+  .jour-histo .l{display:flex; justify-content:space-between; gap:10px; padding:2px 0;} .jour-histo .l span:last-child{color:#6B5B52; text-align:right;}
+  .barre-bas{position:fixed; left:0; right:0; bottom:0; z-index:30; padding:14px 20px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(to top,#FAF7F2 70%,rgba(250,247,242,0)); max-width:700px; margin:0 auto;}
+  .barre-bas button{width:100%; height:56px; margin:0; border:none; border-radius:18px; background:var(--accent); color:#fff !important; font-weight:700; font-size:18px; box-shadow:0 8px 20px rgba(216,27,123,.28);}
+  .barre-bas button:disabled{opacity:.5;}
+  #ok-temp{position:fixed; left:20px; right:20px; bottom:92px; z-index:31; max-width:660px; margin:0 auto; text-align:center; font-weight:600; border-radius:14px; padding:12px; display:none; background:#fff; box-shadow:0 6px 20px rgba(0,0,0,.15);}
+  main{padding-bottom:130px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -57,23 +74,23 @@
 </header>
 
 <main>
-  <div class="card">
-    <h2>Relevé du jour</h2>
-    <table>
-      <thead>
-        <tr><th>Équipement</th><th>Matin</th><th>Midi</th><th>Soir</th></tr>
-      </thead>
-      <tbody id="tableau-releves"></tbody>
-    </table>
-    <button class="primary" id="btn-enregistrer" onclick="enregistrerReleves()">Enregistrer</button>
+  <div class="jour-nav"><span class="date" id="date-jour"></span></div>
+  <div class="kpis">
+    <div class="kpi sombre"><div class="t">Relevés saisis</div><div class="v"><span id="kpi-saisis">0</span><small> / <span id="kpi-total">0</span></small></div><div class="barre" style="background:rgba(255,255,255,.2);"><i id="kpi-barre" style="width:0"></i></div></div>
+    <div class="kpi"><div class="t">Équipements complets</div><div class="v"><span id="kpi-eq">0</span><small> / <span id="kpi-eq-total">0</span></small></div></div>
   </div>
+  <div id="tableau-releves"></div>
 
-  <div class="card">
-    <h2>Historique (3 derniers mois)</h2>
-    <div id="liste-releves"><p class="empty">Chargement...</p></div>
-    <button class="primary" onclick="telechargerCSV()">⬇️ Télécharger la liste (PDF)</button>
-  </div>
+  <details class="repli">
+    <summary>Historique <small style="font-weight:500;color:#6B5B52;font-size:13px;">&nbsp;· 3 derniers mois</small></summary>
+    <div class="corps">
+      <div id="liste-releves"><p class="empty">Chargement...</p></div>
+      <button class="secondaire" onclick="telechargerCSV()">⬇️ Télécharger la liste (PDF)</button>
+    </div>
+  </details>
 </main>
+<div id="ok-temp"></div>
+<div class="barre-bas"><button id="btn-enregistrer" onclick="enregistrerReleves()">Enregistrer</button></div>
 
 <script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
@@ -101,19 +118,45 @@ const EQUIPEMENTS = {
 };
 
 const MOMENTS = ['matin', 'midi', 'soir'];
+const LIBELLES_MOMENT = { matin: 'Matin', midi: 'Midi', soir: 'Soir' };
 
 function idCase(equipement, moment) {
   return 'temp-' + equipement.replace(/[^a-zA-Z0-9]/g, '_') + '-' + moment;
 }
 
 function afficherTableauDuJour() {
-  const corps = document.getElementById('tableau-releves');
-  corps.innerHTML = EQUIPEMENTS[atelier].map(eq => `
-    <tr>
-      <td>${eq}</td>
-      ${MOMENTS.map(m => `<td><input type="number" step="0.1" id="${idCase(eq, m)}"></td>`).join('')}
-    </tr>
-  `).join('');
+  document.getElementById('date-jour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+  document.getElementById('tableau-releves').innerHTML = EQUIPEMENTS[atelier].map((eq, i) => `
+    <div class="equip">
+      <div class="nom"><span class="point" id="pt-${i}"></span>${eq}</div>
+      <div class="moments">
+        ${MOMENTS.map(m => `<div><label for="${idCase(eq, m)}">${LIBELLES_MOMENT[m]}</label><input type="number" inputmode="decimal" step="0.1" placeholder="°C" id="${idCase(eq, m)}" oninput="majVueEnsemble()"></div>`).join('')}
+      </div>
+    </div>`).join('');
+  majVueEnsemble();
+}
+
+function majVueEnsemble() {
+  let saisis = 0, complets = 0;
+  EQUIPEMENTS[atelier].forEach((eq, i) => {
+    const n = MOMENTS.filter(m => document.getElementById(idCase(eq, m)).value !== '').length;
+    saisis += n;
+    if (n === MOMENTS.length) complets++;
+    document.getElementById('pt-' + i).className = 'point' + (n === MOMENTS.length ? ' ok' : '');
+  });
+  const total = EQUIPEMENTS[atelier].length * MOMENTS.length;
+  document.getElementById('kpi-saisis').textContent = saisis;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-barre').style.width = Math.round(saisis / total * 100) + '%';
+  document.getElementById('kpi-eq').textContent = complets;
+  document.getElementById('kpi-eq-total').textContent = EQUIPEMENTS[atelier].length;
+}
+
+function messageTemp(texte, bon) {
+  const z = document.getElementById('ok-temp');
+  z.textContent = texte; z.style.color = bon ? '#2E7D32' : '#B00020'; z.style.display = 'block';
+  clearTimeout(messageTemp.t);
+  messageTemp.t = setTimeout(() => { z.style.display = 'none'; }, bon ? 4000 : 8000);
 }
 
 async function chargerReleveDuJour() {
@@ -128,6 +171,7 @@ async function chargerReleveDuJour() {
     const input = document.getElementById(idCase(r.equipement, r.moment));
     if (input) input.value = r.temperature;
   });
+  majVueEnsemble();
 }
 
 async function enregistrerReleves() {
@@ -149,7 +193,7 @@ async function enregistrerReleves() {
   });
 
   if (lignes.length === 0) {
-    alert('Merci de renseigner au moins une température.');
+    messageTemp('Merci de renseigner au moins une température.', false);
     return;
   }
 
@@ -163,9 +207,9 @@ async function enregistrerReleves() {
   bouton.disabled = false;
   bouton.textContent = 'Enregistrer';
 
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { messageTemp('Erreur : ' + error.message, false); return; }
 
-  alert('Relevé enregistré.');
+  messageTemp('✅ Relevé enregistré.', true);
   chargerReleves();
 }
 
@@ -173,8 +217,6 @@ function formaterDateAffichage(dateStr) {
   const [an, mois, jour] = dateStr.split('-');
   return `${jour}/${mois}/${an}`;
 }
-
-const LIBELLES_MOMENT = { matin: 'Matin', midi: 'Midi', soir: 'Soir' };
 
 let derniereListeReleves = [];
 
@@ -197,21 +239,22 @@ async function chargerReleves() {
 
   if (derniereListeReleves.length === 0) { conteneur.innerHTML = `<p class="empty">Aucun relevé sur les 3 derniers mois.</p>`; return; }
 
-  conteneur.innerHTML = derniereListeReleves.map(r => `
-    <div class="releve">
-      <div style="width:44px; height:44px; border-radius:10px; background:#eee; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;">🌡️</div>
-      <div style="flex:1;">
-        <strong>${r.equipement}</strong> — ${r.temperature}°C
-        <small>(${LIBELLES_MOMENT[r.moment] || ''})</small><br>
-        <small>${formaterDateAffichage(r.date_releve)}${r.enregistre_par ? ' · ' + r.enregistre_par : ''}</small>
-      </div>
-    </div>
-  `).join('');
+  const parJour = {};
+  derniereListeReleves.forEach(r => { (parJour[r.date_releve] = parJour[r.date_releve] || {})[r.equipement] = (parJour[r.date_releve][r.equipement] || []).concat(r); });
+  conteneur.innerHTML = Object.keys(parJour).sort().reverse().map(d => {
+    const lignes = Object.keys(parJour[d]).map(eq => {
+      const vals = parJour[d][eq].slice().sort((x, y) => MOMENTS.indexOf(x.moment) - MOMENTS.indexOf(y.moment))
+        .map(r => `${(LIBELLES_MOMENT[r.moment] || '').toLowerCase()} ${r.temperature}°`).join(' · ');
+      return `<div class="l"><span>${eq}</span><span>${vals}</span></div>`;
+    }).join('');
+    const par = [...new Set(Object.values(parJour[d]).flat().map(r => r.enregistre_par).filter(Boolean))].join(', ');
+    return `<div class="jour-histo"><b>${formaterDateAffichage(d)}${par ? ' <span style="font-weight:400;color:#6B5B52;">· ' + par + '</span>' : ''}</b>${lignes}</div>`;
+  }).join('');
 }
 
 function telechargerCSV() {
   if (!derniereListeReleves.length) {
-    alert('Aucun relevé à télécharger.');
+    messageTemp('Aucun relevé à télécharger.', false);
     return;
   }
 
