@@ -26,6 +26,15 @@
   .date-jour{font-size:14px; opacity:.6; margin:-8px 0 16px;}
   .ligne-produit{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
   .ligne-produit span{flex:1;}
+  .bloc-produit{margin-bottom:12px;}
+  .bloc-produit .ligne-produit{margin-bottom:4px;}
+  .btn-alertes{border:none; background:none; color:#7A6A60; font-size:13px; padding:6px 0; min-height:36px; cursor:pointer;}
+  .btn-alertes.actif{color:#B00020; font-weight:700;}
+  .zone-alertes{background:#FBF6F0; border-radius:12px; padding:10px 12px; margin:2px 0 6px;}
+  .zone-alertes label{display:flex; align-items:center; gap:10px; font-size:15px; margin:6px 0;}
+  .zone-alertes input[type=checkbox]{width:22px; height:22px; flex-shrink:0;}
+  .zone-alertes input[type=time]{width:auto; padding:8px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
+  .titre-groupe{margin:18px 0 8px; font-weight:700;}
   .ligne-produit input{width:90px; text-align:center; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
   button.primary{
     margin-top:10px; width:100%; border:none; background:var(--accent); color:#241A14;
@@ -123,6 +132,18 @@ const PRODUITS_BOULANGERIE = [
   { nom: "Brique d'épeautre", unite: 'kg' },
   { nom: 'Pains au maïs', unite: 'kg' }
 ];
+// Produits de fêtes (Noël, 31) : dans la fiche, en dessous des produits habituels
+const PRODUITS_FETES = [
+  { nom: 'Pain de mie', unite: 'pièce' },
+  { nom: 'Pain de mie rond', unite: 'pièce' },
+  { nom: 'Seigle figue', unite: 'kg' },
+  { nom: 'Seigle noix', unite: 'kg' },
+  { nom: 'Seigle raisin', unite: 'kg' },
+  { nom: 'Châtaigne figue', unite: 'kg' },
+  { nom: 'Punchy', unite: 'kg' }
+];
+const PRODUITS_FORM = PRODUITS_BOULANGERIE.concat(PRODUITS_FETES);
+let detailsDuJour = {}; // « manqué / trop » du jour affiché : { produit: { manque, manque_heure, trop } }
 // Saisies de l'après-midi (par Adel) : affichées et téléchargées, mais pas dans le formulaire
 const EXTRAS_BOULANGERIE = [
   { nom: 'Tradition après-midi', unite: 'pièce' },
@@ -131,17 +152,51 @@ const EXTRAS_BOULANGERIE = [
   { nom: 'Tradition manquante matin', unite: 'pièce' },
   { nom: 'Baguettes manquantes après-midi', unite: 'pièce' }
 ];
-const TOUS_PRODUITS = PRODUITS_BOULANGERIE.concat(EXTRAS_BOULANGERIE);
+const TOUS_PRODUITS = PRODUITS_FORM.concat(EXTRAS_BOULANGERIE);
 const LIBELLES = { 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi', 'Tradition manquante matin': 'Tradition manquante matin' };
 const lib = (n) => LIBELLES[n] || n;
 
 function afficherFormulaireProduction() {
-  document.getElementById('liste-produits-production').innerHTML = PRODUITS_BOULANGERIE.map(p => `
-    <div class="ligne-produit">
-      <span>${p.nom}${p.nom === 'Tradition' ? ' <b>(matin)</b>' : ''} <small style="opacity:.5;">(${p.unite})</small></span>
-      <input type="number" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${p.nom.replace(/\s+/g, '_')}" placeholder="0">
-    </div>
-  `).join('');
+  const bloc = (p, i) => `
+    <div class="bloc-produit">
+      <div class="ligne-produit">
+        <span>${p.nom}${p.nom === 'Tradition' ? ' <b>(matin)</b>' : ''} <small style="opacity:.5;">(${p.unite})</small></span>
+        <input type="number" inputmode="decimal" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${i}" placeholder="0">
+      </div>
+      <button type="button" class="btn-alertes" id="btn-alt-${i}" onclick="basculerAlertes(${i})">⚠️ Manqué ? Trop ?</button>
+      <div class="zone-alertes" id="zone-alt-${i}" style="display:none;">
+        <label><input type="checkbox" id="manque-${i}" onchange="majAlertes(${i})"> Ça a manqué</label>
+        <label id="ligne-heure-${i}" style="display:none;">Vers quelle heure ? <input type="time" id="heure-${i}" onchange="majAlertes(${i})"></label>
+        <label><input type="checkbox" id="trop-${i}" onchange="majAlertes(${i})"> Il y en a eu trop</label>
+      </div>
+    </div>`;
+  const nbBase = PRODUITS_BOULANGERIE.length;
+  document.getElementById('liste-produits-production').innerHTML =
+    PRODUITS_BOULANGERIE.map((p, i) => bloc(p, i)).join('') +
+    '<div class="titre-groupe">🎄 Produits de fêtes (Noël, 31)</div>' +
+    PRODUITS_FETES.map((p, i) => bloc(p, nbBase + i)).join('');
+}
+function basculerAlertes(i) {
+  const z = document.getElementById('zone-alt-' + i);
+  z.style.display = z.style.display === 'none' ? 'block' : 'none';
+}
+function majAlertes(i) {
+  const manque = document.getElementById('manque-' + i).checked;
+  const trop = document.getElementById('trop-' + i).checked;
+  const heure = document.getElementById('heure-' + i).value;
+  document.getElementById('ligne-heure-' + i).style.display = manque ? 'flex' : 'none';
+  const bouton = document.getElementById('btn-alt-' + i);
+  const morceaux = [];
+  if (manque) morceaux.push('manqué' + (heure ? ' vers ' + heure.replace(':', 'h') : ''));
+  if (trop) morceaux.push('trop');
+  bouton.className = 'btn-alertes' + (morceaux.length ? ' actif' : '');
+  bouton.textContent = morceaux.length ? '⚠️ ' + morceaux.join(' · ') : '⚠️ Manqué ? Trop ?';
+}
+function poserAlertes(i, d) {
+  document.getElementById('manque-' + i).checked = !!(d && d.manque);
+  document.getElementById('heure-' + i).value = d && d.manque_heure ? d.manque_heure : '';
+  document.getElementById('trop-' + i).checked = !!(d && d.trop);
+  majAlertes(i);
 }
 function jourSelectionneProduction() {
   return document.getElementById('date-production').value || dateLocale();
@@ -156,18 +211,23 @@ async function obtenirTotalDuJour(dateVoulue) {
     .eq('atelier', 'boulangerie');
 
   const totaux = {};
-  PRODUITS_BOULANGERIE.forEach(p => totaux[p.nom] = 0);
+  PRODUITS_FORM.forEach(p => totaux[p.nom] = 0);
+  detailsDuJour = {};
   if (error || !data) return totaux;
 
-  data.forEach(l => { totaux[l.produit] = parseFloat(l.quantite); });
+  data.forEach(l => {
+    totaux[l.produit] = parseFloat(l.quantite);
+    if (l.manque || l.trop) detailsDuJour[l.produit] = { manque: l.manque, manque_heure: l.manque_heure, trop: l.trop };
+  });
   return totaux;
 }
 
 // Changer de jour repart sur des champs vides (saisie rapide d'un nouveau jour)
 function changerJourProduction() {
-  PRODUITS_BOULANGERIE.forEach(p => {
-    const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
+  PRODUITS_FORM.forEach((p, i) => {
+    const input = document.getElementById('prod-' + i);
     if (input) input.value = '';
+    poserAlertes(i, null);
   });
 
   const zoneDoc = document.getElementById('document-production');
@@ -177,9 +237,11 @@ function changerJourProduction() {
 // Charge les valeurs déjà enregistrées pour corriger une erreur
 async function chargerValeursExistantes() {
   const totaux = await obtenirTotalDuJour();
-  PRODUITS_BOULANGERIE.forEach(p => {
-    const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
+  PRODUITS_FORM.forEach((p, i) => {
+    const input = document.getElementById('prod-' + i);
     if (input) input.value = totaux[p.nom] > 0 ? totaux[p.nom] : '';
+    poserAlertes(i, detailsDuJour[p.nom]);
+    if (detailsDuJour[p.nom]) document.getElementById('zone-alt-' + i).style.display = 'block';
   });
 }
 
@@ -187,9 +249,14 @@ async function enregistrerProduction() {
   const date = jourSelectionneProduction();
   const enregistre_par = window.profilActuel ? window.profilActuel.nom : null;
 
-  const lignes = PRODUITS_BOULANGERIE.map(p => {
-    const input = document.getElementById('prod-' + p.nom.replace(/\s+/g, '_'));
-    return { produit: p.nom, unite: p.unite, quantite: parseFloat(input.value) || 0, date_production: date, atelier: 'boulangerie', enregistre_par };
+  const lignes = PRODUITS_FORM.map((p, i) => {
+    const manque = document.getElementById('manque-' + i).checked;
+    return {
+      produit: p.nom, unite: p.unite, quantite: parseFloat(document.getElementById('prod-' + i).value) || 0,
+      date_production: date, atelier: 'boulangerie', enregistre_par,
+      manque, manque_heure: manque ? (document.getElementById('heure-' + i).value || null) : null,
+      trop: document.getElementById('trop-' + i).checked
+    };
   });
 
   const { error } = await supabaseClient
@@ -216,8 +283,16 @@ async function afficherDocument() {
   const date = jourSelectionneProduction();
   const totaux = await obtenirTotalDuJour(date);
 
-  const lignesDoc = TOUS_PRODUITS.filter(p => PRODUITS_BOULANGERIE.includes(p) || totaux[p.nom] > 0).map(p => `
-    <div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${totaux[p.nom] || 0} ${p.unite}</strong></div>
+  const texteAlertes = (nom) => {
+    const d = detailsDuJour[nom];
+    if (!d) return '';
+    const m = [];
+    if (d.manque) m.push('manqué' + (d.manque_heure ? ' vers ' + d.manque_heure.replace(':', 'h') : ''));
+    if (d.trop) m.push('trop');
+    return m.length ? `<div style="font-size:13px;color:#B00020;font-weight:600;padding:0 0 6px;">⚠️ ${m.join(' · ')}</div>` : '';
+  };
+  const lignesDoc = TOUS_PRODUITS.filter(p => PRODUITS_BOULANGERIE.includes(p) || totaux[p.nom] > 0 || detailsDuJour[p.nom]).map(p => `
+    <div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${totaux[p.nom] || 0} ${p.unite}</strong></div>${texteAlertes(p.nom)}
   `).join('');
 
   zone.innerHTML = `
@@ -242,10 +317,14 @@ async function obtenirTotalDuMois(date) {
 
   if (error) return { erreur: error.message };
 
-  const totaux = {};
-  (data || []).forEach(l => { totaux[l.produit] = (totaux[l.produit] || 0) + parseFloat(l.quantite); });
+  const totaux = {}, joursManque = {}, joursTrop = {};
+  (data || []).forEach(l => {
+    totaux[l.produit] = (totaux[l.produit] || 0) + parseFloat(l.quantite);
+    if (l.manque) joursManque[l.produit] = (joursManque[l.produit] || 0) + 1;
+    if (l.trop) joursTrop[l.produit] = (joursTrop[l.produit] || 0) + 1;
+  });
 
-  return { totaux, an, mois };
+  return { totaux, joursManque, joursTrop, an, mois };
 }
 
 async function basculerTotalMois() {
@@ -259,7 +338,12 @@ async function basculerTotalMois() {
 
   const lignesDoc = TOUS_PRODUITS
     .filter(p => resultat.totaux[p.nom])
-    .map(p => `<div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${resultat.totaux[p.nom]} ${p.unite}</strong></div>`)
+    .map(p => {
+      const m = resultat.joursManque[p.nom], t = resultat.joursTrop[p.nom];
+      const alertes = [m ? 'manqué ' + m + ' jour' + (m > 1 ? 's' : '') : '', t ? 'trop ' + t + ' jour' + (t > 1 ? 's' : '') : ''].filter(Boolean).join(' · ');
+      return `<div class="ligne-doc"><span>${lib(p.nom)}</span><strong>${resultat.totaux[p.nom]} ${p.unite}</strong></div>` +
+        (alertes ? `<div style="font-size:13px;color:#B00020;font-weight:600;padding:0 0 6px;">⚠️ ${alertes}</div>` : '');
+    })
     .join('');
 
   zone.innerHTML = `
@@ -272,16 +356,16 @@ async function basculerTotalMois() {
 
 async function telechargerProductionMois() {
   const date = jourSelectionneProduction();
-  const { totaux, an, mois, erreur } = await obtenirTotalDuMois(date);
+  const { totaux, joursManque, joursTrop, an, mois, erreur } = await obtenirTotalDuMois(date);
 
   if (erreur) { alert('Erreur : ' + erreur); return; }
   if (!totaux || Object.keys(totaux).length === 0) { alert('Aucune donnée pour ce mois.'); return; }
 
   const lignes = [];
   TOUS_PRODUITS.forEach(p => {
-    if (totaux[p.nom]) lignes.push([lib(p.nom), totaux[p.nom], p.unite]);
+    if (totaux[p.nom]) lignes.push([lib(p.nom), totaux[p.nom], p.unite, joursManque[p.nom] || 0, joursTrop[p.nom] || 0]);
   });
-  telechargerPDF('production_boulangerie_' + an + '-' + mois, 'Production du mois', ['Produit', 'Quantité totale', 'Unité'], lignes, ['Mois : ' + mois + '/' + an]);
+  telechargerPDF('production_boulangerie_' + an + '-' + mois, 'Production du mois', ['Produit', 'Quantité totale', 'Unité', 'Jours manqué', 'Jours trop'], lignes, ['Mois : ' + mois + '/' + an]);
 }
 
 
