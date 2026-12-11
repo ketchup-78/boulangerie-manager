@@ -80,11 +80,13 @@
     <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" onchange="majManqueBag()" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select></div>
     <div class="ligne" id="ligne-manque-bag" style="display:none;"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input type="number" inputmode="numeric" min="0" id="manque-bag-nb" placeholder="ex : 10"></div>
   </div>
+  <div class="card" id="card-signalement" style="display:none;"></div>
 </main>
 <button class="primary" onclick="enregistrer()">Enregistrer</button>
 <div id="ok"></div>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
+<script src="signalement.js?v=1"></script>
 <script>
 const PRODUITS = ['Tradition', 'Graines', 'Héritage'];
 const PAS_CUITE = 'Tradition pas cuite après-midi';
@@ -236,7 +238,7 @@ async function chargerJour() {
     .eq('date_production', date).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
   const lu = {};
   (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
-  majBandeauRappel(date, (data || []).length);
+  majBandeauRappel(date, (data || []).filter(l => !/signalement/i.test(l.enregistre_par || '')).length);
   const pc = lu[PAS_CUITE] || 0;
   if (pc > 0) document.getElementById('prod-pas-cuite').value = pc;
   remplirManqueBag(lu[BAG_MANQUE] || 0);
@@ -254,6 +256,7 @@ initProfil(async (profil) => {
   if (profil.nom.trim().toLowerCase() !== 'adel' && profil.role !== 'chef') { location.href = 'index.html'; return; }
   document.getElementById('date-choisie').value = dateLocale();
   chargerJour();
+  installerSignalement('card-signalement');
   chargerCommandes();
   supabaseClient.channel('commandes-adel')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'commandes' }, chargerCommandes)

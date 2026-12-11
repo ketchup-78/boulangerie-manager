@@ -155,6 +155,8 @@
     <h2>🧊 Dans le frigo</h2>
     <div id="liste-dlc"><p class="empty">Chargement...</p></div>
   </div>
+  <div class="card" id="card-signalement" style="display:none;"></div>
+
   <div class="card" id="card-reglage-notifs" style="display:none;">
     <h2>🔔 Mes notifications Casino et L'Escale</h2>
     <p style="font-size:14px;opacity:.7;margin:0 0 12px;">Choisis les jours où tu veux recevoir la notification de 6h (commandes Casino Shop) et celles de L'Escale.</p>
@@ -165,6 +167,7 @@
 
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
+<script src="signalement.js?v=1"></script>
 <script>
 
 const params = new URLSearchParams(window.location.search);
@@ -427,6 +430,7 @@ async function initCartePasCuites(profil) {
   if (nom === 'mathieu' || profil.role === 'chef') afficherTuilesTradition();
 
   if (nom === 'mathieu') {
+    installerSignalement('card-signalement');
     carte.style.display = 'block';
     const { data } = await supabaseClient.from('production_jour').select('quantite')
       .eq('produit', PAS_CUITE).eq('atelier', 'boulangerie').eq('date_production', dateLocale());

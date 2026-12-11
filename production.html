@@ -173,8 +173,15 @@ function afficherFormulaireProduction() {
   const nbBase = PRODUITS_BOULANGERIE.length;
   document.getElementById('liste-produits-production').innerHTML =
     PRODUITS_BOULANGERIE.map((p, i) => bloc(p, i)).join('') +
-    '<div class="titre-groupe">🎄 Produits de fêtes (Noël, 31)</div>' +
-    PRODUITS_FETES.map((p, i) => bloc(p, nbBase + i)).join('');
+    '<div id="bloc-fetes" style="display:none;"><div class="titre-groupe">🎄 Produits de fêtes (Noël, 31)</div>' +
+    PRODUITS_FETES.map((p, i) => bloc(p, nbBase + i)).join('') + '</div>';
+}
+// Les produits de fêtes se voient du 20 décembre au 2 janvier, ou un autre jour s'il y a déjà des données dessus
+function majVisibiliteFetes(totaux) {
+  const [, mo, jo] = jourSelectionneProduction().split('-').map(Number);
+  const dansLaFenetre = (mo === 12 && jo >= 20) || (mo === 1 && jo <= 2);
+  const adesDonnees = PRODUITS_FETES.some(p => (totaux && totaux[p.nom] > 0) || detailsDuJour[p.nom]);
+  document.getElementById('bloc-fetes').style.display = (dansLaFenetre || adesDonnees) ? 'block' : 'none';
 }
 function basculerAlertes(i) {
   const z = document.getElementById('zone-alt-' + i);
@@ -223,12 +230,16 @@ async function obtenirTotalDuJour(dateVoulue) {
 }
 
 // Changer de jour repart sur des champs vides (saisie rapide d'un nouveau jour)
-function changerJourProduction() {
+async function changerJourProduction() {
   PRODUITS_FORM.forEach((p, i) => {
     const input = document.getElementById('prod-' + i);
     if (input) input.value = '';
     poserAlertes(i, null);
+    document.getElementById('zone-alt-' + i).style.display = 'none';
   });
+  majVisibiliteFetes(null);
+  // La fiche se remplit avec ce qui est déjà enregistré (par toi, Adel ou Mathieu)
+  await chargerValeursExistantes();
 
   const zoneDoc = document.getElementById('document-production');
   if (zoneDoc.style.display === 'block') afficherDocument();
@@ -236,13 +247,16 @@ function changerJourProduction() {
 
 // Charge les valeurs déjà enregistrées pour corriger une erreur
 async function chargerValeursExistantes() {
+  const jour = jourSelectionneProduction();
   const totaux = await obtenirTotalDuJour();
+  if (jour !== jourSelectionneProduction()) return; // le jour a changé pendant le chargement
   PRODUITS_FORM.forEach((p, i) => {
     const input = document.getElementById('prod-' + i);
     if (input) input.value = totaux[p.nom] > 0 ? totaux[p.nom] : '';
     poserAlertes(i, detailsDuJour[p.nom]);
-    if (detailsDuJour[p.nom]) document.getElementById('zone-alt-' + i).style.display = 'block';
+    document.getElementById('zone-alt-' + i).style.display = detailsDuJour[p.nom] ? 'block' : 'none';
   });
+  majVisibiliteFetes(totaux);
 }
 
 async function enregistrerProduction() {
