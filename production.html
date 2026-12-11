@@ -26,16 +26,59 @@
   .date-jour{font-size:14px; opacity:.6; margin:-8px 0 16px;}
   .ligne-produit{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
   .ligne-produit span{flex:1;}
-  .bloc-produit{margin-bottom:12px;}
-  .bloc-produit .ligne-produit{margin-bottom:4px;}
-  .btn-alertes{border:none; background:none; color:#7A6A60; font-size:13px; padding:6px 0; min-height:36px; cursor:pointer;}
-  .btn-alertes.actif{color:#B00020; font-weight:700;}
-  .zone-alertes{background:#FBF6F0; border-radius:12px; padding:10px 12px; margin:2px 0 6px;}
+  .bloc-produit{border-top:1px solid #F0E9E0; padding:6px 0 4px;}
+  .bloc-produit:first-child{border-top:none;}
+  .bloc-produit .ligne-produit{margin-bottom:0; min-height:52px;}
+  .bloc-produit .nom{display:flex; align-items:center; gap:12px; flex:1; font-size:17px; font-weight:600;}
+  .bloc-produit .nom small{font-size:13px; font-weight:400; color:#6B5B52;}
+  .ligne-produit .point,.point{flex:none !important;width:10px; height:10px; border-radius:50%; background:#CFC4B8; flex-shrink:0;}
+  .point.ok{background:#2E7D32;}
+  .btn-alertes{border:none; background:none; color:#7A6A60; font-size:13px; padding:4px 0 6px 22px; min-height:36px; cursor:pointer;}
+  .btn-alertes.actif{color:#B00020; font-weight:700; background:#FDE8EA; border-radius:99px; padding:6px 12px; margin:0 0 6px 22px; min-height:32px;}
+  .zone-alertes{background:#FBF6F0; border-radius:12px; padding:10px 12px; margin:2px 0 8px;}
   .zone-alertes label{display:flex; align-items:center; gap:10px; font-size:15px; margin:6px 0;}
   .zone-alertes input[type=checkbox]{width:22px; height:22px; flex-shrink:0;}
   .zone-alertes input[type=time]{width:auto; padding:8px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
-  .titre-groupe{margin:18px 0 8px; font-weight:700;}
-  .ligne-produit input{width:90px; text-align:center; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px;}
+  .titre-groupe{margin:6px 0 4px; font-weight:700;}
+  .ligne-produit input{width:110px; height:44px; text-align:center; padding:0 8px; border-radius:12px; border:1px solid #E2D8CD; background:#F7F2EC; font-size:18px; font-weight:700; color:var(--ink);}
+  .ligne-produit input:focus{background:#fff; border-color:var(--accent); outline:none;}
+  /* Vue d'ensemble */
+  .jour-nav{display:flex; align-items:center; justify-content:space-between; margin:4px 0 16px; gap:10px;}
+  .jour-nav h2{margin:0; font-family:'Fraunces',serif; font-size:26px; font-weight:600;}
+  .jour-choix{display:flex; align-items:center; gap:4px; background:#fff; border-radius:14px; padding:5px; box-shadow:0 1px 2px rgba(42,29,24,.08);}
+  .jour-choix button{width:44px; height:44px; border:none; background:none; border-radius:10px; font-size:22px; color:var(--ink); padding:0;}
+  .jour-choix .jour-label{position:relative; min-width:116px; text-align:center; font-weight:600; font-size:16px;}
+  .jour-choix .jour-label input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer;}
+  .kpis{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px;}
+  .kpi{border-radius:20px; padding:16px 18px; background:#fff; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .kpi .t{font-size:13px; font-weight:600; color:#6B5B52;}
+  .kpi .v{font-family:'Fraunces',serif; font-size:42px; font-weight:600; line-height:1.05; margin-top:4px;}
+  .kpi .v small{font-size:20px; color:#6B5B52; font-weight:600;}
+  .kpi .s{font-size:13px; margin-top:2px; color:#6B5B52;}
+  .kpi.sombre{background:#2A1D18; color:#F7F2EC;} .kpi.sombre .t,.kpi.sombre .s{color:#F7F2EC; opacity:.85;}
+  .kpi.alerte{background:#FDE8EA;} .kpi.alerte .t,.kpi.alerte .v,.kpi.alerte .s{color:#8A1020;}
+  .kpi .barre{height:8px; border-radius:99px; background:#EBE3D9; margin-top:10px;} .kpi .barre i{display:block; height:8px; border-radius:99px; background:var(--accent);}
+  .signalements{background:#fff; border-radius:16px; padding:12px 18px; margin-bottom:14px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .signalements div{display:flex; align-items:center; gap:12px; font-size:16px; padding:4px 0;}
+  .repli{background:#fff; border-radius:18px; margin-bottom:12px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .repli > summary{list-style:none; min-height:60px; padding:0 22px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:600; cursor:pointer;}
+  .repli > summary::-webkit-details-marker{display:none;}
+  .repli > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
+  .repli[open] > summary::after{transform:rotate(180deg);}
+  .repli > summary small{font-weight:500; color:#6B5B52; font-size:13px;}
+  .repli > .corps{padding:0 22px 20px;}
+  .barre-bas{position:fixed; left:0; right:0; bottom:0; z-index:30; padding:14px 20px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(to top,#FAF7F2 70%,rgba(250,247,242,0)); display:flex; gap:10px; max-width:700px; margin:0 auto;}
+  .barre-bas button{height:56px; border-radius:18px; font-size:16px; font-weight:600; margin:0;}
+  .barre-bas .enreg{flex:1; border:none; background:var(--accent); color:#fff; font-weight:700; font-size:18px; box-shadow:0 8px 20px rgba(216,27,123,.28);}
+  .barre-bas .sec{padding:0 18px; border:1px solid #E2D8CD; background:#fff; color:var(--ink);}
+  .barre-bas .plus{width:56px; padding:0; font-size:26px; line-height:1; color:var(--ink) !important;}
+  .barre-bas .sec{color:var(--ink) !important;}
+  .barre-bas .enreg{color:#fff !important;}
+  #ok-prod{position:fixed; left:20px; right:20px; bottom:92px; z-index:31; max-width:660px; margin:0 auto; text-align:center; font-weight:600; border-radius:14px; padding:12px; display:none; background:#fff; box-shadow:0 6px 20px rgba(0,0,0,.15);}
+  #feuille-plus{position:fixed; inset:0; z-index:40; background:rgba(36,26,20,.4); display:none; align-items:flex-end; justify-content:center;}
+  #feuille-plus .feuille{background:#fff; width:100%; max-width:700px; border-radius:24px 24px 0 0; padding:18px 20px calc(24px + env(safe-area-inset-bottom));}
+  #feuille-plus button.secondaire{margin-top:10px; min-height:52px;}
+  main{padding-bottom:130px;}
   button.primary{
     margin-top:10px; width:100%; border:none; background:var(--accent); color:#241A14;
     padding:14px; border-radius:12px; font-size:16px; font-weight:600;
@@ -74,8 +117,34 @@
 </header>
 
 <main>
-  <div class="card" id="card-message-adel" style="display:none;">
-    <h2>✉️ Message pour Adel</h2>
+  <div class="jour-nav">
+    <span></span>
+    <div class="jour-choix">
+      <button type="button" aria-label="Jour précédent" onclick="decalerJour(-1)">‹</button>
+      <div class="jour-label"><span id="jour-texte"></span><input id="date-production" type="date" onchange="changerJourProduction()" aria-label="Choisir le jour"></div>
+      <button type="button" aria-label="Jour suivant" onclick="decalerJour(1)">›</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi sombre" id="kpi-cuit" style="display:none;" onclick="ouvrirCuit()">
+      <div class="t">Tradition cuite</div><div class="v" id="kpi-cuit-v">–</div><div class="s" id="kpi-cuit-s"></div>
+    </div>
+    <div class="kpi"><div class="t">Produits saisis</div><div class="v"><span id="kpi-saisis">0</span><small> / <span id="kpi-total">14</span></small></div><div class="barre"><i id="kpi-barre" style="width:0"></i></div></div>
+    <div class="kpi" id="kpi-sign"><div class="t">Signalements</div><div class="v" id="kpi-sign-v">0</div><div class="s" id="kpi-sign-s">rien à signaler</div></div>
+  </div>
+  <div class="signalements" id="liste-signalements" style="display:none;"></div>
+
+  <div class="card" style="padding:6px 22px 10px;">
+    <div style="padding:14px 0 8px; display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <h2 style="margin:0;">Saisir la production</h2><span style="font-size:14px; color:#6B5B52;">Touche un chiffre pour le changer</span>
+    </div>
+    <div id="liste-produits-production"></div>
+  </div>
+
+  <details class="repli" id="card-message-adel" style="display:none;">
+    <summary>Message pour Adel</summary>
+    <div class="corps">
     <div id="msg-auto" style="display:none;background:#FFF6DD;border-radius:12px;padding:12px;margin-bottom:14px;font-size:15px;"></div>
     <label style="font-size:14px;opacity:.7;">Pour le jour</label>
     <input type="date" id="msg-date" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;margin:4px 0 14px;box-sizing:border-box;">
@@ -86,30 +155,38 @@
     <input type="text" id="msg-note" placeholder="Ex : pense à bien fariner" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;margin:4px 0 14px;box-sizing:border-box;">
     <button class="primary" onclick="envoyerMessageAdel()">Envoyer à Adel</button>
     <div id="msg-ok" style="text-align:center;font-weight:600;margin-top:10px;min-height:22px;"></div>
-  </div>
-  <div class="card" id="card-cuit-reel" style="display:none;">
-    <h2>🔥 Tradition réellement cuite <small id="date-cuit-reel" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
+    </div>
+  </details>
+  <details class="repli" id="card-cuit-reel" style="display:none;">
+    <summary><span>Détail Tradition cuite <small id="date-cuit-reel"></small></span></summary>
+    <div class="corps">
     <input type="date" id="jour-cuit-reel" onchange="afficherCuitReel(this.value)" style="margin-bottom:8px;">
     <button class="secondaire" onclick="afficherCuitReel('semaine')" style="margin:0 0 8px;">↩️ Même jour la semaine dernière</button>
     <div id="contenu-cuit-reel"></div>
-  </div>
-  <div class="card">
-    <h2>Quantités</h2>
-    <label>Jour</label>
-    <input id="date-production" type="date" onchange="changerJourProduction()">
-    <button class="secondaire" onclick="chargerValeursExistantes()" style="margin-top:10px;">✏️ Modifier les données déjà enregistrées</button>
-    <div id="liste-produits-production" style="margin-top:14px;"></div>
-    <button class="primary" onclick="enregistrerProduction()">Enregistrer</button>
-    <button class="secondaire" onclick="basculerDocument()">📄 Voir le document</button>
-    <button class="secondaire" onclick="basculerTotalMois()">📊 Voir le total du mois</button>
-    <button class="secondaire" onclick="telechargerProductionMois()">⬇️ Télécharger le mois</button>
-    <button class="secondaire" onclick="basculerHistoriqueAnnee()">📅 Voir l'historique de l'année</button>
-    <button class="secondaire" onclick="telechargerHistoriqueAnnuel()">⬇️ Télécharger l'historique (1 an)</button>
-    <div class="document" id="document-production" style="display:none;"></div>
-    <div class="document" id="total-mois-production" style="display:none;"></div>
-    <div class="document" id="historique-annee" style="display:none;"></div>
-  </div>
+    </div>
+  </details>
+
+  <div class="document" id="document-production" style="display:none;"></div>
+  <div class="document" id="total-mois-production" style="display:none;"></div>
+  <div class="document" id="historique-annee" style="display:none;"></div>
 </main>
+
+<div id="ok-prod"></div>
+<div class="barre-bas">
+  <button class="enreg" onclick="enregistrerProduction()">Enregistrer</button>
+  <button class="sec" onclick="basculerDocument()">Voir le document</button>
+  <button class="sec plus" aria-label="Plus d'actions" onclick="ouvrirPlus(true)">⋯</button>
+</div>
+<div id="feuille-plus" onclick="if(event.target===this)ouvrirPlus(false)">
+  <div class="feuille">
+    <h2 style="margin:0 0 4px;font-family:'Fraunces',serif;font-size:20px;">Plus d'actions</h2>
+    <button class="secondaire" onclick="ouvrirPlus(false);basculerTotalMois()">📊 Voir le total du mois</button>
+    <button class="secondaire" onclick="ouvrirPlus(false);telechargerProductionMois()">⬇️ Télécharger le mois</button>
+    <button class="secondaire" onclick="ouvrirPlus(false);basculerHistoriqueAnnee()">📅 Voir l'historique de l'année</button>
+    <button class="secondaire" onclick="ouvrirPlus(false);telechargerHistoriqueAnnuel()">⬇️ Télécharger l'historique (1 an)</button>
+    <button class="secondaire" onclick="ouvrirPlus(false)" style="border-color:transparent;">Fermer</button>
+  </div>
+</div>
 
 <script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
@@ -160,8 +237,8 @@ function afficherFormulaireProduction() {
   const bloc = (p, i) => `
     <div class="bloc-produit">
       <div class="ligne-produit">
-        <span>${p.nom}${p.nom === 'Tradition' ? ' <b>(matin)</b>' : ''} <small style="opacity:.5;">(${p.unite})</small></span>
-        <input type="number" inputmode="decimal" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${i}" placeholder="0">
+        <div class="nom"><span class="point" id="point-${i}"></span><span style="flex:none;">${p.nom}${p.nom === 'Tradition' ? ' (matin)' : ''}</span> <small>${p.unite === 'pièce' ? 'pièces' : p.unite}</small></div>
+        <input type="number" inputmode="decimal" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${i}" placeholder="—" oninput="majVueEnsemble()" aria-label="${p.nom}">
       </div>
       <button type="button" class="btn-alertes" id="btn-alt-${i}" onclick="basculerAlertes(${i})">⚠️ Manqué ? Trop ?</button>
       <div class="zone-alertes" id="zone-alt-${i}" style="display:none;">
@@ -173,15 +250,18 @@ function afficherFormulaireProduction() {
   const nbBase = PRODUITS_BOULANGERIE.length;
   document.getElementById('liste-produits-production').innerHTML =
     PRODUITS_BOULANGERIE.map((p, i) => bloc(p, i)).join('') +
-    '<div id="bloc-fetes" style="display:none;"><div class="titre-groupe">🎄 Produits de fêtes (Noël, 31)</div>' +
-    PRODUITS_FETES.map((p, i) => bloc(p, nbBase + i)).join('') + '</div>';
+    '<details class="repli" id="bloc-fetes" style="display:none; margin:12px 0 4px; box-shadow:none; background:#FBF6F0;"><summary>🎄 Produits de fêtes <small>&nbsp;· Noël, 31</small></summary><div class="corps">' +
+    PRODUITS_FETES.map((p, i) => bloc(p, nbBase + i)).join('') + '</div></details>';
 }
 // Les produits de fêtes se voient du 20 décembre au 2 janvier, ou un autre jour s'il y a déjà des données dessus
 function majVisibiliteFetes(totaux) {
   const [, mo, jo] = jourSelectionneProduction().split('-').map(Number);
   const dansLaFenetre = (mo === 12 && jo >= 20) || (mo === 1 && jo <= 2);
   const adesDonnees = PRODUITS_FETES.some(p => (totaux && totaux[p.nom] > 0) || detailsDuJour[p.nom]);
-  document.getElementById('bloc-fetes').style.display = (dansLaFenetre || adesDonnees) ? 'block' : 'none';
+  const f = document.getElementById('bloc-fetes');
+  f.style.display = (dansLaFenetre || adesDonnees) ? 'block' : 'none';
+  if (adesDonnees) f.open = true;
+  majVueEnsemble();
 }
 function basculerAlertes(i) {
   const z = document.getElementById('zone-alt-' + i);
@@ -198,6 +278,7 @@ function majAlertes(i) {
   if (trop) morceaux.push('trop');
   bouton.className = 'btn-alertes' + (morceaux.length ? ' actif' : '');
   bouton.textContent = morceaux.length ? '⚠️ ' + morceaux.join(' · ') : '⚠️ Manqué ? Trop ?';
+  majVueEnsemble();
 }
 function poserAlertes(i, d) {
   document.getElementById('manque-' + i).checked = !!(d && d.manque);
@@ -205,6 +286,73 @@ function poserAlertes(i, d) {
   document.getElementById('trop-' + i).checked = !!(d && d.trop);
   majAlertes(i);
 }
+// ---------- Vue d'ensemble (cartes du haut) ----------
+let totauxDuJour = {};
+function majVueEnsemble() {
+  const nbBase = PRODUITS_BOULANGERIE.length;
+  const fetesVisibles = document.getElementById('bloc-fetes').style.display !== 'none';
+  const nbMax = fetesVisibles ? PRODUITS_FORM.length : nbBase;
+  let saisis = 0;
+  const signes = [];
+  let nbManque = 0, nbTrop = 0;
+  PRODUITS_FORM.forEach((p, i) => {
+    const input = document.getElementById('prod-' + i);
+    if (!input) return;
+    const v = parseFloat(input.value) || 0;
+    if (i < nbMax) { if (v > 0) saisis++; }
+    document.getElementById('point-' + i).className = 'point' + (v > 0 ? ' ok' : '');
+    const manque = document.getElementById('manque-' + i).checked;
+    const trop = document.getElementById('trop-' + i).checked;
+    const heure = document.getElementById('heure-' + i).value;
+    if (manque) { nbManque++; signes.push({ couleur: '#B00020', nom: p.nom, texte: 'a manqué' + (heure ? ' vers ' + heure.replace(':', 'h') : '') }); }
+    if (trop) { nbTrop++; signes.push({ couleur: '#E08A00', nom: p.nom, texte: 'en trop' }); }
+  });
+  document.getElementById('kpi-saisis').textContent = saisis;
+  document.getElementById('kpi-total').textContent = nbMax;
+  document.getElementById('kpi-barre').style.width = Math.round(saisis / nbMax * 100) + '%';
+  const n = signes.length;
+  document.getElementById('kpi-sign').className = 'kpi' + (n ? ' alerte' : '');
+  document.getElementById('kpi-sign-v').textContent = n;
+  document.getElementById('kpi-sign-s').textContent = n ? (nbManque + ' manqué · ' + nbTrop + ' en trop') : 'rien à signaler';
+  const zone = document.getElementById('liste-signalements');
+  zone.style.display = n ? 'block' : 'none';
+  zone.innerHTML = signes.map(s => `<div><span class="point" style="background:${s.couleur}"></span><b>${s.nom}</b><span style="color:#6B5B52;">${s.texte}</span></div>`).join('');
+  // Tradition cuite : ce qui est saisi (matin) + après-midi, moins les cassées (chef seulement)
+  const kc = document.getElementById('kpi-cuit');
+  if (window.profilActuel && window.profilActuel.role === 'chef') {
+    const t = totauxDuJour;
+    const matin = parseFloat(document.getElementById('prod-1').value) || 0;
+    const apm = t['Tradition après-midi'] || 0, pc = (t['Tradition pas cuite'] || 0) + (t['Tradition pas cuite après-midi'] || 0);
+    const cuites = matin + apm - pc;
+    const b = Math.round(cuites / 20 * 10) / 10;
+    document.getElementById('kpi-cuit-v').textContent = cuites;
+    document.getElementById('kpi-cuit-s').textContent = String(b).replace('.', ',') + ' bac' + (b > 1 ? 's' : '') + ' · ' + pc + ' cassée' + (pc > 1 ? 's' : '');
+    kc.style.display = 'block';
+  }
+}
+function ouvrirCuit() {
+  const d = document.getElementById('card-cuit-reel');
+  if (!d || d.style.display === 'none') return;
+  d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function majTexteJour() {
+  const [a, m, j] = jourSelectionneProduction().split('-').map(Number);
+  const t = new Date(a, m - 1, j).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  document.getElementById('jour-texte').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+}
+function decalerJour(n) {
+  const [a, m, j] = jourSelectionneProduction().split('-').map(Number);
+  document.getElementById('date-production').value = dateLocale(new Date(a, m - 1, j + n, 12));
+  changerJourProduction();
+}
+function ouvrirPlus(oui) { document.getElementById('feuille-plus').style.display = oui ? 'flex' : 'none'; }
+function messageProduction(texte, bon) {
+  const z = document.getElementById('ok-prod');
+  z.textContent = texte; z.style.color = bon ? '#2E7D32' : '#B00020'; z.style.display = 'block';
+  clearTimeout(messageProduction.t);
+  messageProduction.t = setTimeout(() => { z.style.display = 'none'; }, bon ? 4000 : 8000);
+}
+
 function jourSelectionneProduction() {
   return document.getElementById('date-production').value || dateLocale();
 }
@@ -220,17 +368,19 @@ async function obtenirTotalDuJour(dateVoulue) {
   const totaux = {};
   PRODUITS_FORM.forEach(p => totaux[p.nom] = 0);
   detailsDuJour = {};
-  if (error || !data) return totaux;
+  if (error || !data) { totauxDuJour = totaux; return totaux; }
 
   data.forEach(l => {
     totaux[l.produit] = parseFloat(l.quantite);
     if (l.manque || l.trop) detailsDuJour[l.produit] = { manque: l.manque, manque_heure: l.manque_heure, trop: l.trop };
   });
+  totauxDuJour = totaux;
   return totaux;
 }
 
 // Changer de jour repart sur des champs vides (saisie rapide d'un nouveau jour)
 async function changerJourProduction() {
+  majTexteJour();
   PRODUITS_FORM.forEach((p, i) => {
     const input = document.getElementById('prod-' + i);
     if (input) input.value = '';
@@ -277,9 +427,9 @@ async function enregistrerProduction() {
     .from('production_jour')
     .upsert(lignes, { onConflict: 'produit,atelier,date_production' });
 
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { messageProduction('Erreur : ' + error.message, false); return; }
 
-  alert('Production enregistrée pour le ' + date.split('-').reverse().join('/') + '.');
+  messageProduction('✅ Production enregistrée pour le ' + date.split('-').reverse().join('/') + '.', true);
 
   const zoneDoc = document.getElementById('document-production');
   if (zoneDoc.style.display === 'block') afficherDocument();
@@ -290,6 +440,7 @@ async function basculerDocument() {
   if (zone.style.display === 'block') { zone.style.display = 'none'; return; }
   await afficherDocument();
   zone.style.display = 'block';
+  zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function afficherDocument() {
@@ -366,6 +517,7 @@ async function basculerTotalMois() {
     ${lignesDoc || '<p style="opacity:.5;">Aucune donnée pour ce mois.</p>'}
   `;
   zone.style.display = 'block';
+  zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function telechargerProductionMois() {
@@ -419,6 +571,7 @@ async function basculerHistoriqueAnnee() {
   const zone = document.getElementById('historique-annee');
   if (zone.style.display === 'block') { zone.style.display = 'none'; return; }
   zone.style.display = 'block';
+  zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
   zone.innerHTML = '<p style="opacity:.6;margin:0;">Chargement...</p>';
   const r = await chargerLignesAnnee();
   if (r.erreur) { zone.innerHTML = '<p>Erreur : ' + r.erreur + '</p>'; return; }
@@ -498,7 +651,7 @@ async function afficherCuitReel(choix) {
   const date = dateLocale(d);
   document.getElementById('jour-cuit-reel').value = date;
   document.getElementById('card-cuit-reel').style.display = 'block';
-  document.getElementById('date-cuit-reel').textContent = '(' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
+  document.getElementById('date-cuit-reel').textContent = '· ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const noms = ['Tradition', 'Tradition après-midi', 'Tradition pas cuite', 'Tradition pas cuite après-midi', 'Tradition manquante matin'];
   const { data, error } = await supabaseClient.from('production_jour').select('produit, quantite')
     .eq('atelier', 'boulangerie').eq('date_production', date).in('produit', noms);
