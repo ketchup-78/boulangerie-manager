@@ -31,10 +31,25 @@
     padding:14px; border-radius:12px; font-size:16px; font-weight:600;
   }
   button.primary:active{transform:scale(0.98);}
-  .task{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 0; border-bottom:1px solid #eee;}
-  .task:last-child{border-bottom:none;}
-  .task span{font-family:'Fraunces',serif; font-size:16px; font-weight:600;}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
+  .recherche{position:relative; margin:4px 0 14px;}
+  .recherche input{height:52px; border-radius:16px; border:1px solid #E2D8CD; background:#fff; padding:0 16px 0 46px; font-size:17px;}
+  .recherche::before{content:'🔍'; position:absolute; left:16px; top:50%; transform:translateY(-50%); font-size:18px;}
+  .compte{font-size:14px; color:#6B5B52; margin:0 4px 10px;}
+  .lettre{font-family:'Fraunces',serif; font-size:15px; font-weight:700; color:var(--accent-dark); margin:16px 4px 6px;}
+  .recette{display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:0 8px 0 18px; min-height:64px; margin-bottom:8px; box-shadow:0 1px 2px rgba(42,29,24,.06); cursor:pointer;}
+  .recette:active{transform:scale(.99);}
+  .recette .nom{flex:1; font-size:17px; font-weight:600; padding:12px 0;}
+  .recette .pdf{font-size:13px; font-weight:600; color:var(--accent-dark); background:#FBE4F0; border-radius:99px; padding:7px 12px; white-space:nowrap;}
+  .recette .pdf.aucun{color:#8a7d74; background:#F0E9E0; font-weight:500;}
+  .recette .sup{width:44px; height:44px; border:none; background:none; font-size:18px; opacity:.55; padding:0;}
+  .repli{background:#fff; border-radius:18px; margin-bottom:14px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
+  .repli > summary{list-style:none; min-height:60px; padding:0 22px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:600; cursor:pointer;}
+  .repli > summary::-webkit-details-marker{display:none;}
+  .repli > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
+  .repli[open] > summary::after{transform:rotate(180deg);}
+  .repli > .corps{padding:0 22px 20px;}
+  #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,23 +68,21 @@
 </header>
 
 <main>
-  <div class="card" id="card-ajout-recette">
-    <h2>Ajouter une recette</h2>
-    <label>Nom de la recette</label>
-    <input id="nom" placeholder="ex: Pain de campagne">
-
-    <label>Fiche recette (PDF)</label>
-    <input id="pdf-recette" type="file" accept="application/pdf">
-
-    <button class="primary" id="btn-ajouter-recette" onclick="ajouterRecette()">Ajouter la recette</button>
-  </div>
-
-  <div class="card">
-    <h2>Toutes les recettes</h2>
-    <div id="liste-recettes">
-      <p class="empty">Chargement...</p>
+  <details class="repli" id="card-ajout-recette">
+    <summary>➕ Ajouter une recette</summary>
+    <div class="corps">
+      <label>Nom de la recette</label>
+      <input id="nom" placeholder="ex: Pain de campagne">
+      <label>Fiche recette (PDF)</label>
+      <input id="pdf-recette" type="file" accept="application/pdf">
+      <button class="primary" id="btn-ajouter-recette" onclick="ajouterRecette()">Ajouter la recette</button>
+      <div id="msg-recette"></div>
     </div>
-  </div>
+  </details>
+
+  <div class="recherche"><input id="recherche" type="search" placeholder="Chercher une recette" oninput="afficherRecettes()" aria-label="Chercher une recette"></div>
+  <div class="compte" id="compte"></div>
+  <div id="liste-recettes"><p class="empty">Chargement...</p></div>
 </main>
 
 <script src="supabase-config.js?v=6"></script>
@@ -99,20 +112,35 @@ async function chargerRecettes() {
     return;
   }
 
-  if (!data || data.length === 0) {
-    conteneur.innerHTML = `<p class="empty">Aucune recette pour l'instant.</p>`;
-    return;
-  }
+  toutesRecettes = data || [];
+  afficherRecettes();
+}
 
-  conteneur.innerHTML = data.map(r => `
-    <div class="task">
-      <span>${r.nom}</span>
-      ${r.pdf_url
-        ? `<button onclick="voirPdf('${r.pdf_url}')" class="small" style="border:none; background:var(--ink); color:#fff; padding:10px 15px; border-radius:10px; font-size:14px; cursor:pointer; font-family:inherit;">📄 Voir le PDF</button>`
-        : `<span style="opacity:.4; font-size:13px;">Aucun PDF</span>`}
-      ${estChef ? `<button onclick="supprimerRecette('${r.id}', ${JSON.stringify(r.nom).replace(/"/g, '&quot;')}, ${JSON.stringify(r.pdf_url || '').replace(/"/g, '&quot;')})" title="Supprimer cette recette" style="border:none; background:#fbe9ec; color:#B00020; padding:10px 12px; border-radius:10px; font-size:16px; cursor:pointer; margin-left:6px;">🗑️</button>` : ''}
-    </div>
-  `).join('');
+let toutesRecettes = [];
+function echapperTexte(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function sansAccent(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+function afficherRecettes() {
+  const conteneur = document.getElementById('liste-recettes');
+  const q = sansAccent(document.getElementById('recherche').value.trim());
+  const liste = toutesRecettes.filter(r => !q || sansAccent(r.nom).includes(q)).sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom)));
+  document.getElementById('compte').textContent = toutesRecettes.length
+    ? (q ? liste.length + ' sur ' + toutesRecettes.length + ' recettes' : toutesRecettes.length + ' recette' + (toutesRecettes.length > 1 ? 's' : ''))
+    : '';
+  if (toutesRecettes.length === 0) { conteneur.innerHTML = `<p class="empty">Aucune recette pour l'instant.</p>`; return; }
+  if (liste.length === 0) { conteneur.innerHTML = `<p class="empty">Aucune recette ne correspond.</p>`; return; }
+  let lettre = '';
+  conteneur.innerHTML = liste.map(r => {
+    const l = sansAccent(r.nom).charAt(0).toUpperCase() || '#';
+    const titre = l !== lettre ? `<div class="lettre">${l}</div>` : '';
+    lettre = l;
+    const ouvrir = r.pdf_url ? `onclick="voirPdf('${r.pdf_url}')"` : '';
+    return titre + `<div class="recette" ${ouvrir}>
+      <div class="nom">${echapperTexte(r.nom)}</div>
+      ${r.pdf_url ? '<span class="pdf">📄 Ouvrir</span>' : '<span class="pdf aucun">Pas de PDF</span>'}
+      ${estChef ? `<button class="sup" onclick="event.stopPropagation(); supprimerRecette('${r.id}', ${JSON.stringify(r.nom).replace(/"/g, '&quot;')}, ${JSON.stringify(r.pdf_url || '').replace(/"/g, '&quot;')})" title="Supprimer cette recette" aria-label="Supprimer">🗑️</button>` : ''}
+    </div>`;
+  }).join('');
 }
 
 async function supprimerRecette(id, nom, pdfUrl) {
@@ -151,9 +179,11 @@ function nettoyerNomFichier(nom) {
     .replace(/[^a-zA-Z0-9._-]/g, '_'); // remplace tout caractère non autorisé par _
 }
 
+function messageRecette(t, bon) { const z = document.getElementById('msg-recette'); z.textContent = t; z.style.color = bon ? '#2E7D32' : '#B00020'; }
+
 async function ajouterRecette() {
   if (!window.profilActuel || window.profilActuel.role !== 'chef') {
-    alert("Seul le chef peut ajouter une recette.");
+    messageRecette("Seul le chef peut ajouter une recette.", false);
     return;
   }
 
@@ -162,7 +192,7 @@ async function ajouterRecette() {
   const fichier = document.getElementById('pdf-recette').files[0];
 
   if (!nom) {
-    alert('Merci de donner un nom à la recette.');
+    messageRecette('Merci de donner un nom à la recette.', false);
     return;
   }
 
@@ -175,7 +205,7 @@ async function ajouterRecette() {
     const nomFichier = Date.now() + '-' + nettoyerNomFichier(fichier.name);
     const { error: erreurUpload } = await supabaseClient.storage.from('Recettes').upload(nomFichier, fichier);
     if (erreurUpload) {
-      alert("Erreur lors de l'envoi du PDF : " + erreurUpload.message);
+      messageRecette("Erreur lors de l'envoi du PDF : " + erreurUpload.message, false);
       bouton.disabled = false;
       bouton.textContent = 'Ajouter la recette';
       return;
@@ -192,10 +222,11 @@ async function ajouterRecette() {
   bouton.textContent = 'Ajouter la recette';
 
   if (error) {
-    alert('Erreur : ' + error.message);
+    messageRecette('Erreur : ' + error.message, false);
     return;
   }
 
+  messageRecette('✅ Recette ajoutée.', true);
   document.getElementById('nom').value = '';
   document.getElementById('pdf-recette').value = '';
   chargerRecettes();
