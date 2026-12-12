@@ -49,6 +49,15 @@
   .repli > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
   .repli[open] > summary::after{transform:rotate(180deg);}
   .repli > .corps{padding:0 22px 20px;}
+  .recette .sup{margin-left:14px;}
+  #toast-r{position:fixed; left:20px; right:20px; bottom:24px; z-index:50; max-width:660px; margin:0 auto; text-align:center; font-weight:600; border-radius:14px; padding:12px; display:none; background:#fff; box-shadow:0 6px 20px rgba(0,0,0,.15); color:#B00020;}
+  #feuille-sup{position:fixed; inset:0; z-index:60; background:rgba(36,26,20,.4); display:none; align-items:flex-end; justify-content:center; opacity:0; transition:opacity .2s;}
+  #feuille-sup.on{opacity:1;}
+  #feuille-sup .f{background:#fff; width:100%; max-width:700px; border-radius:24px 24px 0 0; padding:22px 20px calc(24px + env(safe-area-inset-bottom)); transform:translateY(30px); transition:transform .25s;}
+  #feuille-sup.on .f{transform:none;}
+  #feuille-sup button{width:100%; height:54px; border-radius:14px; font-size:17px; font-weight:600; margin-top:10px; border:1px solid #E2D8CD; background:#fff; color:var(--ink);}
+  #feuille-sup button.rouge{background:#B00020; border-color:#B00020; color:#fff;}
+  @media (prefers-reduced-motion:reduce){#feuille-sup,#feuille-sup .f{transition:none;}}
   #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
@@ -85,6 +94,15 @@
   <div id="liste-recettes"><p class="empty">Chargement...</p></div>
 </main>
 
+<div id="toast-r" role="alert"></div>
+<div id="feuille-sup" onclick="if(event.target===this)fermerSup()">
+  <div class="f">
+    <h2 id="sup-titre" style="margin:0 0 4px; font-family:'Fraunces',serif; font-size:20px;"></h2>
+    <p style="margin:0; color:#6B5B52; font-size:15px;">La recette et son PDF seront supprimés pour de bon.</p>
+    <button class="rouge" onclick="confirmerSup()">Supprimer</button>
+    <button onclick="fermerSup()">Annuler</button>
+  </div>
+</div>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=17"></script>
 <script>
@@ -134,7 +152,7 @@ function afficherRecettes() {
     const l = sansAccent(r.nom).charAt(0).toUpperCase() || '#';
     const titre = l !== lettre ? `<div class="lettre">${l}</div>` : '';
     lettre = l;
-    const ouvrir = r.pdf_url ? `onclick="voirPdf('${r.pdf_url}')"` : '';
+    const ouvrir = r.pdf_url ? `onclick="voirPdf('${r.pdf_url}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')voirPdf('${r.pdf_url}')"` : '';
     return titre + `<div class="recette" ${ouvrir}>
       <div class="nom">${echapperTexte(r.nom)}</div>
       ${r.pdf_url ? '<span class="pdf">📄 Ouvrir</span>' : '<span class="pdf aucun">Pas de PDF</span>'}
@@ -143,12 +161,33 @@ function afficherRecettes() {
   }).join('');
 }
 
-async function supprimerRecette(id, nom, pdfUrl) {
+let aSupprimer = null;
+function toastRecette(t) {
+  const z = document.getElementById('toast-r');
+  z.textContent = t; z.style.display = 'block';
+  clearTimeout(toastRecette.t);
+  toastRecette.t = setTimeout(() => { z.style.display = 'none'; }, 8000);
+}
+function supprimerRecette(id, nom, pdfUrl) {
   if (!window.profilActuel || window.profilActuel.role !== 'chef') return;
-  if (!confirm('Supprimer définitivement la recette « ' + nom + ' » ?')) return;
-
+  aSupprimer = { id, nom, pdfUrl };
+  document.getElementById('sup-titre').textContent = 'Supprimer « ' + nom + ' » ?';
+  const f = document.getElementById('feuille-sup');
+  f.style.display = 'flex';
+  requestAnimationFrame(() => f.classList.add('on'));
+}
+function fermerSup() {
+  const f = document.getElementById('feuille-sup');
+  f.classList.remove('on');
+  setTimeout(() => { f.style.display = 'none'; }, 200);
+  aSupprimer = null;
+}
+async function confirmerSup() {
+  if (!aSupprimer) return;
+  const { id, pdfUrl } = aSupprimer;
+  fermerSup();
   const { error } = await supabaseClient.from('recettes').delete().eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { toastRecette('Erreur : ' + error.message); return; }
 
   // On supprime aussi le fichier PDF stocké
   if (pdfUrl) {
@@ -162,15 +201,10 @@ async function supprimerRecette(id, nom, pdfUrl) {
   chargerRecettes();
 }
 
+// Le PDF s'ouvre dans la visionneuse du navigateur : toutes les pages, zoom, partage
 function voirPdf(url) {
-  const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(36,26,20,.8);z-index:9998;display:flex;flex-direction:column;padding:16px;';
-  const urlVisionneuse = 'https://mozilla.github.io/pdf.js/web/viewer.html?file=' + encodeURIComponent(url);
-  overlay.innerHTML = `
-    <button onclick="this.parentElement.remove()" style="align-self:flex-end; border:none; background:#fff; color:#241A14; padding:10px 18px; border-radius:10px; font-size:14px; font-weight:600; margin-bottom:10px;">✕ Fermer</button>
-    <iframe src="${urlVisionneuse}" style="flex:1; width:100%; border:none; border-radius:12px; background:#fff;"></iframe>
-  `;
-  document.body.appendChild(overlay);
+  const w = window.open(url, '_blank');
+  if (!w) window.location.href = url;
 }
 
 function nettoyerNomFichier(nom) {
