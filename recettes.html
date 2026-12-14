@@ -395,7 +395,7 @@ function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m
 function modeSaisie(r) {
   const c = r.calcul;
   if (/^tradition/.test(sansAccent(r.nom))) {
-    return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [0.5, 1, 2, 3, 4] };
+    return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8] };
   }
   const f = farineG(c);
   return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: [1, 2, 5, 10, 20] };
