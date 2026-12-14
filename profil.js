@@ -122,10 +122,10 @@ async function initProfil(callback, filtreService) {
       sessionStorage.setItem('service_tablette', filtreService);
     }
   } catch (e) {}
-  // Profil simplifié : Adel arrive directement sur sa page (adel.html)
+  // Profil simplifié : Adel arrive directement sur sa page (adel.html) ; il peut aussi ouvrir les recettes
   const callbackPage = callback;
   callback = (p) => {
-    if (p && p.nom && p.nom.trim().toLowerCase() === 'adel' && !location.pathname.endsWith('adel.html')) {
+    if (p && p.nom && p.nom.trim().toLowerCase() === 'adel' && !/(adel|recettes)\.html$/.test(location.pathname)) {
       location.href = 'adel.html';
       return;
     }

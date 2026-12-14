@@ -82,11 +82,14 @@
     <div class="ligne" id="ligne-manque-bag" style="display:none;"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input type="number" inputmode="numeric" min="0" id="manque-bag-nb" placeholder="ex : 10"></div>
   </div>
   <div class="card" id="card-signalement" style="display:none;"></div>
+  <a href="recettes.html?atelier=boulangerie" class="card" style="display:flex; align-items:center; gap:14px; min-height:64px; text-decoration:none; color:inherit; font-size:18px; font-weight:600;">
+    <span style="font-size:26px;">📖</span><span style="flex:1;">Recettes</span><span style="font-size:22px; color:#6B5B52;">›</span>
+  </a>
 </main>
 <button class="primary" onclick="enregistrer()">Enregistrer</button>
 <div id="ok"></div>
 <script src="supabase-config.js?v=6"></script>
-<script src="profil.js?v=17"></script>
+<script src="profil.js?v=18"></script>
 <script src="signalement.js?v=2"></script>
 <script>
 const PRODUITS = ['Tradition', 'Graines', 'Héritage'];
