@@ -389,12 +389,12 @@ function majCalcul() {
 // Le calcul se fait sur la farine (toutes les lignes « farine » en g) ; sans farine, sur le poids de pâte
 function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /farine/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
 function baseCalcul(c) { return farineG(c) || totalPateG(c); }
-// Les traditions (tradition, graines, héritage…) se comptent en bacs : 1 bac = 7 kg de pâte
+// Les graines et l'héritage se comptent en bacs (1 bac = 7 kg de pâte) ; la tradition, en kilos de farine
 const G_PAR_BAC = 7000;
 function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
 function modeSaisie(r) {
   const c = r.calcul;
-  if (/^tradition/.test(sansAccent(r.nom))) {
+  if (/graine|heritage/.test(sansAccent(r.nom))) {
     return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8] };
   }
   const f = farineG(c);
