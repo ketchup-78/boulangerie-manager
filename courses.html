@@ -67,7 +67,18 @@
     <input id="produit-course" placeholder="ex: Farine T65">
 
     <label>Quantité (optionnel)</label>
-    <input id="quantite-course" placeholder="ex: 2 sacs">
+    <div style="display:flex; gap:10px;">
+      <input id="quantite-course" type="text" inputmode="decimal" placeholder="ex: 2" aria-label="Quantité" style="flex:1; min-width:0;">
+      <select id="unite-course" aria-label="Unité" style="width:140px; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit; background:#fff;">
+        <option value="sac">sacs</option>
+        <option value="kg">kg</option>
+        <option value="carton">cartons</option>
+        <option value="boîte">boîtes</option>
+        <option value="pièce">pièces</option>
+        <option value="L">L</option>
+        <option value="">sans unité</option>
+      </select>
+    </div>
 
     <div class="row">
       <div>
@@ -173,7 +184,16 @@ function ouvrirFournisseur(cle) {
 
 async function ajouterArticle() {
   const produit = document.getElementById('produit-course').value.trim();
-  const quantite = document.getElementById('quantite-course').value.trim() || null;
+  const brut = document.getElementById('quantite-course').value.trim().replace(',', '.');
+  const unite = document.getElementById('unite-course').value;
+  let quantite = null;
+  if (brut) {
+    const n = parseFloat(brut);
+    if (!isFinite(n) || n <= 0) { alert('Mets un nombre dans la quantité, par exemple 2.'); return; }
+    const nTxt = String(n).replace('.', ',');
+    const plur = n > 1 && ['sac', 'carton', 'boîte', 'pièce'].includes(unite) ? 's' : '';
+    quantite = nTxt + (unite ? ' ' + unite + plur : '');
+  }
   const fournisseur = document.getElementById('fournisseur-course').value;
   const departement = document.getElementById('departement-course').value;
   const ajoute_par = window.profilActuel ? window.profilActuel.nom : null;
