@@ -84,6 +84,9 @@
   .barre-panneau{position:fixed; left:0; right:0; bottom:0; z-index:71; display:none; padding:14px 20px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(to top,#FAF7F2 70%,rgba(250,247,242,0)); max-width:700px; margin:0 auto; gap:10px;}
   .barre-panneau button{height:56px; border-radius:18px; font-size:17px; font-weight:600; margin:0; border:1px solid #E2D8CD; background:#fff; color:var(--ink); padding:0 20px;}
   .barre-panneau button.go{flex:1; border:none; background:var(--accent); color:#fff !important; font-weight:700; box-shadow:0 8px 20px rgba(216,27,123,.28);}
+  .etape{display:flex; gap:12px; padding:11px 0; border-top:1px solid #F0E9E0; font-size:16px; line-height:1.4;}
+  .etape:first-of-type{border-top:none;}
+  .etape .num{flex:none; width:28px; height:28px; border-radius:50%; background:#FBE4F0; color:var(--accent-dark); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center;}
   .alerte-verif{background:#FFF6DD; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px;}
   .btn-s{height:48px; border-radius:14px; border:1px solid #E2D8CD; background:#fff; font-size:15px; font-weight:600; padding:0 16px; color:var(--ink); margin:0 8px 8px 0;}
   #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
@@ -120,7 +123,7 @@
   <details class="repli" id="card-calcul-chef" style="display:none;">
     <summary>🧮 Calcul des quantités <small id="etat-calcul" style="font-weight:500;color:#6B5B52;font-size:13px;"></small></summary>
     <div class="corps">
-      <p style="margin:0 0 4px; font-size:15px; color:#6B5B52;">Je lis les ingrédients de chaque PDF, tu vérifies les quantités, puis tes boulangers tapent « combien de kilos » et tout se recalcule.</p>
+      <p style="margin:0 0 4px; font-size:15px; color:#6B5B52;">Je lis les ingrédients et la méthode de chaque PDF, tu vérifies les quantités, puis tes boulangers tapent « combien de kilos » et tout se recalcule.</p>
       <button class="primary" id="btn-lire-tout" onclick="demarrerFile()">Lire les recettes une par une</button>
     </div>
   </details>
@@ -304,7 +307,8 @@ function ouvrirCalculateur(r) {
       ${c.nombre_unites ? `<div style="margin-top:14px;"><label for="nb-voulu">ou combien de pièces ? <span style="opacity:.7;">(la fiche en donne ${fmtN(c.nombre_unites, 1)})</span></label><div class="ligne"><input id="nb-voulu" type="text" inputmode="decimal" placeholder="—" oninput="majCalculPieces()" style="width:110px;height:52px;font-size:26px;" aria-label="Nombre de pièces"></div></div>` : ''}
     </div>
     <div class="card" style="padding:6px 22px 16px;"><div id="res-calcul"></div></div>
-    <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px;"></div>`,
+    <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px 14px;"></div>
+    ${(c.methode || []).length ? `<div class="card" style="padding:8px 22px 18px;"><h2 style="margin:14px 0 4px;">Méthode</h2><p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>${c.methode.map((e, i) => `<div class="etape"><span class="num">${i + 1}</span><span>${echapperTexte(e)}</span></div>`).join('')}</div>` : ''}`,
     `${r.pdf_url ? '<button onclick="voirPdf(recetteCalc.pdf_url)">📄 Fiche PDF</button>' : ''}${estChef ? '<button onclick="corrigerCalcul()">✏️ Corriger</button>' : ''}<button class="go" onclick="fermerPanneau()">Fermer</button>`);
   majCalcul();
 }
@@ -369,7 +373,7 @@ async function lireRecettePDF(r) {
     if (u === 'pièce') return { nom: i.nom, quantite: q, unite: 'pièce' };
     return { nom: i.nom, quantite: q, unite: 'g', doute: true };
   });
-  return { lignes, nombre_unites: data.nombre_unites || null, poids_unite_g: data.poids_unite_g || null };
+  return { lignes, nombre_unites: data.nombre_unites || null, poids_unite_g: data.poids_unite_g || null, methode: Array.isArray(data.methode) ? data.methode : [] };
 }
 async function lireEtVerifier(r) {
   const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">Recette ${posFile + 1} sur ${fileLecture.length}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
@@ -396,12 +400,14 @@ function ouvrirEditeur(r, calcul, enFile) {
     </div>`).join('');
   const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">${enFile ? 'Recette ' + (posFile + 1) + ' sur ' + fileLecture.length : 'Corriger'}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
   ouvrirPanneau(entete + `
-    <div class="alerte-verif">⚠️ Vérifie chaque quantité avec le PDF avant d'enregistrer. En <b>g</b>, tout est compté (eau et lait aussi : 1 mL = 1 g). Les lignes en orange sont à regarder de près.</div>
+    <div class="alerte-verif">⚠️ Vérifie les quantités et la méthode avec le PDF avant d'enregistrer. En <b>g</b>, tout est compté (eau et lait aussi : 1 mL = 1 g). Les lignes en orange sont à regarder de près.</div>
     ${r.pdf_url ? `<button class="btn-s" onclick="voirPdf('${r.pdf_url}')">📄 Voir le PDF</button>` : ''}
     <div class="edit-l" style="margin-bottom:4px;opacity:.6;font-size:12px;"><span>Ingrédient</span><span style="text-align:right;">Quantité</span><span>Unité</span><span></span></div>
     ${lignesHtml()}
     <button class="btn-s" onclick="editeur.calcul.lignes.push({nom:'',quantite:0,unite:'g'}); ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)">➕ Ajouter un ingrédient</button>
     <div style="margin-top:10px; font-size:15px;"><b>Total pâte : <span id="tot-editeur"></span></b></div>
+    <label style="margin-top:14px;">Méthode (une étape par ligne)</label>
+    <textarea style="min-height:160px; font-size:15px;" oninput="editeur.calcul.methode = this.value.split('\\n').map(x => x.trim()).filter(Boolean)">${(calcul.methode || []).map(echapperTexte).join('\n')}</textarea>
     <label style="margin-top:14px;">Nombre de pièces que donne cette fiche (facultatif)</label>
     <input value="${calcul.nombre_unites || ''}" inputmode="decimal" placeholder="ex : 20" oninput="editeur.calcul.nombre_unites = nombreSaisi(this.value) || null" style="width:140px;">
     <label>Poids d'une pièce en g (facultatif)</label>
@@ -421,7 +427,7 @@ async function enregistrerCalcul() {
   if (!lignes.length) { msg.textContent = 'Ajoute au moins un ingrédient.'; return; }
   if (lignes.some(l => l.quantite <= 0)) { msg.textContent = 'Une quantité est à 0 : corrige-la ou retire la ligne.'; return; }
   if (!lignes.some(l => l.unite === 'g')) { msg.textContent = 'Il faut au moins un ingrédient en g.'; return; }
-  const propre = { lignes, nombre_unites: calcul.nombre_unites || null, poids_unite_g: calcul.poids_unite_g || null };
+  const propre = { lignes, nombre_unites: calcul.nombre_unites || null, poids_unite_g: calcul.poids_unite_g || null, methode: (calcul.methode || []).map(x => String(x).trim()).filter(Boolean) };
   const { error } = await supabaseClient.from('recettes').update({ calcul: propre }).eq('id', r.id);
   if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
   r.calcul = propre;

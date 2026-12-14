@@ -30,10 +30,11 @@ const CONSIGNE_RECETTE = `Tu lis une fiche recette de boulangerie-pâtisserie (p
 Réponds UNIQUEMENT avec un objet JSON, sans autre texte :
 {"nom_produit": "nom de la recette", "nombre_unites": 20, "poids_unite_g": 350, "ingredients": [
   {"nom": "nom court de l'ingrédient", "quantite": 1000, "unite": "g"}
-]}
+], "methode": ["Pétrir 4 min en 1re vitesse puis 6 min en 2e vitesse", "Pointage 1 h à 24 °C"]}
 Règles :
 - "ingredients" : tous les ingrédients de la recette, dans l'ordre, avec la quantité totale du batch indiqué sur la fiche. "unite" parmi "g", "kg", "mL", "L", "pièce". Convertis cl et dl en mL. Pour une unité qui n'est pas dans cette liste (cuillère, pincée...), mets "unite": "autre".
 - "nombre_unites" = nombre de pièces / pains / parts que donne la recette, ou null s'il n'est pas écrit. "poids_unite_g" = poids d'une pièce en grammes, ou null.
+- "methode" : les étapes de fabrication écrites sur la fiche (pétrissage, température de base, pointage, pesée, façonnage, apprêt, cuisson, etc.), recopiées fidèlement, dans l'ordre, une entrée de texte par étape, en gardant les durées, vitesses et températures. Liste vide [] s'il n'y a aucune indication de méthode. N'invente rien.
 - N'invente jamais un ingrédient ou une quantité illisible : saute la ligne.
 - Les nombres sont de vrais nombres (point décimal), pas du texte.`;
 
@@ -106,7 +107,8 @@ Deno.serve(async (req) => {
       nom: txt(x.nom, 80), quantite: nb(x.quantite),
       unite: ["g", "kg", "mL", "L", "pièce", "autre"].includes(x.unite) ? x.unite : "autre",
     })).filter((x: any) => x.nom && x.quantite !== null);
-    return rep({ nom_produit: txt(o.nom_produit, 80), nombre_unites: nb(o.nombre_unites), poids_unite_g: nb(o.poids_unite_g), ingredients });
+    const methode = (Array.isArray(o.methode) ? o.methode : []).slice(0, 40).map((x: unknown) => txt(x, 700).trim()).filter((x: string) => x);
+    return rep({ nom_produit: txt(o.nom_produit, 80), nombre_unites: nb(o.nombre_unites), poids_unite_g: nb(o.poids_unite_g), ingredients, methode });
   } catch (e) {
     return rep({ erreur: "erreur : " + (e as Error).message }, 500);
   }
