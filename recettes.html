@@ -87,6 +87,9 @@
   .etape{display:flex; gap:12px; padding:11px 0; border-top:1px solid #F0E9E0; font-size:16px; line-height:1.4;}
   .etape:first-of-type{border-top:none;}
   .etape .num{flex:none; width:28px; height:28px; border-radius:50%; background:#FBE4F0; color:var(--accent-dark); font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center;}
+  .photo-moule{display:block; width:100%; max-height:340px; object-fit:contain; background:#fff; border-radius:18px; margin:0 0 12px; box-shadow:0 1px 2px rgba(42,29,24,.06); cursor:zoom-in;}
+  .photo-edit{display:flex; align-items:center; gap:12px; margin:6px 0;}
+  .photo-edit img{width:96px; height:96px; object-fit:cover; border-radius:14px; background:#fff;}
   .alerte-verif{background:#FFF6DD; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px;}
   .btn-s{height:48px; border-radius:14px; border:1px solid #E2D8CD; background:#fff; font-size:15px; font-weight:600; padding:0 16px; color:var(--ink); margin:0 8px 8px 0;}
   #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
@@ -300,6 +303,7 @@ function ouvrirCalculateur(r) {
     <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
     <h2>${echapperTexte(r.nom)}</h2>
     <p class="sous">Fiche de base : ${fmtN(base / 1000, 2)} kg de pâte</p>
+    ${r.photo_url ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="window.open(this.src, '_blank')">` : ''}
     <div class="saisie-kg">
       <label for="kg-voulu">Combien de kilos de pâte ?</label>
       <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="Kilos de pâte"><span class="unite">kg</span></div>
@@ -390,16 +394,18 @@ async function lireEtVerifier(r) {
       calcul = await lireRecettePDF(r);
     }
     if (!calcul.lignes.length) throw new Error('aucun ingrédient trouvé');
+    editeur = null;
     ouvrirEditeur(r, calcul, true);
   } catch (e) {
     ouvrirPanneau(entete + `<p class="sous" style="color:#B00020;">⚠️ Lecture impossible : ${echapperTexte(e.message)}</p>`,
       '<button onclick="posFile++; suivante()">Passer</button><button class="go" onclick="lireEtVerifier(toutesRecettes.find(x => x.id === \'' + r.id + '\'))">Réessayer</button>');
   }
 }
-function corrigerCalcul() { ouvrirEditeur(recetteCalc, JSON.parse(JSON.stringify(recetteCalc.calcul)), false); }
+function corrigerCalcul() { editeur = null; ouvrirEditeur(recetteCalc, JSON.parse(JSON.stringify(recetteCalc.calcul)), false); }
 
 function ouvrirEditeur(r, calcul, enFile) {
-  editeur = { r, calcul, enFile };
+  const photo = editeur && editeur.r === r && 'photo' in editeur ? editeur.photo : (r.photo_url || null);
+  editeur = { r, calcul, enFile, photo };
   const lignesHtml = () => calcul.lignes.map((l, i) => `
     <div class="edit-l ${l.doute ? 'doute' : ''}">
       <input value="${echapperTexte(l.nom).replace(/"/g, '&quot;')}" oninput="editeur.calcul.lignes[${i}].nom = this.value" aria-label="Ingrédient">
@@ -415,6 +421,14 @@ function ouvrirEditeur(r, calcul, enFile) {
     ${lignesHtml()}
     <button class="btn-s" onclick="editeur.calcul.lignes.push({nom:'',quantite:0,unite:'g'}); ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)">➕ Ajouter un ingrédient</button>
     <div style="margin-top:10px; font-size:15px;"><b>Total pâte : <span id="tot-editeur"></span></b></div>
+    <label style="margin-top:14px;">Photo (moule, forme…) — facultatif</label>
+    <div class="photo-edit">
+      ${editeur.photo ? `<img src="${editeur.photo}" alt="">` : ''}
+      <button class="btn-s" style="margin:0;" onclick="document.getElementById('photo-recette').click()">📷 ${editeur.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>
+      ${editeur.photo ? '<button class="btn-s" style="margin:0;" onclick="editeur.photo = null; ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)">Retirer</button>' : ''}
+      <input type="file" id="photo-recette" accept="image/*" style="display:none;" onchange="ajouterPhotoRecette(this)">
+    </div>
+    <div id="etat-photo" style="font-size:13px; color:#6B5B52;"></div>
     <label style="margin-top:14px;">Méthode (une étape par ligne)</label>
     <textarea style="min-height:160px; font-size:15px;" oninput="editeur.calcul.methode = this.value.split('\\n').map(x => x.trim()).filter(Boolean)">${(calcul.methode || []).map(echapperTexte).join('\n')}</textarea>
     <label style="margin-top:14px;">Nombre de pièces que donne cette fiche (facultatif)</label>
@@ -425,6 +439,31 @@ function ouvrirEditeur(r, calcul, enFile) {
     (enFile ? '<button onclick="posFile++; suivante()">Passer</button>' : '<button onclick="ouvrirCalculateur(editeur.r)">Annuler</button>') + '<button class="go" onclick="enregistrerCalcul()">Enregistrer</button>');
   majTotalEditeur();
 }
+async function ajouterPhotoRecette(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  const etat = document.getElementById('etat-photo');
+  etat.textContent = '⏳ Envoi de la photo…';
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Photo illisible')); i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+    const nom = 'photo-' + editeur.r.id + '-' + Date.now() + '.jpg';
+    const { error } = await supabaseClient.storage.from('Recettes').upload(nom, blob, { contentType: 'image/jpeg' });
+    if (error) throw new Error(error.message);
+    editeur.photo = supabaseClient.storage.from('Recettes').getPublicUrl(nom).data.publicUrl;
+    ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile);
+  } catch (e) {
+    etat.style.color = '#B00020';
+    etat.textContent = '⚠️ Photo non envoyée : ' + e.message;
+  }
+}
+
 function majTotalEditeur() {
   const z = document.getElementById('tot-editeur');
   if (z) z.textContent = fmtN(totalPateG(editeur.calcul) / 1000, 2) + ' kg';
@@ -437,9 +476,10 @@ async function enregistrerCalcul() {
   if (lignes.some(l => l.quantite <= 0)) { msg.textContent = 'Une quantité est à 0 : corrige-la ou retire la ligne.'; return; }
   if (!lignes.some(l => l.unite === 'g')) { msg.textContent = 'Il faut au moins un ingrédient en g.'; return; }
   const propre = { lignes, nombre_unites: calcul.nombre_unites || null, poids_unite_g: calcul.poids_unite_g || null, methode: (calcul.methode || []).map(x => String(x).trim()).filter(Boolean) };
-  const { error } = await supabaseClient.from('recettes').update({ calcul: propre }).eq('id', r.id);
+  const { error } = await supabaseClient.from('recettes').update({ calcul: propre, photo_url: editeur.photo || null }).eq('id', r.id);
   if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
   r.calcul = propre;
+  r.photo_url = editeur.photo || null;
   afficherRecettes();
   if (editeur.enFile) { posFile++; suivante(); } else ouvrirCalculateur(r);
 }
