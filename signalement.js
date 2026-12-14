@@ -1,7 +1,7 @@
 // Petit bloc facultatif « Un produit a manqué ou été en trop ? » (pages d'Adel et de Mathieu).
 // Il écrit dans la fiche de production du jour (colonnes manque, manque_heure, trop) sans toucher aux quantités.
 const PRODUITS_SIGNALEMENT = [
-  ['Baguettes', 'pièce'], ['Tradition', 'pièce'], ['Graines', 'pièce'], ['Héritage', 'pièce'],
+  ['Baguettes', 'kg'], ['Tradition', 'pièce'], ['Graines', 'pièce'], ['Héritage', 'pièce'],
   ['Bûcheron', 'kg'], ['Viennoise', 'kg'], ['Complet', 'kg'], ['Viking', 'kg'], ['Seigle', 'kg'],
   ['Triple alliance', 'kg'], ["Pavé d'avoine", 'kg'], ['Pain marin', 'kg'], ["Brique d'épeautre", 'kg'], ['Pains au maïs', 'kg'],
   ['Pain de mie', 'pièce'], ['Pain de mie rond', 'pièce'], ['Seigle figue', 'kg'], ['Seigle noix', 'kg'],

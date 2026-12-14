@@ -196,7 +196,7 @@
 <script>
 
 const PRODUITS_BOULANGERIE = [
-  { nom: 'Baguettes', unite: 'pièce' },
+  { nom: 'Baguettes', unite: 'kg' },
   { nom: 'Tradition', unite: 'pièce' },
   { nom: 'Graines', unite: 'pièce' },
   { nom: 'Héritage', unite: 'pièce' },
@@ -239,7 +239,7 @@ function afficherFormulaireProduction() {
   const bloc = (p, i) => `
     <div class="bloc-produit">
       <div class="ligne-produit">
-        <div class="nom"><span class="point" id="point-${i}"></span><span style="flex:none;">${p.nom}${p.nom === 'Tradition' ? ' (matin)' : ''}</span> <small>${p.unite === 'pièce' ? 'pièces' : p.unite}</small></div>
+        <div class="nom"><span class="point" id="point-${i}"></span><span style="flex:none;">${p.nom}${p.nom === 'Tradition' ? ' (matin)' : ''}</span> <small>${p.unite === 'pièce' ? 'pièces' : 'kg de farine'}</small></div>
         <input type="number" inputmode="decimal" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${i}" placeholder="—" oninput="majVueEnsemble()" aria-label="${p.nom}">
       </div>
       <div class="nb-pieces" id="pcs-${i}"></div>
@@ -307,7 +307,6 @@ async function chargerRecettesPieces() {
   }).filter(r => r.poids > 0);
   poidsPieceParProduit = {};
   PRODUITS_FORM.forEach(p => {
-    if (p.unite !== 'kg') return;
     const n = sansAccentP(p.nom);
     const r = recettes.find(x => x.nom === n) || recettes.find(x => (' ' + x.nom + ' ').includes(' ' + n + ' ') && (!/noel/.test(x.nom) || /noel/.test(n)));
     if (r) poidsPieceParProduit[p.nom] = r.poids;
@@ -318,7 +317,11 @@ function majPieces(p, i, valeur) {
   const z = document.getElementById('pcs-' + i);
   if (!z) return;
   const poids = poidsPieceParProduit[p.nom], kg = parseFloat(String(valeur).replace(',', '.'));
-  z.textContent = poids && kg > 0 ? '≈ ' + Math.round(kg * 1000 / poids) + ' pièces (d\'après la recette)' : '';
+  if (!poids || !(kg > 0)) { z.textContent = ''; return; }
+  // kg = kilos de farine → pièces ; pièces → kilos de farine
+  z.textContent = p.unite === 'kg'
+    ? '≈ ' + Math.round(kg * 1000 / poids) + ' pièces (d\'après la recette)'
+    : '≈ ' + (Math.round(kg * poids / 100) / 10).toLocaleString('fr-FR') + ' kg de farine (d\'après la recette)';
 }
 
 function majVueEnsemble() {
