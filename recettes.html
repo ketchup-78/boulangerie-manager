@@ -347,18 +347,18 @@ function ouvrirLigne(id) {
 let recetteCalc = null;
 function ouvrirCalculateur(r) {
   recetteCalc = r;
-  const c = r.calcul, base = baseCalcul(c);
-  const kgBase = Math.round(base / 10) / 100;
-  const puces = [1, 2, 5, 10, 20];
+  const c = r.calcul, m = modeSaisie(r), base = m.baseG;
+  const kgBase = Math.round(base / m.gParUnite * 100) / 100;
+  const puces = m.puces;
   ouvrirPanneau(`
     <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
     <h2>${echapperTexte(r.nom)}</h2>
-    <p class="sous">Fiche de base : ${fmtN(base / 1000, 2)} kg de ${farineG(c) ? 'farine' : 'pâte'}${c.nombre_unites ? ' · ' + fmtN(c.nombre_unites, 1) + ' pains' : ''}</p>
+    <p class="sous">Fiche de base : ${m.bacs ? fmtN(kgBase, 2) + ' bac' + (kgBase > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + (farineG(c) ? 'farine' : 'pâte')}${c.nombre_unites ? ' · ' + fmtN(c.nombre_unites, 1) + ' pains' : ''}</p>
     ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="agrandir(this.src)">` : ''}
     <div class="saisie-kg">
-      <label for="kg-voulu">Combien de kilos de ${farineG(c) ? 'farine' : 'pâte'} ?</label>
-      <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="Kilos de ${farineG(c) ? 'farine' : 'pâte'}"><span class="unite">kg</span></div>
-      <div class="puces puces-kg">${puces.map(k => `<button type="button" onclick="choisirKg(${k})">${k} kg</button>`).join('')}</div>
+      <label for="kg-voulu">${m.question}</label>
+      <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="${m.question}"><span class="unite">${m.unite}</span></div>
+      <div class="puces puces-kg">${puces.map(k => `<button type="button" onclick="choisirKg(${k})">${libPuce(k, m)}</button>`).join('')}</div>
       ${c.nombre_unites ? `<div style="margin-top:16px;"><label for="nb-voulu">ou combien de pains ? <span style="opacity:.7;">(la fiche en donne ${fmtN(c.nombre_unites, 1)})</span></label>
       <div class="ligne"><input id="nb-voulu" type="text" inputmode="decimal" placeholder="—" oninput="majCalculPieces()" style="width:110px;height:52px;font-size:24px;" aria-label="Nombre de pains"><span class="unite" style="font-size:18px;">pains</span></div></div>` : ''}
     </div>
@@ -368,25 +368,36 @@ function ouvrirCalculateur(r) {
     `${r.pdf_url ? '<button onclick="voirPdf(recetteCalc.pdf_url)">📄 Fiche PDF</button>' : ''}${estChef ? '<button onclick="corrigerCalcul()">✏️ Corriger</button>' : ''}<button class="go" onclick="fermerPanneau()">Fermer</button>`);
   majCalcul();
 }
-function choisirKg(k) { document.getElementById('kg-voulu').value = k; majCalcul(); }
+function choisirKg(k) { document.getElementById('kg-voulu').value = fmtN(k, 2); majCalcul(); }
 function majCalculPieces() {
   const c = recetteCalc.calcul, n = nombreSaisi(document.getElementById('nb-voulu').value);
   if (n === null || !c.nombre_unites) { afficherCalcul(null); return; }
-  const kg = baseCalcul(c) * (n / c.nombre_unites) / 1000;
+  const m = modeSaisie(recetteCalc), kg = m.baseG * (n / c.nombre_unites) / m.gParUnite;
   document.getElementById('kg-voulu').value = fmtN(Math.round(kg * 100) / 100, 2);
   document.querySelectorAll('.puces-kg button').forEach(b => b.classList.remove('on'));
   afficherCalcul(n / c.nombre_unites);
 }
 function majCalcul() {
-  const c = recetteCalc.calcul, kg = nombreSaisi(document.getElementById('kg-voulu').value), base = baseCalcul(c);
+  const c = recetteCalc.calcul, m = modeSaisie(recetteCalc), kg = nombreSaisi(document.getElementById('kg-voulu').value), base = m.baseG / m.gParUnite * 1000;
   const nb = document.getElementById('nb-voulu');
   if (nb) nb.value = kg !== null && c.nombre_unites && base ? fmtN(Math.round(kg * 1000 / base * c.nombre_unites * 10) / 10, 1) : '';
-  document.querySelectorAll('.puces-kg button').forEach(b => b.classList.toggle('on', kg !== null && b.textContent === (fmtN(kg, 2) + ' kg')));
+  document.querySelectorAll('.puces-kg button').forEach(b => b.classList.toggle('on', kg !== null && b.textContent === libPuce(kg, m)));
   afficherCalcul(kg === null || !base ? null : kg * 1000 / base);
 }
 // Le calcul se fait sur la farine (toutes les lignes « farine » en g) ; sans farine, sur le poids de pâte
 function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /farine/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
 function baseCalcul(c) { return farineG(c) || totalPateG(c); }
+// Les traditions (tradition, graines, héritage…) se comptent en bacs : 1 bac = 7 kg de pâte
+const G_PAR_BAC = 7000;
+function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
+function modeSaisie(r) {
+  const c = r.calcul;
+  if (/^tradition/.test(sansAccent(r.nom))) {
+    return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [0.5, 1, 2, 3, 4] };
+  }
+  const f = farineG(c);
+  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: [1, 2, 5, 10, 20] };
+}
 function afficherCalcul(f) {
   const c = recetteCalc.calcul, z = document.getElementById('res-calcul');
   if (f === null) { z.innerHTML = '<p class="empty">Tape un nombre.</p>'; return; }
