@@ -58,6 +58,34 @@
   #feuille-sup button{width:100%; height:54px; border-radius:14px; font-size:17px; font-weight:600; margin-top:10px; border:1px solid #E2D8CD; background:#fff; color:var(--ink);}
   #feuille-sup button.rouge{background:#B00020; border-color:#B00020; color:#fff;}
   @media (prefers-reduced-motion:reduce){#feuille-sup,#feuille-sup .f{transition:none;}}
+  .recette .pdf.calc{color:#fff; background:var(--accent);}
+  #panneau{position:fixed; inset:0; z-index:70; background:var(--bg); overflow-y:auto; display:none; -webkit-overflow-scrolling:touch;}
+  #panneau .in{max-width:700px; margin:0 auto; padding:16px 20px 120px;}
+  #panneau .haut{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  #panneau .x{width:48px; height:48px; border-radius:50%; border:none; background:#fff; font-size:20px; box-shadow:0 1px 2px rgba(42,29,24,.12); color:var(--ink); padding:0;}
+  #panneau h2{font-family:'Fraunces',serif; font-size:26px; margin:6px 0 4px;}
+  #panneau .sous{color:#6B5B52; font-size:14px; margin:0 0 14px;}
+  .saisie-kg{background:#2A1D18; color:#F7F2EC; border-radius:20px; padding:18px 20px; margin-bottom:12px;}
+  .saisie-kg label{color:#F7F2EC; opacity:.85; font-size:14px; font-weight:600; margin:0 0 8px;}
+  .saisie-kg .ligne{display:flex; align-items:center; gap:12px;}
+  .saisie-kg input{width:150px; height:64px; text-align:center; font-size:34px; font-weight:700; font-family:'Fraunces',serif; border-radius:16px; border:none; background:#fff; color:var(--ink); padding:0;}
+  .saisie-kg .unite{font-size:22px; font-weight:600;}
+  .puces{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;}
+  .puces button{min-width:56px; height:44px; border-radius:99px; border:1px solid rgba(255,255,255,.35); background:transparent; color:#F7F2EC; font-size:16px; font-weight:600; padding:0 16px;}
+  .puces button.on{background:var(--accent); border-color:var(--accent);}
+  .ingr{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:13px 0; border-top:1px solid #F0E9E0; font-size:18px;}
+  .ingr:first-child{border-top:none;}
+  .ingr .q{font-weight:700; white-space:nowrap; text-align:right;} .ingr .q small{display:block; font-weight:500; font-size:13px; color:#6B5B52;}
+  .total-ligne{display:flex; justify-content:space-between; padding:14px 0 4px; border-top:2px solid #E2D8CD; font-weight:700; font-size:17px;}
+  .edit-l{display:grid; grid-template-columns:1fr 100px 84px 44px; gap:8px; margin-bottom:8px; align-items:center;}
+  .edit-l input,.edit-l select{height:48px; border-radius:12px; border:1px solid #E2D8CD; background:#fff; font-size:16px; padding:0 10px; font-family:inherit; width:100%; color:var(--ink);}
+  .edit-l .rm{height:44px; width:44px; border:none; background:none; font-size:18px; opacity:.6; padding:0;}
+  .edit-l.doute input,.edit-l.doute select{border-color:#E08A00; background:#FFF6DD;}
+  .barre-panneau{position:fixed; left:0; right:0; bottom:0; z-index:71; display:none; padding:14px 20px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(to top,#FAF7F2 70%,rgba(250,247,242,0)); max-width:700px; margin:0 auto; gap:10px;}
+  .barre-panneau button{height:56px; border-radius:18px; font-size:17px; font-weight:600; margin:0; border:1px solid #E2D8CD; background:#fff; color:var(--ink); padding:0 20px;}
+  .barre-panneau button.go{flex:1; border:none; background:var(--accent); color:#fff !important; font-weight:700; box-shadow:0 8px 20px rgba(216,27,123,.28);}
+  .alerte-verif{background:#FFF6DD; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px;}
+  .btn-s{height:48px; border-radius:14px; border:1px solid #E2D8CD; background:#fff; font-size:15px; font-weight:600; padding:0 16px; color:var(--ink); margin:0 8px 8px 0;}
   #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
@@ -89,11 +117,21 @@
     </div>
   </details>
 
+  <details class="repli" id="card-calcul-chef" style="display:none;">
+    <summary>🧮 Calcul des quantités <small id="etat-calcul" style="font-weight:500;color:#6B5B52;font-size:13px;"></small></summary>
+    <div class="corps">
+      <p style="margin:0 0 4px; font-size:15px; color:#6B5B52;">Je lis les ingrédients de chaque PDF, tu vérifies les quantités, puis tes boulangers tapent « combien de kilos » et tout se recalcule.</p>
+      <button class="primary" id="btn-lire-tout" onclick="demarrerFile()">Lire les recettes une par une</button>
+    </div>
+  </details>
+
   <div class="recherche"><input id="recherche" type="search" placeholder="Chercher une recette" oninput="afficherRecettes()" aria-label="Chercher une recette"></div>
   <div class="compte" id="compte"></div>
   <div id="liste-recettes"><p class="empty">Chargement...</p></div>
 </main>
 
+<div id="panneau"><div class="in" id="panneau-in"></div></div>
+<div class="barre-panneau" id="barre-panneau"></div>
 <div id="toast-r" role="alert"></div>
 <div id="feuille-sup" onclick="if(event.target===this)fermerSup()">
   <div class="f">
@@ -138,7 +176,21 @@ let toutesRecettes = [];
 function echapperTexte(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function sansAccent(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
+function majCarteCalcul() {
+  const c = document.getElementById('card-calcul-chef');
+  if (!estChef) { c.style.display = 'none'; return; }
+  c.style.display = 'block';
+  const avecPdf = toutesRecettes.filter(r => r.pdf_url);
+  const prets = avecPdf.filter(r => r.calcul).length;
+  const reste = avecPdf.length - prets;
+  document.getElementById('etat-calcul').innerHTML = '&nbsp;· ' + prets + ' prête' + (prets > 1 ? 's' : '') + ' sur ' + avecPdf.length;
+  const b = document.getElementById('btn-lire-tout');
+  b.style.display = reste ? 'block' : 'none';
+  b.textContent = 'Lire les ' + reste + ' recette' + (reste > 1 ? 's' : '') + ' restante' + (reste > 1 ? 's' : '');
+}
+
 function afficherRecettes() {
+  majCarteCalcul();
   const conteneur = document.getElementById('liste-recettes');
   const q = sansAccent(document.getElementById('recherche').value.trim());
   const liste = toutesRecettes.filter(r => !q || sansAccent(r.nom).includes(q)).sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom)));
@@ -152,10 +204,10 @@ function afficherRecettes() {
     const l = sansAccent(r.nom).charAt(0).toUpperCase() || '#';
     const titre = l !== lettre ? `<div class="lettre">${l}</div>` : '';
     lettre = l;
-    const ouvrir = r.pdf_url ? `onclick="voirPdf('${r.pdf_url}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')voirPdf('${r.pdf_url}')"` : '';
+    const ouvrir = (r.pdf_url || r.calcul) ? `onclick="ouvrirLigne('${r.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')ouvrirLigne('${r.id}')"` : '';
     return titre + `<div class="recette" ${ouvrir}>
       <div class="nom">${echapperTexte(r.nom)}</div>
-      ${r.pdf_url ? '<span class="pdf">📄 Ouvrir</span>' : '<span class="pdf aucun">Pas de PDF</span>'}
+      ${r.calcul ? '<span class="pdf calc">🧮 Calculer</span>' : r.pdf_url ? '<span class="pdf">📄 Ouvrir</span>' : '<span class="pdf aucun">Pas de PDF</span>'}
       ${estChef ? `<button class="sup" onclick="event.stopPropagation(); supprimerRecette('${r.id}', ${JSON.stringify(r.nom).replace(/"/g, '&quot;')}, ${JSON.stringify(r.pdf_url || '').replace(/"/g, '&quot;')})" title="Supprimer cette recette" aria-label="Supprimer">🗑️</button>` : ''}
     </div>`;
   }).join('');
@@ -205,6 +257,176 @@ async function confirmerSup() {
 function voirPdf(url) {
   const w = window.open(url, '_blank');
   if (!w) window.location.href = url;
+}
+
+// ---------- Calcul des quantités ----------
+const fmtN = (x, d) => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+function fmtG(g) {
+  if (g < 10) return fmtN(g, 1) + ' g';
+  const a = fmtN(Math.round(g), 0) + ' g';
+  return a;
+}
+function nombreSaisi(t) { const x = parseFloat(String(t).replace(/\s/g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : null; }
+function totalPateG(calcul) { return (calcul.lignes || []).filter(l => l.unite === 'g').reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
+function fermerPanneau() {
+  document.getElementById('panneau').style.display = 'none';
+  document.getElementById('barre-panneau').style.display = 'none';
+  document.body.style.overflow = '';
+}
+function ouvrirPanneau(html, barre) {
+  document.getElementById('panneau-in').innerHTML = html;
+  const b = document.getElementById('barre-panneau');
+  b.innerHTML = barre || ''; b.style.display = barre ? 'flex' : 'none';
+  document.getElementById('panneau').style.display = 'block';
+  document.getElementById('panneau').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+function ouvrirLigne(id) {
+  const r = toutesRecettes.find(x => x.id === id);
+  if (!r) return;
+  if (r.calcul) ouvrirCalculateur(r); else if (r.pdf_url) voirPdf(r.pdf_url);
+}
+
+let recetteCalc = null;
+function ouvrirCalculateur(r) {
+  recetteCalc = r;
+  const c = r.calcul, base = totalPateG(c);
+  const kgBase = Math.round(base / 10) / 100;
+  const puces = [1, 2, 4, 5, 10];
+  ouvrirPanneau(`
+    <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
+    <h2>${echapperTexte(r.nom)}</h2>
+    <p class="sous">Fiche de base : ${fmtN(base / 1000, 2)} kg de pâte</p>
+    <div class="saisie-kg">
+      <label for="kg-voulu">Combien de kilos de pâte ?</label>
+      <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="Kilos de pâte"><span class="unite">kg</span></div>
+      <div class="puces">${puces.map(k => `<button type="button" onclick="choisirKg(${k})">${k} kg</button>`).join('')}</div>
+      ${c.nombre_unites ? `<div style="margin-top:14px;"><label for="nb-voulu">ou combien de pièces ? <span style="opacity:.7;">(la fiche en donne ${fmtN(c.nombre_unites, 1)})</span></label><div class="ligne"><input id="nb-voulu" type="text" inputmode="decimal" placeholder="—" oninput="majCalculPieces()" style="width:110px;height:52px;font-size:26px;" aria-label="Nombre de pièces"></div></div>` : ''}
+    </div>
+    <div class="card" style="padding:6px 22px 16px;"><div id="res-calcul"></div></div>
+    <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px;"></div>`,
+    `${r.pdf_url ? '<button onclick="voirPdf(recetteCalc.pdf_url)">📄 Fiche PDF</button>' : ''}${estChef ? '<button onclick="corrigerCalcul()">✏️ Corriger</button>' : ''}<button class="go" onclick="fermerPanneau()">Fermer</button>`);
+  majCalcul();
+}
+function choisirKg(k) { document.getElementById('kg-voulu').value = k; majCalcul(); }
+function majCalculPieces() {
+  const c = recetteCalc.calcul, n = nombreSaisi(document.getElementById('nb-voulu').value);
+  if (n === null || !c.nombre_unites) return;
+  const kg = totalPateG(c) * (n / c.nombre_unites) / 1000;
+  document.getElementById('kg-voulu').value = fmtN(Math.round(kg * 100) / 100, 2);
+  afficherCalcul(n / c.nombre_unites);
+}
+function majCalcul() {
+  const c = recetteCalc.calcul, kg = nombreSaisi(document.getElementById('kg-voulu').value), base = totalPateG(c);
+  const nb = document.getElementById('nb-voulu'); if (nb) nb.value = '';
+  document.querySelectorAll('.puces button').forEach(b => b.classList.toggle('on', kg !== null && b.textContent === (fmtN(kg, 2) + ' kg')));
+  afficherCalcul(kg === null || !base ? null : kg * 1000 / base);
+}
+function afficherCalcul(f) {
+  const c = recetteCalc.calcul, z = document.getElementById('res-calcul');
+  if (f === null) { z.innerHTML = '<p class="empty">Tape un nombre de kilos.</p>'; return; }
+  let tot = 0;
+  z.innerHTML = (c.lignes || []).map(l => {
+    const q = (Number(l.quantite) || 0) * f;
+    if (l.unite === 'g') tot += q;
+    const aff = l.unite === 'g' ? fmtG(q) : fmtN(Math.round(q * 10) / 10, 1) + ' pièce' + (q >= 2 ? 's' : '');
+    const kg = l.unite === 'g' && q >= 1000 ? `<small>${fmtN(q / 1000, 2)} kg</small>` : '';
+    return `<div class="ingr"><span>${echapperTexte(l.nom)}</span><span class="q">${aff}${kg}</span></div>`;
+  }).join('') + `<div class="total-ligne"><span>Total pâte</span><span>${fmtN(tot / 1000, 2)} kg</span></div>`;
+  document.getElementById('note-calcul').textContent = c.nombre_unites && c.poids_unite_g ? `≈ ${fmtN(Math.round(c.nombre_unites * f * 10) / 10, 1)} pièces de ${fmtN(c.poids_unite_g, 0)} g` : '';
+}
+
+// --- Lecture du PDF + vérification (chef) ---
+let fileLecture = [], posFile = 0, editeur = null;
+function demarrerFile() {
+  fileLecture = toutesRecettes.filter(r => r.pdf_url && !r.calcul).map(r => r.id);
+  posFile = 0;
+  suivante();
+}
+function suivante() {
+  if (posFile >= fileLecture.length) { fermerPanneau(); toastRecette('✅ Terminé.'); document.getElementById('toast-r').style.color = '#2E7D32'; return; }
+  lireEtVerifier(toutesRecettes.find(r => r.id === fileLecture[posFile]));
+}
+function blobVers64(b) { return new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = () => rej(new Error('Fichier illisible')); f.readAsDataURL(b); }); }
+async function lireRecettePDF(r) {
+  const rep = await fetch(r.pdf_url);
+  if (!rep.ok) throw new Error('PDF introuvable');
+  const blob = await rep.blob();
+  if (blob.size > 8e6) throw new Error('PDF trop lourd (8 Mo maximum)');
+  const appel = supabaseClient.functions.invoke('lire-document', { body: { fichiers: [{ data: await blobVers64(blob), mime: 'application/pdf' }], mode: 'recette' } });
+  const delai = new Promise((_, rej) => setTimeout(() => rej(new Error('La lecture a pris trop de temps')), 120000));
+  const { data, error } = await Promise.race([appel, delai]);
+  if (error) {
+    let detail = error.message || 'erreur';
+    try { const j = await error.context.json(); if (j && j.erreur) detail = j.erreur; } catch (e) {}
+    throw new Error(detail);
+  }
+  if (!data || data.erreur) throw new Error((data && data.erreur) || 'réponse vide');
+  const lignes = (data.ingredients || []).map(i => {
+    const u = i.unite, q = Number(i.quantite) || 0;
+    if (u === 'kg' || u === 'L') return { nom: i.nom, quantite: q * 1000, unite: 'g' };
+    if (u === 'g' || u === 'mL') return { nom: i.nom, quantite: q, unite: 'g' };
+    if (u === 'pièce') return { nom: i.nom, quantite: q, unite: 'pièce' };
+    return { nom: i.nom, quantite: q, unite: 'g', doute: true };
+  });
+  return { lignes, nombre_unites: data.nombre_unites || null, poids_unite_g: data.poids_unite_g || null };
+}
+async function lireEtVerifier(r) {
+  const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">Recette ${posFile + 1} sur ${fileLecture.length}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
+  ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 1 minute)</p>', '');
+  try {
+    const calcul = await lireRecettePDF(r);
+    if (!calcul.lignes.length) throw new Error('aucun ingrédient trouvé');
+    ouvrirEditeur(r, calcul, true);
+  } catch (e) {
+    ouvrirPanneau(entete + `<p class="sous" style="color:#B00020;">⚠️ Lecture impossible : ${echapperTexte(e.message)}</p>`,
+      '<button onclick="posFile++; suivante()">Passer</button><button class="go" onclick="lireEtVerifier(toutesRecettes.find(x => x.id === \'' + r.id + '\'))">Réessayer</button>');
+  }
+}
+function corrigerCalcul() { ouvrirEditeur(recetteCalc, JSON.parse(JSON.stringify(recetteCalc.calcul)), false); }
+
+function ouvrirEditeur(r, calcul, enFile) {
+  editeur = { r, calcul, enFile };
+  const lignesHtml = () => calcul.lignes.map((l, i) => `
+    <div class="edit-l ${l.doute ? 'doute' : ''}">
+      <input value="${echapperTexte(l.nom).replace(/"/g, '&quot;')}" oninput="editeur.calcul.lignes[${i}].nom = this.value" aria-label="Ingrédient">
+      <input value="${fmtN(l.quantite, 2).replace(/\u202f|\u00a0/g, '')}" inputmode="decimal" style="text-align:right;" oninput="const x = nombreSaisi(this.value); editeur.calcul.lignes[${i}].quantite = x === null ? 0 : x; majTotalEditeur()" aria-label="Quantité">
+      <select onchange="editeur.calcul.lignes[${i}].unite = this.value; majTotalEditeur()" aria-label="Unité"><option value="g" ${l.unite === 'g' ? 'selected' : ''}>g</option><option value="pièce" ${l.unite === 'pièce' ? 'selected' : ''}>pièce</option></select>
+      <button class="rm" onclick="editeur.calcul.lignes.splice(${i}, 1); ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)" aria-label="Retirer">✕</button>
+    </div>`).join('');
+  const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">${enFile ? 'Recette ' + (posFile + 1) + ' sur ' + fileLecture.length : 'Corriger'}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
+  ouvrirPanneau(entete + `
+    <div class="alerte-verif">⚠️ Vérifie chaque quantité avec le PDF avant d'enregistrer. En <b>g</b>, tout est compté (eau et lait aussi : 1 mL = 1 g). Les lignes en orange sont à regarder de près.</div>
+    ${r.pdf_url ? `<button class="btn-s" onclick="voirPdf('${r.pdf_url}')">📄 Voir le PDF</button>` : ''}
+    <div class="edit-l" style="margin-bottom:4px;opacity:.6;font-size:12px;"><span>Ingrédient</span><span style="text-align:right;">Quantité</span><span>Unité</span><span></span></div>
+    ${lignesHtml()}
+    <button class="btn-s" onclick="editeur.calcul.lignes.push({nom:'',quantite:0,unite:'g'}); ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)">➕ Ajouter un ingrédient</button>
+    <div style="margin-top:10px; font-size:15px;"><b>Total pâte : <span id="tot-editeur"></span></b></div>
+    <label style="margin-top:14px;">Nombre de pièces que donne cette fiche (facultatif)</label>
+    <input value="${calcul.nombre_unites || ''}" inputmode="decimal" placeholder="ex : 20" oninput="editeur.calcul.nombre_unites = nombreSaisi(this.value) || null" style="width:140px;">
+    <label>Poids d'une pièce en g (facultatif)</label>
+    <input value="${calcul.poids_unite_g || ''}" inputmode="decimal" placeholder="ex : 350" oninput="editeur.calcul.poids_unite_g = nombreSaisi(this.value) || null" style="width:140px;">
+    <div id="msg-editeur" style="color:#B00020;font-weight:600;margin-top:12px;min-height:20px;"></div>`,
+    (enFile ? '<button onclick="posFile++; suivante()">Passer</button>' : '<button onclick="ouvrirCalculateur(editeur.r)">Annuler</button>') + '<button class="go" onclick="enregistrerCalcul()">Enregistrer</button>');
+  majTotalEditeur();
+}
+function majTotalEditeur() {
+  const z = document.getElementById('tot-editeur');
+  if (z) z.textContent = fmtN(totalPateG(editeur.calcul) / 1000, 2) + ' kg';
+}
+async function enregistrerCalcul() {
+  const { r, calcul } = editeur;
+  const lignes = calcul.lignes.map(l => ({ nom: String(l.nom || '').trim(), quantite: Number(l.quantite) || 0, unite: l.unite === 'pièce' ? 'pièce' : 'g' })).filter(l => l.nom);
+  const msg = document.getElementById('msg-editeur');
+  if (!lignes.length) { msg.textContent = 'Ajoute au moins un ingrédient.'; return; }
+  if (lignes.some(l => l.quantite <= 0)) { msg.textContent = 'Une quantité est à 0 : corrige-la ou retire la ligne.'; return; }
+  if (!lignes.some(l => l.unite === 'g')) { msg.textContent = 'Il faut au moins un ingrédient en g.'; return; }
+  const propre = { lignes, nombre_unites: calcul.nombre_unites || null, poids_unite_g: calcul.poids_unite_g || null };
+  const { error } = await supabaseClient.from('recettes').update({ calcul: propre }).eq('id', r.id);
+  if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
+  r.calcul = propre;
+  afficherRecettes();
+  if (editeur.enFile) { posFile++; suivante(); } else ouvrirCalculateur(r);
 }
 
 function nettoyerNomFichier(nom) {
