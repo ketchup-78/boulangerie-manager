@@ -298,9 +298,12 @@ async function chargerRecettesPieces() {
   const { data } = await supabaseClient.from('recettes').select('nom, calcul').not('calcul', 'is', null);
   const recettes = (data || []).map(r => {
     const c = r.calcul || {};
-    const pate = (c.lignes || []).filter(l => l.unite === 'g').reduce((a, l) => a + (Number(l.quantite) || 0), 0);
-    const poids = Number(c.poids_unite_g) || (c.nombre_unites ? pate / c.nombre_unites : 0);
-    return { nom: sansAccentP(r.nom), poids };
+    const enG = (c.lignes || []).filter(l => l.unite === 'g');
+    const pate = enG.reduce((a, l) => a + (Number(l.quantite) || 0), 0);
+    const farine = enG.filter(l => /farine/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0);
+    const nb = Number(c.nombre_unites) || (Number(c.poids_unite_g) ? pate / Number(c.poids_unite_g) : 0);
+    // grammes de farine pour une pièce (les kilos de la fiche de production sont des kilos de farine)
+    return { nom: sansAccentP(r.nom), poids: farine && nb ? farine / nb : 0 };
   }).filter(r => r.poids > 0);
   poidsPieceParProduit = {};
   PRODUITS_FORM.forEach(p => {
