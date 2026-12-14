@@ -59,7 +59,12 @@
   #feuille-sup button.rouge{background:#B00020; border-color:#B00020; color:#fff;}
   @media (prefers-reduced-motion:reduce){#feuille-sup,#feuille-sup .f{transition:none;}}
   .recette .pdf.calc{color:#fff; background:var(--accent);}
-  #panneau{position:fixed; inset:0; z-index:70; background:var(--bg); overflow-y:auto; display:none; -webkit-overflow-scrolling:touch;}
+  #panneau{position:fixed; inset:0; z-index:70; background:var(--bg); overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; opacity:0; transform:translateY(24px); transition:opacity .22s ease, transform .3s cubic-bezier(.2,.8,.2,1);}
+  #panneau.on{opacity:1; transform:none;}
+  @media (prefers-reduced-motion:reduce){#panneau{transform:none; transition:opacity .15s;}}
+  #loupe{position:fixed; inset:0; z-index:90; background:rgba(20,14,10,.88); display:none; align-items:center; justify-content:center; padding:20px;}
+  #loupe img{max-width:100%; max-height:100%; border-radius:12px;}
+  #loupe button{position:absolute; top:calc(16px + env(safe-area-inset-top)); right:16px; width:48px; height:48px; border-radius:50%; border:none; background:#fff; font-size:20px; padding:0; color:var(--ink);}
   #panneau .in{max-width:700px; margin:0 auto; padding:16px 20px 120px;}
   #panneau .haut{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;}
   #panneau .x{width:48px; height:48px; border-radius:50%; border:none; background:#fff; font-size:20px; box-shadow:0 1px 2px rgba(42,29,24,.12); color:var(--ink); padding:0;}
@@ -97,7 +102,7 @@
   .grille-moules{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin-bottom:12px;}
   .moule{position:relative; background:#FBF6F0; border-radius:16px; padding:8px; text-align:center; font-size:14px; font-weight:600;}
   .moule img{width:100%; height:96px; object-fit:cover; border-radius:12px; display:block; margin-bottom:6px; background:#fff;}
-  .moule .sup{position:absolute; top:4px; right:4px; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,.85); font-size:15px; padding:0;}
+  .moule .sup{position:absolute; top:2px; right:2px; width:44px; height:44px; border:none; border-radius:50%; background:rgba(255,255,255,.85); font-size:15px; padding:0;}
   .recette .moule-txt{display:block; font-size:13px; font-weight:500; color:#6B5B52; margin-top:2px;}
   .vig-moule{display:flex; align-items:center; gap:10px; margin-top:8px; background:#FBF6F0; border-radius:12px; padding:6px 10px 6px 6px; width:max-content; max-width:100%; font-size:14px; font-weight:600; cursor:zoom-in;}
   .vig-moule img{width:56px; height:56px; object-fit:cover; border-radius:8px; background:#fff; flex:none;}
@@ -167,11 +172,12 @@
 
 <div id="panneau"><div class="in" id="panneau-in"></div></div>
 <div class="barre-panneau" id="barre-panneau"></div>
+<div id="loupe" onclick="fermerLoupe()" role="dialog" aria-label="Photo agrandie"><img id="loupe-img" alt=""><button onclick="fermerLoupe()" aria-label="Fermer">✕</button></div>
 <div id="toast-r" role="alert"></div>
 <div id="feuille-sup" onclick="if(event.target===this)fermerSup()">
   <div class="f">
     <h2 id="sup-titre" style="margin:0 0 4px; font-family:'Fraunces',serif; font-size:20px;"></h2>
-    <p style="margin:0; color:#6B5B52; font-size:15px;">La recette et son PDF seront supprimés pour de bon.</p>
+    <p id="sup-texte" style="margin:0; color:#6B5B52; font-size:15px;">La recette et son PDF seront supprimés pour de bon.</p>
     <button class="rouge" onclick="confirmerSup()">Supprimer</button>
     <button onclick="fermerSup()">Annuler</button>
   </div>
@@ -258,6 +264,7 @@ function toastRecette(t) {
 function supprimerRecette(id, nom, pdfUrl) {
   if (!window.profilActuel || window.profilActuel.role !== 'chef') return;
   aSupprimer = { id, nom, pdfUrl };
+  document.getElementById('sup-texte').textContent = 'La recette et son PDF seront supprimés pour de bon.';
   document.getElementById('sup-titre').textContent = 'Supprimer « ' + nom + ' » ?';
   const f = document.getElementById('feuille-sup');
   f.style.display = 'flex';
@@ -271,6 +278,7 @@ function fermerSup() {
 }
 async function confirmerSup() {
   if (!aSupprimer) return;
+  if (aSupprimer.moule) { const id = aSupprimer.moule; fermerSup(); return confirmerSupMoule(id); }
   const { id, pdfUrl } = aSupprimer;
   fermerSup();
   const { error } = await supabaseClient.from('recettes').delete().eq('id', id);
@@ -303,19 +311,32 @@ function fmtG(g) {
 }
 function nombreSaisi(t) { const x = parseFloat(String(t).replace(/\s/g, '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : null; }
 function totalPateG(calcul) { return (calcul.lignes || []).filter(l => l.unite === 'g').reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
+let jetonLecture = 0; // change à chaque fermeture : une lecture en cours ne rouvre plus le panneau
 function fermerPanneau() {
-  document.getElementById('panneau').style.display = 'none';
+  jetonLecture++;
+  const p = document.getElementById('panneau');
+  p.classList.remove('on');
   document.getElementById('barre-panneau').style.display = 'none';
   document.body.style.overflow = '';
+  setTimeout(() => { if (!p.classList.contains('on')) p.style.display = 'none'; }, 250);
 }
-function ouvrirPanneau(html, barre) {
+function ouvrirPanneau(html, barre, garderPlace) {
+  const p = document.getElementById('panneau');
+  const place = p.scrollTop;
   document.getElementById('panneau-in').innerHTML = html;
   const b = document.getElementById('barre-panneau');
   b.innerHTML = barre || ''; b.style.display = barre ? 'flex' : 'none';
-  document.getElementById('panneau').style.display = 'block';
-  document.getElementById('panneau').scrollTop = 0;
+  const dejaOuvert = p.classList.contains('on');
+  p.style.display = 'block';
+  p.scrollTop = garderPlace ? place : 0;
   document.body.style.overflow = 'hidden';
+  if (!dejaOuvert) requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));
 }
+function agrandir(url) {
+  document.getElementById('loupe-img').src = url;
+  document.getElementById('loupe').style.display = 'flex';
+}
+function fermerLoupe() { document.getElementById('loupe').style.display = 'none'; }
 function ouvrirLigne(id) {
   const r = toutesRecettes.find(x => x.id === id);
   if (!r) return;
@@ -332,7 +353,7 @@ function ouvrirCalculateur(r) {
     <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
     <h2>${echapperTexte(r.nom)}</h2>
     <p class="sous">Fiche de base : ${fmtN(base / 1000, 2)} kg de pâte</p>
-    ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="window.open(this.src, '_blank')">` : ''}
+    ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="agrandir(this.src)">` : ''}
     <div class="saisie-kg">
       <label for="kg-voulu">Combien de kilos de pâte ?</label>
       <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="Kilos de pâte"><span class="unite">kg</span></div>
@@ -409,6 +430,7 @@ async function lireRecettePDF(r) {
   return { lignes, nombre_unites: data.nombre_unites || null, poids_unite_g: data.poids_unite_g || null, methode: Array.isArray(data.methode) ? data.methode : [] };
 }
 async function lireEtVerifier(r) {
+  const jeton = ++jetonLecture;
   const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">Recette ${posFile + 1} sur ${fileLecture.length}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
   ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 2 minutes)</p>', '');
   try {
@@ -419,13 +441,16 @@ async function lireEtVerifier(r) {
       // Google surchargé : on patiente un peu et on réessaie une fois tout seul
       ouvrirPanneau(entete + '<p class="sous">⏳ Le service est chargé, nouvel essai dans 10 secondes…</p>', '');
       await new Promise(ok => setTimeout(ok, 10000));
+      if (jeton !== jetonLecture) return;
       ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 2 minutes)</p>', '');
       calcul = await lireRecettePDF(r);
     }
+    if (jeton !== jetonLecture) return;
     if (!calcul.lignes.length) throw new Error('aucun ingrédient trouvé');
     editeur = null;
     ouvrirEditeur(r, calcul, true);
   } catch (e) {
+    if (jeton !== jetonLecture) return;
     ouvrirPanneau(entete + `<p class="sous" style="color:#B00020;">⚠️ Lecture impossible : ${echapperTexte(e.message)}</p>`,
       '<button onclick="posFile++; suivante()">Passer</button><button class="go" onclick="lireEtVerifier(toutesRecettes.find(x => x.id === \'' + r.id + '\'))">Réessayer</button>');
   }
@@ -433,6 +458,7 @@ async function lireEtVerifier(r) {
 function corrigerCalcul() { editeur = null; ouvrirEditeur(recetteCalc, JSON.parse(JSON.stringify(recetteCalc.calcul)), false); }
 
 function ouvrirEditeur(r, calcul, enFile) {
+  const memeRecette = !!(editeur && editeur.r === r);
   const moule_id = editeur && editeur.r === r && 'moule_id' in editeur ? editeur.moule_id : (r.moule_id || null);
   editeur = { r, calcul, enFile, moule_id };
   const lignesHtml = () => calcul.lignes.map((l, i) => `
@@ -459,7 +485,7 @@ function ouvrirEditeur(r, calcul, enFile) {
     <label>Poids d'une pièce en g (facultatif)</label>
     <input value="${calcul.poids_unite_g || ''}" inputmode="decimal" placeholder="ex : 350" oninput="editeur.calcul.poids_unite_g = nombreSaisi(this.value) || null" style="width:140px;">
     <div id="msg-editeur" style="color:#B00020;font-weight:600;margin-top:12px;min-height:20px;"></div>`,
-    (enFile ? '<button onclick="posFile++; suivante()">Passer</button>' : '<button onclick="ouvrirCalculateur(editeur.r)">Annuler</button>') + '<button class="go" onclick="enregistrerCalcul()">Enregistrer</button>');
+    (enFile ? '<button onclick="posFile++; suivante()">Passer</button>' : '<button onclick="ouvrirCalculateur(editeur.r)">Annuler</button>') + '<button class="go" onclick="enregistrerCalcul()">Enregistrer</button>', memeRecette);
   majTotalEditeur();
 }
 function majTotalEditeur() {
@@ -537,9 +563,17 @@ async function ajouterMoule() {
     chargerMoules();
   } catch (e) { msg.style.color = '#B00020'; msg.textContent = '⚠️ ' + e.message; }
 }
-async function supprimerMoule(id) {
+function supprimerMoule(id) {
   const m = moules.find(x => x.id === id);
-  if (!m || !confirm('Retirer le moule « ' + m.nom + ' » ? Les recettes qui l\'utilisent n\'auront plus de moule.')) return;
+  if (!m) return;
+  aSupprimer = { moule: id };
+  document.getElementById('sup-titre').textContent = 'Retirer « ' + m.nom + ' » ?';
+  document.getElementById('sup-texte').textContent = 'Les recettes qui l\'utilisent n\'auront plus de moule.';
+  const f = document.getElementById('feuille-sup');
+  f.style.display = 'flex';
+  requestAnimationFrame(() => f.classList.add('on'));
+}
+async function confirmerSupMoule(id) {
   const { error } = await supabaseClient.from('moules').delete().eq('id', id);
   if (error) { toastRecette('Erreur : ' + error.message); return; }
   toutesRecettes.forEach(r => { if (r.moule_id === id) r.moule_id = null; });
@@ -555,7 +589,7 @@ function etapeMoule(c, r) {
 function vignetteMoule(r) {
   const m = mouleDe(r);
   if (!m) return '';
-  return `<div class="vig-moule" ${m.photo_url ? `onclick="window.open('${m.photo_url}', '_blank')"` : ''}>${m.photo_url ? `<img src="${m.photo_url}" alt="">` : '<span style="font-size:22px;padding:0 6px;">🍞</span>'}<span>${echapperTexte(m.nom)}</span></div>`;
+  return `<div class="vig-moule" ${m.photo_url ? `onclick="agrandir('${m.photo_url}')"` : ''}>${m.photo_url ? `<img src="${m.photo_url}" alt="">` : '<span style="font-size:22px;padding:0 6px;">🍞</span>'}<span>${echapperTexte(m.nom)}</span></div>`;
 }
 
 function nettoyerNomFichier(nom) {

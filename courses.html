@@ -101,6 +101,7 @@
     </div>
 
     <button class="primary" onclick="ajouterArticle()">Ajouter à la liste</button>
+    <div id="msg-course" role="alert" style="text-align:center; font-weight:600; margin-top:10px; min-height:22px;"></div>
   </div>
 
   <div class="card">
@@ -182,6 +183,8 @@ function ouvrirFournisseur(cle) {
   afficherCourses();
 }
 
+function messageCourse(t, bon) { const z = document.getElementById('msg-course'); z.textContent = t; z.style.color = bon ? '#2E7D32' : '#B00020'; clearTimeout(messageCourse.t); messageCourse.t = setTimeout(() => { z.textContent = ''; }, bon ? 3000 : 8000); }
+
 async function ajouterArticle() {
   const produit = document.getElementById('produit-course').value.trim();
   const brut = document.getElementById('quantite-course').value.trim().replace(',', '.');
@@ -189,7 +192,7 @@ async function ajouterArticle() {
   let quantite = null;
   if (brut) {
     const n = parseFloat(brut);
-    if (!isFinite(n) || n <= 0) { alert('Mets un nombre dans la quantité, par exemple 2.'); return; }
+    if (!isFinite(n) || n <= 0) { messageCourse('Mets un nombre dans la quantité, par exemple 2.'); return; }
     const nTxt = String(n).replace('.', ',');
     const plur = n > 1 && ['sac', 'carton', 'boîte', 'pièce'].includes(unite) ? 's' : '';
     quantite = nTxt + (unite ? ' ' + unite + plur : '');
@@ -199,7 +202,7 @@ async function ajouterArticle() {
   const ajoute_par = window.profilActuel ? window.profilActuel.nom : null;
 
   if (!produit) {
-    alert('Merci de préciser le produit.');
+    messageCourse('Merci de préciser le produit.');
     return;
   }
 
@@ -207,29 +210,30 @@ async function ajouterArticle() {
     { produit, quantite, fournisseur, departement, ajoute_par }
   ]);
 
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { messageCourse('Erreur : ' + error.message); return; }
 
   document.getElementById('produit-course').value = '';
   document.getElementById('quantite-course').value = '';
+  messageCourse('✅ Ajouté.', true);
   chargerCourses();
 }
 
 async function basculerAchete(id, achete) {
   const { error } = await supabaseClient.from('besoins_fournisseurs').update({ achete }).eq('id', id);
-  if (error) alert('Erreur : ' + error.message);
+  if (error) messageCourse('Erreur : ' + error.message);
 }
 
 async function supprimerArticle(id) {
   if (!confirm('Supprimer définitivement cet article de la liste ?')) return;
   const { error } = await supabaseClient.from('besoins_fournisseurs').delete().eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { messageCourse('Erreur : ' + error.message); return; }
   chargerCourses();
 }
 
 async function supprimerListeFournisseur(fournisseur) {
   if (!confirm(`Supprimer TOUS les articles de la liste ${NOMS_FOURNISSEURS[fournisseur]} ? Cette action est irréversible.`)) return;
   const { error } = await supabaseClient.from('besoins_fournisseurs').delete().eq('fournisseur', fournisseur);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { messageCourse('Erreur : ' + error.message); return; }
   chargerCourses();
 }
 
