@@ -352,8 +352,7 @@ function ouvrirCalculateur(r) {
   const kgBase = Math.round(base / m.gParUnite * 100) / 100;
   const puces = m.puces;
   ouvrirPanneau(`
-    <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
-    <h2>${echapperTexte(r.nom)}</h2>
+    <h2 style="margin-top:20px;">${echapperTexte(r.nom)}</h2>
     <p class="sous">Fiche de base : ${m.bacs ? fmtN(kgBase, 2) + ' bac' + (kgBase > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + (farineG(c) ? 'farine' : 'pâte')}${c.nombre_unites ? ' · ' + fmtN(c.nombre_unites, 1) + ' pains' : ''}</p>
     ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="agrandir(this.src)">` : ''}
     <div class="saisie-kg">
