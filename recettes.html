@@ -398,7 +398,7 @@ function modeSaisie(r) {
     return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8] };
   }
   const f = farineG(c);
-  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: [1, 2, 5, 10, 20] };
+  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: /^tradition$/.test(sansAccent(r.nom).trim()) ? [25, 50, 75, 100] : [1, 2, 5, 10, 20] };
 }
 function afficherCalcul(f) {
   const c = recetteCalc.calcul, z = document.getElementById('res-calcul');
