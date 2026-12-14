@@ -33,6 +33,8 @@
   .bloc-produit .nom small{font-size:13px; font-weight:400; color:#6B5B52;}
   .ligne-produit .point,.point{flex:none !important;width:10px; height:10px; border-radius:50%; background:#CFC4B8; flex-shrink:0;}
   .point.ok{background:#2E7D32;}
+  .nb-pieces{font-size:14px; font-weight:600; color:var(--accent-dark); padding:0 0 2px 22px; min-height:0;}
+  .nb-pieces:empty{display:none;}
   .btn-alertes{border:none; background:none; color:#7A6A60; font-size:13px; padding:4px 0 6px 22px; min-height:36px; cursor:pointer;}
   .btn-alertes.actif{color:#B00020; font-weight:700; background:#FDE8EA; border-radius:99px; padding:6px 12px; margin:0 0 6px 22px; min-height:32px;}
   .zone-alertes{background:#FBF6F0; border-radius:12px; padding:10px 12px; margin:2px 0 8px;}
@@ -240,6 +242,7 @@ function afficherFormulaireProduction() {
         <div class="nom"><span class="point" id="point-${i}"></span><span style="flex:none;">${p.nom}${p.nom === 'Tradition' ? ' (matin)' : ''}</span> <small>${p.unite === 'pièce' ? 'pièces' : p.unite}</small></div>
         <input type="number" inputmode="decimal" min="0" step="${p.unite === 'kg' ? '0.1' : '1'}" id="prod-${i}" placeholder="—" oninput="majVueEnsemble()" aria-label="${p.nom}">
       </div>
+      <div class="nb-pieces" id="pcs-${i}"></div>
       <button type="button" class="btn-alertes" id="btn-alt-${i}" onclick="basculerAlertes(${i})">⚠️ Manqué ? Trop ?</button>
       <div class="zone-alertes" id="zone-alt-${i}" style="display:none;">
         <label><input type="checkbox" id="manque-${i}" onchange="majAlertes(${i})"> Ça a manqué</label>
@@ -288,6 +291,33 @@ function poserAlertes(i, d) {
 }
 // ---------- Vue d'ensemble (cartes du haut) ----------
 let totauxDuJour = {};
+// ---------- Pièces d'après la recette (produits en kg) ----------
+let poidsPieceParProduit = {};
+function sansAccentP(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+async function chargerRecettesPieces() {
+  const { data } = await supabaseClient.from('recettes').select('nom, calcul').not('calcul', 'is', null);
+  const recettes = (data || []).map(r => {
+    const c = r.calcul || {};
+    const pate = (c.lignes || []).filter(l => l.unite === 'g').reduce((a, l) => a + (Number(l.quantite) || 0), 0);
+    const poids = Number(c.poids_unite_g) || (c.nombre_unites ? pate / c.nombre_unites : 0);
+    return { nom: sansAccentP(r.nom), poids };
+  }).filter(r => r.poids > 0);
+  poidsPieceParProduit = {};
+  PRODUITS_FORM.forEach(p => {
+    if (p.unite !== 'kg') return;
+    const n = sansAccentP(p.nom);
+    const r = recettes.find(x => x.nom === n) || recettes.find(x => (' ' + x.nom + ' ').includes(' ' + n + ' ') && (!/noel/.test(x.nom) || /noel/.test(n)));
+    if (r) poidsPieceParProduit[p.nom] = r.poids;
+  });
+  majVueEnsemble();
+}
+function majPieces(p, i, valeur) {
+  const z = document.getElementById('pcs-' + i);
+  if (!z) return;
+  const poids = poidsPieceParProduit[p.nom], kg = parseFloat(String(valeur).replace(',', '.'));
+  z.textContent = poids && kg > 0 ? '≈ ' + Math.round(kg * 1000 / poids) + ' pièces (d\'après la recette)' : '';
+}
+
 function majVueEnsemble() {
   const nbBase = PRODUITS_BOULANGERIE.length;
   const fetesVisibles = document.getElementById('bloc-fetes').style.display !== 'none';
@@ -298,6 +328,7 @@ function majVueEnsemble() {
   PRODUITS_FORM.forEach((p, i) => {
     const input = document.getElementById('prod-' + i);
     if (!input) return;
+    majPieces(p, i, input.value);
     const v = parseFloat(input.value) || 0;
     if (i < nbMax) { if (v > 0) saisis++; }
     document.getElementById('point-' + i).className = 'point' + (v > 0 ? ' ok' : '');
@@ -729,6 +760,7 @@ initProfil((profil) => {
   document.getElementById('date-production').value = dateLocale();
   afficherFormulaireProduction();
   changerJourProduction();
+  chargerRecettesPieces();
 });
 
 </script>
