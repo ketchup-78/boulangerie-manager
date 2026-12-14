@@ -99,6 +99,8 @@
   .moule img{width:100%; height:96px; object-fit:cover; border-radius:12px; display:block; margin-bottom:6px; background:#fff;}
   .moule .sup{position:absolute; top:4px; right:4px; width:40px; height:40px; border:none; border-radius:50%; background:rgba(255,255,255,.85); font-size:15px; padding:0;}
   .recette .moule-txt{display:block; font-size:13px; font-weight:500; color:#6B5B52; margin-top:2px;}
+  .vig-moule{display:flex; align-items:center; gap:10px; margin-top:8px; background:#FBF6F0; border-radius:12px; padding:6px 10px 6px 6px; width:max-content; max-width:100%; font-size:14px; font-weight:600; cursor:zoom-in;}
+  .vig-moule img{width:56px; height:56px; object-fit:cover; border-radius:8px; background:#fff; flex:none;}
   .alerte-verif{background:#FFF6DD; border-radius:14px; padding:12px 14px; font-size:14px; margin-bottom:14px;}
   .btn-s{height:48px; border-radius:14px; border:1px solid #E2D8CD; background:#fff; font-size:15px; font-weight:600; padding:0 16px; color:var(--ink); margin:0 8px 8px 0;}
   #msg-recette{text-align:center; font-weight:600; margin-top:10px; min-height:22px;}
@@ -330,7 +332,7 @@ function ouvrirCalculateur(r) {
     <div class="haut"><span></span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div>
     <h2>${echapperTexte(r.nom)}</h2>
     <p class="sous">Fiche de base : ${fmtN(base / 1000, 2)} kg de pâte</p>
-    ${mouleDe(r) ? `${mouleDe(r).photo_url ? `<img class="photo-moule" src="${mouleDe(r).photo_url}" alt="Moule : ${echapperTexte(mouleDe(r).nom)}" onclick="window.open(this.src, '_blank')">` : ''}<p style="margin:-4px 4px 12px; font-weight:600;">🍞 Moule : ${echapperTexte(mouleDe(r).nom)}</p>` : (r.photo_url ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="window.open(this.src, '_blank')">` : '')}
+    ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="window.open(this.src, '_blank')">` : ''}
     <div class="saisie-kg">
       <label for="kg-voulu">Combien de kilos de pâte ?</label>
       <div class="ligne"><input id="kg-voulu" type="text" inputmode="decimal" value="${fmtN(kgBase, 2)}" oninput="majCalcul()" aria-label="Kilos de pâte"><span class="unite">kg</span></div>
@@ -339,7 +341,7 @@ function ouvrirCalculateur(r) {
     </div>
     <div class="card" style="padding:6px 22px 16px;"><div id="res-calcul"></div></div>
     <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px 14px;"></div>
-    ${(c.methode || []).length ? `<div class="card" style="padding:8px 22px 18px;"><h2 style="margin:14px 0 4px;">Méthode</h2><p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>${c.methode.map((e, i) => `<div class="etape"><span class="num">${i + 1}</span><span>${echapperTexte(e)}</span></div>`).join('')}</div>` : ''}`,
+    ${(c.methode || []).length ? `<div class="card" style="padding:8px 22px 18px;"><h2 style="margin:14px 0 4px;">Méthode</h2><p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>${c.methode.map((e, i) => `<div class="etape"><span class="num">${i + 1}</span><span>${echapperTexte(e)}${i === etapeMoule(c, r) ? vignetteMoule(r) : ''}</span></div>`).join('')}${etapeMoule(c, r) === -2 ? vignetteMoule(r) : ''}</div>` : (mouleDe(r) ? `<div class="card" style="padding:4px 22px 16px;">${vignetteMoule(r)}</div>` : '')}`,
     `${r.pdf_url ? '<button onclick="voirPdf(recetteCalc.pdf_url)">📄 Fiche PDF</button>' : ''}${estChef ? '<button onclick="corrigerCalcul()">✏️ Corriger</button>' : ''}<button class="go" onclick="fermerPanneau()">Fermer</button>`);
   majCalcul();
 }
@@ -542,6 +544,18 @@ async function supprimerMoule(id) {
   if (error) { toastRecette('Erreur : ' + error.message); return; }
   toutesRecettes.forEach(r => { if (r.moule_id === id) r.moule_id = null; });
   chargerMoules();
+}
+
+// Le moule s'affiche en petit sur l'étape de la méthode qui en parle (sinon à la fin)
+function etapeMoule(c, r) {
+  if (!mouleDe(r)) return -1;
+  const i = (c.methode || []).findIndex(e => /moule|mouler|moulage/i.test(e));
+  return i >= 0 ? i : -2;
+}
+function vignetteMoule(r) {
+  const m = mouleDe(r);
+  if (!m) return '';
+  return `<div class="vig-moule" ${m.photo_url ? `onclick="window.open('${m.photo_url}', '_blank')"` : ''}>${m.photo_url ? `<img src="${m.photo_url}" alt="">` : '<span style="font-size:22px;padding:0 6px;">🍞</span>'}<span>${echapperTexte(m.nom)}</span></div>`;
 }
 
 function nettoyerNomFichier(nom) {
