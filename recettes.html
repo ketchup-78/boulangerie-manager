@@ -358,7 +358,7 @@ async function lireRecettePDF(r) {
   const blob = await rep.blob();
   if (blob.size > 8e6) throw new Error('PDF trop lourd (8 Mo maximum)');
   const appel = supabaseClient.functions.invoke('lire-document', { body: { fichiers: [{ data: await blobVers64(blob), mime: 'application/pdf' }], mode: 'recette' } });
-  const delai = new Promise((_, rej) => setTimeout(() => rej(new Error('La lecture a pris trop de temps')), 120000));
+  const delai = new Promise((_, rej) => setTimeout(() => rej(new Error('La lecture a pris trop de temps')), 150000));
   const { data, error } = await Promise.race([appel, delai]);
   if (error) {
     let detail = error.message || 'erreur';
@@ -377,9 +377,18 @@ async function lireRecettePDF(r) {
 }
 async function lireEtVerifier(r) {
   const entete = `<div class="haut"><span style="font-size:14px;color:#6B5B52;">Recette ${posFile + 1} sur ${fileLecture.length}</span><button class="x" onclick="fermerPanneau()" aria-label="Fermer">✕</button></div><h2>${echapperTexte(r.nom)}</h2>`;
-  ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 1 minute)</p>', '');
+  ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 2 minutes)</p>', '');
   try {
-    const calcul = await lireRecettePDF(r);
+    let calcul;
+    try { calcul = await lireRecettePDF(r); }
+    catch (e) {
+      if (!/surcharg/i.test(e.message)) throw e;
+      // Google surchargé : on patiente un peu et on réessaie une fois tout seul
+      ouvrirPanneau(entete + '<p class="sous">⏳ Le service est chargé, nouvel essai dans 10 secondes…</p>', '');
+      await new Promise(ok => setTimeout(ok, 10000));
+      ouvrirPanneau(entete + '<p class="sous">⏳ Lecture du PDF en cours… (jusqu\'à 2 minutes)</p>', '');
+      calcul = await lireRecettePDF(r);
+    }
     if (!calcul.lignes.length) throw new Error('aucun ingrédient trouvé');
     ouvrirEditeur(r, calcul, true);
   } catch (e) {

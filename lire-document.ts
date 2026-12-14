@@ -64,28 +64,45 @@ Deno.serve(async (req) => {
     if (!cleGemini) return rep({ erreur: "lecture indisponible (pas de clé Gemini)" }, 503);
     const consigne = mode === "facture" ? CONSIGNE_FACTURE : CONSIGNE_RECETTE;
 
-    let texte = "", dernier = "";
-    for (const [modele, rapide, delai] of [["gemini-flash-latest", true, 45000], ["gemini-flash-lite-latest", true, 30000], ["gemini-flash-latest", false, 30000]] as [string, boolean, number][]) {
-      const config: Record<string, unknown> = { responseMimeType: "application/json", maxOutputTokens: 8000, temperature: 0 };
-      if (rapide) config.thinkingConfig = { thinkingLevel: "minimal" };
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": cleGemini },
-          body: JSON.stringify({ contents: [{ parts: [{ text: consigne }, ...parts] }], generationConfig: config }),
-          signal: AbortSignal.timeout(delai),
-        });
-        if (r.ok) {
-          const rj = await r.json();
-          texte = (rj.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || "").join("");
-          if (texte) break;
-          dernier += " | " + modele + " vide";
-        } else {
-          dernier += " | " + modele + " " + r.status + " " + (await r.text()).slice(0, 80).replace(/\s+/g, " ");
-        }
-      } catch (e) { dernier += " | " + modele + " " + (e as Error).message; }
+    // Plusieurs essais : Google change parfois ses modèles ou est surchargé (erreur 503).
+    let texte = "", dernier = "", surcharge = false;
+    const essais: [string, Record<string, unknown> | null, number][] = [
+      ["gemini-flash-latest", { thinkingLevel: "low" }, 40000],
+      ["gemini-flash-lite-latest", { thinkingLevel: "minimal" }, 25000],
+      ["gemini-2.5-flash", { thinkingBudget: 0 }, 30000],
+      ["gemini-flash-latest", null, 30000],
+    ];
+    const debut = Date.now();
+    for (let i = 0; i < essais.length && !texte; i++) {
+      const [modele, reflexion, delai] = essais[i];
+      if (Date.now() - debut > 110000) break;
+      let config: Record<string, unknown> = { responseMimeType: "application/json", maxOutputTokens: 8000, temperature: 0 };
+      if (reflexion) config.thinkingConfig = reflexion;
+      for (let tentative = 0; tentative < 2; tentative++) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-goog-api-key": cleGemini },
+            body: JSON.stringify({ contents: [{ parts: [{ text: consigne }, ...parts] }], generationConfig: config }),
+            signal: AbortSignal.timeout(delai),
+          });
+          if (r.ok) {
+            const rj = await r.json();
+            texte = (rj.candidates?.[0]?.content?.parts || []).map((p: any) => p.thought ? "" : (p.text || "")).join("");
+            if (!texte) dernier += " | " + modele + " vide";
+            break;
+          }
+          const corps = (await r.text()).slice(0, 200).replace(/\s+/g, " ");
+          dernier += " | " + modele + " " + r.status + " " + corps.slice(0, 80);
+          // Réglage de réflexion refusé : on réessaie le même modèle sans ce réglage
+          if (r.status === 400 && /think/i.test(corps) && config.thinkingConfig) { config = { ...config }; delete config.thinkingConfig; continue; }
+          if (r.status === 503 || r.status === 429) { surcharge = true; await new Promise((ok) => setTimeout(ok, 1500)); }
+          break;
+        } catch (e) { dernier += " | " + modele + " " + (e as Error).message; break; }
+      }
     }
-    if (!texte) return rep({ erreur: "Gemini : " + dernier }, 502);
+    if (!texte && surcharge) return rep({ erreur: "Le service de lecture de Google est surchargé en ce moment. Réessaie dans quelques minutes.", surcharge: true, detail: dernier }, 503);
+    if (!texte) return rep({ erreur: "La lecture n'a pas marché. Réessaie, ou passe à la suivante.", detail: dernier }, 502);
     const m = texte.match(/\{[\s\S]*\}/);
     if (!m) return rep({ erreur: "réponse illisible" }, 502);
     const o = JSON.parse(m[0]);
