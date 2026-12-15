@@ -38,7 +38,10 @@ function reinitialiserMinuteurInactivite() {
     }
   }, 5 * 60 * 1000);
 }
+// Sur un téléphone personnel (case cochée au choix du profil), on garde le profil
+function resteConnecte() { try { return localStorage.getItem('bm_rester_connecte') === '1'; } catch (e) { return false; } }
 function demarrerSurveillanceInactivite() {
+  if (resteConnecte()) return;
   reinitialiserMinuteurInactivite();
   ['click', 'touchstart', 'keydown'].forEach(evt => {
     document.addEventListener(evt, reinitialiserMinuteurInactivite);
@@ -179,6 +182,11 @@ async function initProfil(callback, filtreService) {
           </button>
         `).join('')}
       </div>
+      <label style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;font-size:15px;color:#241A14;cursor:pointer;">
+        <input type="checkbox" id="rester-connecte" ${resteConnecte() ? 'checked' : ''} style="width:22px;height:22px;accent-color:#D81B7B;">
+        C'est mon téléphone : me garder connecté
+      </label>
+      <p style="margin:6px 0 0;font-size:12px;color:#6B5B52;">Ne coche pas sur une tablette partagée.</p>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -200,6 +208,8 @@ async function initProfil(callback, filtreService) {
 
 function validerSelectionProfil(employe, overlay, callback) {
   localStorage.setItem('bm_profil', JSON.stringify(employe));
+  const caseRester = document.getElementById('rester-connecte');
+  if (caseRester) { if (caseRester.checked) localStorage.setItem('bm_rester_connecte', '1'); else localStorage.removeItem('bm_rester_connecte'); }
   overlay.remove();
   afficherBandeauProfil(employe);
   proposerNotifications(employe);
