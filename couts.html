@@ -23,6 +23,11 @@
   main{padding:20px; max-width:700px; margin:auto;}
   .card{background:var(--surface); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.06);}
   .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
+  .liste-repliee{margin-top:16px; border-top:1px solid #F0E9E0;}
+  .liste-repliee > summary{list-style:none; min-height:52px; display:flex; align-items:center; justify-content:space-between; font-size:16px; font-weight:600; cursor:pointer;}
+  .liste-repliee > summary::-webkit-details-marker{display:none;}
+  .liste-repliee > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
+  .liste-repliee[open] > summary::after{transform:rotate(180deg);}
   label{display:block; font-size:13px; opacity:.7; margin:10px 0 4px;}
   input, select{width:100%; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit;}
   .row{display:flex; gap:10px;}
@@ -112,7 +117,11 @@
     <p id="apercu-prix-unitaire" style="font-size:14px; opacity:.7; margin:8px 0 0;"></p>
 
     <button class="primary" onclick="ajouterMatiere()">Ajouter / Mettre à jour</button>
-    <div id="liste-matieres" style="margin-top:14px;"></div>
+    <details class="liste-repliee" id="repli-matieres">
+      <summary><span id="titre-liste-matieres">Voir la liste</span></summary>
+      <input id="filtre-matieres" type="search" placeholder="Chercher une matière" oninput="afficherMatieres()" style="margin-top:8px;">
+      <div id="liste-matieres" style="margin-top:6px;"></div>
+    </details>
   </div>
 
   <div class="card">
@@ -192,9 +201,15 @@ async function chargerMatieres() {
 
 function afficherMatieres() {
   const conteneur = document.getElementById('liste-matieres');
-  if (matieresPremieres.length === 0) { conteneur.innerHTML = '<p class="empty">Aucune matière première pour l\'instant.</p>'; return; }
+  const n = matieresPremieres.length;
+  document.getElementById('titre-liste-matieres').textContent = 'Voir la liste (' + n + ' matière' + (n > 1 ? 's' : '') + ')';
+  if (n === 0) { conteneur.innerHTML = '<p class="empty">Aucune matière première pour l\'instant.</p>'; return; }
+  const sa = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = sa(document.getElementById('filtre-matieres').value.trim());
+  const liste = matieresPremieres.filter(m => !q || sa(m.nom).includes(q));
+  if (!liste.length) { conteneur.innerHTML = '<p class="empty">Aucune matière ne correspond.</p>'; return; }
 
-  conteneur.innerHTML = matieresPremieres.map(m => `
+  conteneur.innerHTML = liste.map(m => `
     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">
       <span>${m.nom}</span>
       <span style="opacity:.7;">${m.unite === 'g' ? (m.prix_unitaire * 1000).toFixed(2) + ' € / kg' : m.unite === 'ml' ? (m.prix_unitaire * 1000).toFixed(2) + ' € / L' : m.prix_unitaire.toFixed(2) + ' € / ' + m.unite}</span>
