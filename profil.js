@@ -15,6 +15,8 @@ function dateLocale(d) {
   return `${annee}-${mois}-${jour}`;
 }
 
+function estApprenti(p) { return !!(p && (p.apprenti || (p.nom || '').trim().toLowerCase() === 'lola apprentie')); }
+
 function getProfil() {
   const brut = localStorage.getItem('bm_profil');
   return brut ? JSON.parse(brut) : null;
@@ -130,6 +132,11 @@ async function initProfil(callback, filtreService) {
   callback = (p) => {
     if (p && p.nom && p.nom.trim().toLowerCase() === 'adel' && !/(adel|recettes)\.html$/.test(location.pathname)) {
       location.href = 'adel.html';
+      return;
+    }
+    // Apprentis : leur page (tâches, recettes, traçabilité) et rien d'autre
+    if (estApprenti(p) && !/(apprenti|recettes|reception)\.html$/.test(location.pathname)) {
+      location.href = 'apprenti.html';
       return;
     }
     callbackPage(p);

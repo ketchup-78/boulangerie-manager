@@ -187,7 +187,7 @@
   </div>
 </div>
 <script src="supabase-config.js?v=6"></script>
-<script src="profil.js?v=19"></script>
+<script src="profil.js?v=20"></script>
 <script>
 
 // Récupère l'atelier depuis l'adresse de la page, ex: recettes.html?atelier=boulangerie
@@ -215,6 +215,29 @@ async function chargerRecettes() {
 
   toutesRecettes = data || [];
   afficherRecettes();
+  ouvrirDepuisLien();
+}
+
+// Lien depuis une tâche : recettes.html?ouvrir=<id>&q=10&u=kg|bacs|pains
+let lienDejaOuvert = false;
+function ouvrirDepuisLien() {
+  if (lienDejaOuvert) return;
+  const p = new URLSearchParams(location.search);
+  const id = p.get('ouvrir');
+  if (!id) return;
+  lienDejaOuvert = true;
+  const r = toutesRecettes.find(x => x.id === id);
+  if (!r) return;
+  if (!r.calcul) { if (r.pdf_url) voirPdf(r.pdf_url); return; }
+  ouvrirCalculateur(r);
+  const q = nombreSaisi(p.get('q') || ''), u = p.get('u');
+  if (q === null) return;
+  const m = modeSaisie(r);
+  if (u === m.unite || (u === 'kg' && m.unite === 'kg') || (u === 'bacs' && m.bacs)) {
+    document.getElementById('kg-voulu').value = fmtN(q, 2); majCalcul();
+  } else if (document.getElementById('nb-voulu') && (u === m.secNom || (u === 'pains' && m.secNom === 'pains') || (u === 'bacs' && m.secNom === 'bacs'))) {
+    document.getElementById('nb-voulu').value = fmtN(q, 2); majCalculPieces();
+  }
 }
 
 let toutesRecettes = [];

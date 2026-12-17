@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="sans-zoom.js?v=2"></script>
+<title>Ma page — Apprenti</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#FAF7F2;--ink:#241A14;--accent:#D81B7B;--accent-dark:#A8135E;}
+  *{box-sizing:border-box;}
+  body{font-family:'Inter',Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);}
+  main{padding:20px 20px 60px;max-width:620px;margin:auto;}
+  .bonjour{font-family:'Fraunces',serif;font-size:26px;font-weight:600;margin:6px 4px 2px;}
+  .date{color:#6B5B52;margin:-6px 4px 18px;font-size:15px;}
+  .card{background:#fff;border-radius:20px;padding:8px 20px 14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(42,29,24,.07);}
+  .card h2{font-family:'Fraunces',serif;font-size:21px;margin:14px 0 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .card h2 small{font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:#6B5B52;}
+  .empty{color:#8a7d74;font-size:15px;padding:8px 0;}
+  .lien{display:flex;align-items:center;gap:16px;min-height:72px;background:#fff;border-radius:20px;padding:0 20px;margin-bottom:12px;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(42,29,24,.07);}
+  .lien:active{transform:scale(.99);}
+  .lien .ico{width:44px;height:44px;border-radius:12px;background:#FBE4F0;color:var(--accent-dark);display:flex;align-items:center;justify-content:center;flex:none;}
+  .lien .t{flex:1;font-size:18px;font-weight:600;} .lien .t small{display:block;font-size:13px;font-weight:500;color:#6B5B52;margin-top:2px;}
+  .lien .fl{font-size:24px;color:#6B5B52;}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="theme.css?v=2">
+</head>
+<body>
+<header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+  <a href="index.html" title="Accueil" style="display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#241A14; text-decoration:none; font-size:24px;">🏠</a>
+  <h1 id="bonjour" style="margin:0; text-align:center; flex:1;">Bonjour</h1>
+  <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
+    <button onclick="effacerProfil()" title="Changer de profil" style="width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#241A14; font-size:26px; cursor:pointer; padding:0;">👨‍🍳</button>
+    <span id="bandeau-profil" style="font-size:10px; opacity:.8; margin-top:3px; text-align:center;"></span>
+  </div>
+</header>
+<main>
+  <p class="date" id="date-jour"></p>
+
+  <div class="card">
+    <h2>Tâches du jour <small id="compte-taches"></small></h2>
+    <div id="liste-taches"><p class="empty">Chargement...</p></div>
+  </div>
+
+  <a class="lien" href="recettes.html?atelier=boulangerie">
+    <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z"/><path d="M8 9h7"/></svg></span>
+    <span class="t">Recettes<small>Quantités et méthode</small></span><span class="fl">›</span>
+  </a>
+  <a class="lien" href="reception.html">
+    <span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg></span>
+    <span class="t">Traçabilité<small>Étiquettes, lots et DLC</small></span><span class="fl">›</span>
+  </a>
+</main>
+
+<script src="supabase-config.js?v=6"></script>
+<script src="profil.js?v=20"></script>
+<script src="taches.js?v=1"></script>
+<script>
+let monNom = null;
+async function chargerMesTaches() {
+  const zone = document.getElementById('liste-taches');
+  await afficherTaches(zone, { atelier: 'boulangerie', pour: monNom, vide: 'Pas de tâche pour le moment.' });
+  const reste = zone.querySelectorAll('.tache:not(.faite)').length, faites = zone.querySelectorAll('.tache.faite').length;
+  document.getElementById('compte-taches').textContent = (reste + faites) ? faites + ' / ' + (reste + faites) + ' faites' : '';
+}
+window.rechargerTaches = chargerMesTaches;
+
+initProfil(async (profil) => {
+  window.profilActuel = profil;
+  if (!estApprenti(profil)) { location.href = 'index.html'; return; }
+  monNom = profil.nom;
+  const prenom = (profil.nom || '').split(' ')[0];
+  document.getElementById('bonjour').textContent = 'Bonjour ' + prenom;
+  const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('date-jour').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+  await chargerRecettesTaches('boulangerie');
+  chargerMesTaches();
+  supabaseClient.channel('taches-apprenti').on('postgres_changes', { event: '*', schema: 'public', table: 'taches' }, chargerMesTaches).subscribe();
+}, 'boulangerie');
+</script>
+<script src="theme.js?v=1"></script>
+</body>
+</html>

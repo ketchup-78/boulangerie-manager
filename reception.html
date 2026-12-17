@@ -126,7 +126,7 @@
 
 <script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
-<script src="profil.js?v=19"></script>
+<script src="profil.js?v=20"></script>
 <script>
 const echap = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function formaterDateAffichage(dateStr) {
@@ -436,11 +436,11 @@ async function ajouterReception() {
   chargerReceptions();
 }
 
-// Réservé au chef et à Mathieu
+// Réservé au chef, à Mathieu et aux apprentis
 initProfil((profil) => {
   window.profilActuel = profil;
   const nom = (profil.nom || '').trim().toLowerCase();
-  if (profil.role !== 'chef' && nom !== 'mathieu') {
+  if (profil.role !== 'chef' && nom !== 'mathieu' && !estApprenti(profil)) {
     document.getElementById('zone-reception').innerHTML = '<div class="card"><p class="empty">Cette page est réservée au chef et à Mathieu.</p></div>';
     return;
   }

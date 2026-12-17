@@ -139,7 +139,8 @@
     <h2>Ajouter une tâche</h2>
     <div id="raccourcis-taches" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
     <label>Description</label>
-    <input id="description-tache" placeholder="ex: Lancer le pétrin">
+    <input id="description-tache" placeholder="ex: Triple alliance 10 kg" oninput="majSuggestionRecette()">
+    <div id="suggestion-recette" class="suggestion-recette"></div>
     <label>Assigner à (optionnel)</label>
     <select id="assigne-tache">
       <option value="">Tout le monde</option>
@@ -167,7 +168,8 @@
 </main>
 
 <script src="supabase-config.js?v=6"></script>
-<script src="profil.js?v=19"></script>
+<script src="profil.js?v=20"></script>
+<script src="taches.js?v=1"></script>
 <script src="signalement.js?v=2"></script>
 <script>
 
@@ -207,46 +209,26 @@ async function chargerRaccourcisTaches() {
 
 function remplirDescriptionTache(texte) {
   document.getElementById('description-tache').value = texte;
+  majSuggestionRecette();
 }
 
 async function chargerTaches() {
-  const conteneur = document.getElementById('liste-taches');
-  const { data, error } = await supabaseClient
-    .from('taches')
-    .select('*')
-    .eq('atelier', atelier)
-    .eq('date_tache', dateLocale())
-    .eq('fait', false)
-    .order('created_at', { ascending: true });
-
-  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-  if (!data || data.length === 0) { conteneur.innerHTML = `<p class="empty">Aucune tâche en attente.</p>`; return; }
-
-  conteneur.innerHTML = data.map(t => `
-    <div class="task">
-      <span>${t.description}${t.assigne_a ? '<br><small>Assignée à ' + t.assigne_a + '</small>' : ''}</span>
-      <button class="small" onclick="terminerTache('${t.id}')">Terminer</button>
-    </div>
-  `).join('');
+  await afficherTaches(document.getElementById('liste-taches'), { atelier, vide: 'Aucune tâche en attente.' });
 }
+window.rechargerTaches = chargerTaches;
 
 async function ajouterTache() {
   const description = document.getElementById('description-tache').value.trim();
   const assigne_a = document.getElementById('assigne-tache').value || null;
   if (!description) { alert('Merci de décrire la tâche.'); return; }
 
-  const { error } = await supabaseClient.from('taches').insert([{ description, atelier, assigne_a }]);
+  const { error } = await supabaseClient.from('taches').insert([{ description, atelier, assigne_a, recette_id: recetteChoisieTache || null }]);
   if (error) { alert('Erreur : ' + error.message); return; }
 
   document.getElementById('description-tache').value = '';
   document.getElementById('assigne-tache').value = '';
-}
-
-async function terminerTache(id) {
-  const { error } = await supabaseClient.from('taches')
-    .update({ fait: true, termine_a: new Date().toISOString() })
-    .eq('id', id);
-  if (error) alert('Erreur : ' + error.message);
+  reinitialiserSuggestionRecette();
+  chargerTaches();
 }
 
 // ---------- VUE DE LA SEMAINE ----------
@@ -699,6 +681,7 @@ initProfil((profil) => {
     remplirListeEmployes();
     chargerRaccourcisTaches();
   }
+  chargerRecettesTaches(atelier).then(chargerTaches);
 
   chargerTout();
   initCartePasCuites(profil);
