@@ -54,6 +54,17 @@
   #toast{position:fixed;left:16px;right:16px;top:14px;background:var(--vert);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600;z-index:60;display:none;}
   #toast.err{background:var(--rouge);}
   .consult{background:#FFF6DD;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px;}
+  .fete{padding:10px 0 14px; border-top:1px solid #F0E9E0;}
+  .fete:first-child{border-top:none; padding-top:2px;}
+  .fete .l1{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  .fete .nom{font-size:17px; font-weight:700;}
+  .fete .compte{font-size:15px; color:#6B5B52; white-space:nowrap;} .fete .compte b{font-size:20px; color:#241A14;}
+  .jauge{height:22px; border-radius:99px; background:#EEE6DC; overflow:hidden; position:relative;}
+  .jauge i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#43A047,#2E7D32); transition:width .5s cubic-bezier(.2,.8,.2,1);}
+  .jauge span{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#241A14;}
+  .fete .reste{font-size:13px; color:#6B5B52; margin-top:6px;}
+  .fete .reste.ok{color:#2E7D32; font-weight:700;}
+  @media (prefers-reduced-motion:reduce){.jauge i{transition:none;}}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -70,8 +81,11 @@
   </div>
 </header>
 <main>
-  <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock (sauf les pains briochés, modifiables par le chef).</div>
-  <h2 style="margin-top:6px;">Mon stock</h2>
+  <div id="consult" class="consult" style="display:none;">👀 Mode consultation : seul Maxence modifie le stock (sauf les pains briochés et les pains de mie des fêtes, modifiables par le chef).</div>
+  <h2 style="margin-top:6px;">Fêtes de fin d'année</h2>
+  <div class="carte" id="fetes"><p class="vide">Chargement...</p></div>
+
+  <h2>Mon stock</h2>
   <p class="tot" id="total"></p>
   <div id="stock"><p class="vide">Chargement...</p></div>
 
@@ -164,6 +178,53 @@ async function validerCorrection(i) {
   if (await enregistrer({ produit: produits[i].produit, type: diff > 0 ? 'entree' : 'sortie', quantite: Math.abs(diff), pour_le: null, note: 'correction' })) { toast('✅ Stock corrigé'); toutRecharger(); }
 }
 
+// ---------- Fêtes de fin d'année : objectif + jauge verte ----------
+let fetes = [];
+async function chargerFetes() {
+  const zone = document.getElementById('fetes');
+  const { data: obj, error } = await supabaseClient.from('objectifs_fetes').select('*').order('ordre');
+  if (error) { zone.innerHTML = '<p class="vide">Erreur : ' + echap(error.message) + '</p>'; return; }
+  const noms = (obj || []).map(o => o.produit);
+  const { data: mv } = noms.length ? await supabaseClient.from('congelateur_mouvements').select('produit, type, quantite').in('produit', noms) : { data: [] };
+  fetes = (obj || []).map(o => ({ ...o, stock: (mv || []).filter(m => m.produit === o.produit).reduce((s, m) => s + (m.type === 'entree' ? m.quantite : -m.quantite), 0) }));
+  const peutFete = peutModifier || estChef;
+  zone.innerHTML = fetes.map((f, i) => {
+    const pc = f.objectif > 0 ? Math.min(100, Math.round(f.stock / f.objectif * 100)) : 0;
+    const reste = f.objectif - f.stock;
+    return `<div class="fete">
+      <div class="l1"><span class="nom">${echap(f.produit)}</span><span class="compte"><b>${fmt(f.stock)}</b> / ${f.objectif ? fmt(f.objectif) : '—'}</span></div>
+      <div class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i><span>${f.objectif ? pc + ' %' : ''}</span></div>
+      <div class="reste ${f.objectif && reste <= 0 ? 'ok' : ''}">${!f.objectif ? 'Pas encore d\'objectif' : reste > 0 ? 'Encore ' + fmt(reste) + ' à faire' : 'Objectif atteint'}</div>
+      ${peutFete ? `<div class="actions" style="margin-top:10px;"><input type="number" inputmode="numeric" min="0" id="f${i}" placeholder="0">
+        <button class="moins" onclick="mouvementFete(${i}, 'sortie')">− Retirer</button><button class="plus" onclick="mouvementFete(${i}, 'entree')">+ Ajouter</button></div>` : ''}
+      ${estChef ? `<button class="lien" onclick="changerObjectif(${i})">Changer l'objectif</button>` : ''}
+    </div>`;
+  }).join('') || '<p class="vide">Aucun produit.</p>';
+}
+async function mouvementFete(i, type) {
+  const f = fetes[i], n = num(document.getElementById('f' + i).value);
+  if (!n) { toast('Tape d\'abord un nombre', true); return; }
+  if (type === 'sortie' && n > f.stock) { toast('Il n\'y en a que ' + f.stock + ' en stock', true); return; }
+  const ligne = { produit: f.produit, type, quantite: n };
+  if (type === 'sortie') ligne.pour_le = dateLocale();
+  if (await enregistrer(ligne)) { toast((type === 'entree' ? '✅ +' : '✅ −') + n + ' ' + f.produit); toutRecharger(); }
+}
+function changerObjectif(i) {
+  const f = fetes[i];
+  ouvrir(`<h3>Objectif ${echap(f.produit)}</h3><p>Combien en veux-tu au congélateur pour les fêtes ?</p>
+    <input type="number" inputmode="numeric" min="0" id="objectif" value="${f.objectif || ''}" placeholder="ex : 200">
+    <button style="background:#D81B7B;color:#fff" onclick="validerObjectif(${i})">Valider</button>
+    <button style="background:#eee" onclick="fermer()">Annuler</button>`);
+}
+async function validerObjectif(i) {
+  const v = parseInt(document.getElementById('objectif').value, 10);
+  if (!(v >= 0)) { toast('Tape un nombre', true); return; }
+  fermer();
+  const { error } = await supabaseClient.from('objectifs_fetes').update({ objectif: v }).eq('produit', fetes[i].produit);
+  if (error) { toast('Erreur : ' + error.message, true); return; }
+  toast('✅ Objectif enregistré'); chargerFetes();
+}
+
 // ---------- Bilan du jour ----------
 function changerJour(n) { const e = document.getElementById('jour'); e.value = jourPlus(e.value || dateLocale(), n); chargerBilan(); }
 async function chargerBilan() {
@@ -239,7 +300,7 @@ async function annuler(id) {
   toast('Mouvement annulé'); toutRecharger();
 }
 
-function toutRecharger() { chargerStock(); chargerBilan(); chargerParJour(); chargerHistorique(); }
+function toutRecharger() { chargerFetes(); chargerStock(); chargerBilan(); chargerParJour(); chargerHistorique(); }
 
 window.INACTIVITE_RETOUR_ACCUEIL = true;
 initProfil(async (profil) => {
@@ -250,6 +311,7 @@ initProfil(async (profil) => {
   document.getElementById('consult').style.display = peutModifier ? 'none' : 'block';
   document.getElementById('jour').value = dateLocale();
   await chargerStock();
+  chargerFetes();
   chargerBilan(); chargerParJour(); chargerHistorique();
   supabaseClient.channel('congelateur').on('postgres_changes', { event: '*', schema: 'public', table: 'congelateur_mouvements' }, () => {
     if (!document.getElementById('voile').style.display || document.getElementById('voile').style.display === 'none') toutRecharger();
