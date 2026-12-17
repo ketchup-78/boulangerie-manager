@@ -416,7 +416,7 @@ function baseCalcul(c) { return farineG(c) || totalPateG(c); }
 // Les graines et l'héritage se comptent en bacs (1 bac = 7 kg de pâte) ; la tradition, en kilos de farine
 const G_PAR_BAC = 7000;
 // Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
-const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18] };
+const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1.5] };
 function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
 function modeSaisie(r) {
   const c = r.calcul;
