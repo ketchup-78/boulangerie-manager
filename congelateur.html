@@ -308,7 +308,8 @@ window.INACTIVITE_RETOUR_ACCUEIL = true;
 initProfil(async (profil) => {
   window.profilActuel = profil; profilNom = profil.nom;
   const maxence = (profil.nom || '').trim().toLowerCase() === 'maxence';
-  if (!maxence && profil.role !== 'chef') { location.href = 'index.html'; return; }
+  const mathieu = (profil.nom || '').trim().toLowerCase() === 'mathieu'; // Mathieu : consultation seulement
+  if (!maxence && !mathieu && profil.role !== 'chef') { location.href = 'index.html'; return; }
   peutModifier = maxence; estChef = !maxence && profil.role === 'chef';
   document.getElementById('consult').style.display = peutModifier ? 'none' : 'block';
   document.getElementById('jour').value = dateLocale();

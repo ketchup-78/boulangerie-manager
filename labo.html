@@ -662,7 +662,7 @@ function afficherRappelTemperature(manquants) {
 
 initProfil((profil) => {
   window.profilActuel = profil;
-  if (profil.role === 'chef' || (profil.nom || '').trim().toLowerCase() === 'maxence') document.getElementById('lien-congelateur').style.display = 'flex';
+  if (profil.role === 'chef' || ['maxence', 'mathieu'].includes((profil.nom || '').trim().toLowerCase())) document.getElementById('lien-congelateur').style.display = 'flex';
   // Profils qui ne voient pas certains raccourcis
   const MASQUES = { 'lola apprentie': ['lien-boutique-client', 'lien-facture-client', 'lien-production', 'lien-lot'] };
   (MASQUES[(profil.nom || '').trim().toLowerCase()] || []).forEach(id => {
