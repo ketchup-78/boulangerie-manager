@@ -188,7 +188,7 @@ async function chargerFetes() {
   const noms = (obj || []).map(o => o.produit);
   const { data: mv } = noms.length ? await supabaseClient.from('congelateur_mouvements').select('produit, type, quantite').in('produit', noms) : { data: [] };
   fetes = (obj || []).map(o => ({ ...o, stock: (mv || []).filter(m => m.produit === o.produit).reduce((s, m) => s + (m.type === 'entree' ? m.quantite : -m.quantite), 0) }));
-  const peutFete = peutModifier || estChef;
+  const peutFete = estChef; // seul le chef modifie les pains de mie des fêtes
   zone.innerHTML = fetes.map((f, i) => {
     const pc = f.objectif > 0 ? Math.min(100, Math.round(f.stock / f.objectif * 100)) : 0;
     const reste = f.objectif - f.stock;
@@ -203,6 +203,7 @@ async function chargerFetes() {
   }).join('') || '<p class="vide">Aucun produit.</p>';
 }
 async function mouvementFete(i, type) {
+  if (!estChef) return;
   const f = fetes[i], n = num(document.getElementById('f' + i).value);
   if (!n) { toast('Tape d\'abord un nombre', true); return; }
   if (type === 'sortie' && n > f.stock) { toast('Il n\'y en a que ' + f.stock + ' en stock', true); return; }
