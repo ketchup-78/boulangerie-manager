@@ -415,6 +415,8 @@ function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /fa
 function baseCalcul(c) { return farineG(c) || totalPateG(c); }
 // Les graines et l'héritage se comptent en bacs (1 bac = 7 kg de pâte) ; la tradition, en kilos de farine
 const G_PAR_BAC = 7000;
+// Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
+const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18] };
 function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
 function modeSaisie(r) {
   const c = r.calcul;
@@ -422,7 +424,7 @@ function modeSaisie(r) {
     return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8], secNb: Number(c.nombre_unites) || 0, secNom: 'pains' };
   }
   const f = farineG(c), tradi = /^tradition$/.test(sansAccent(r.nom).trim());
-  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: tradi ? [25, 50, 75, 100] : [1, 2, 5, 10, 20],
+  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: PUCES_RECETTE[sansAccent(r.nom).trim()] || [1, 2, 5, 10, 20],
     // la tradition se compte en bacs (1 bac = 7 kg de pâte), les autres en pains
     secNb: tradi ? totalPateG(c) / G_PAR_BAC : (Number(c.nombre_unites) || 0), secNom: tradi ? 'bacs' : 'pains' };
 }
