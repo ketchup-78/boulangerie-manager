@@ -54,17 +54,18 @@
   #toast{position:fixed;left:16px;right:16px;top:14px;background:var(--vert);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:600;z-index:60;display:none;}
   #toast.err{background:var(--rouge);}
   .consult{background:#FFF6DD;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px;}
-  .fete{padding:10px 0 14px; border-top:1px solid #F0E9E0;}
-  .fete:first-child{border-top:none; padding-top:2px;}
-  .fete .l1{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px;}
+  #fetes{background:none; box-shadow:none; padding:0;}
+  .fete{position:relative; overflow:hidden; background:#fff; border-radius:16px; padding:14px 14px 12px; margin-bottom:10px; box-shadow:0 1px 4px rgba(0,0,0,.07);}
+  .fete .fond{position:absolute; left:0; top:0; bottom:0; background:#CDEBCF; transition:width .6s cubic-bezier(.2,.8,.2,1); z-index:0;}
+  .fete.atteint .fond{background:#A9DCAD;}
+  .fete > *:not(.fond){position:relative; z-index:1;}
+  .fete .l1{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:4px;}
   .fete .nom{font-size:17px; font-weight:700;}
-  .fete .compte{font-size:15px; color:#6B5B52; white-space:nowrap;} .fete .compte b{font-size:20px; color:#241A14;}
-  .jauge{height:22px; border-radius:99px; background:#EEE6DC; overflow:hidden; position:relative;}
-  .jauge i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#43A047,#2E7D32); transition:width .5s cubic-bezier(.2,.8,.2,1);}
-  .jauge span{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#241A14;}
-  .fete .reste{font-size:13px; color:#6B5B52; margin-top:6px;}
-  .fete .reste.ok{color:#2E7D32; font-weight:700;}
-  @media (prefers-reduced-motion:reduce){.jauge i{transition:none;}}
+  .fete .compte{font-size:15px; color:#4E4038; white-space:nowrap;} .fete .compte b{font-size:22px; color:#241A14;}
+  .fete .reste{font-size:13px; color:#4E4038;}
+  .fete .reste.ok{color:#1B5E20; font-weight:700;}
+  .fete .actions input{background:rgba(255,255,255,.9);}
+  @media (prefers-reduced-motion:reduce){.fete .fond{transition:none;}}
 </style>
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -191,9 +192,9 @@ async function chargerFetes() {
   zone.innerHTML = fetes.map((f, i) => {
     const pc = f.objectif > 0 ? Math.min(100, Math.round(f.stock / f.objectif * 100)) : 0;
     const reste = f.objectif - f.stock;
-    return `<div class="fete">
-      <div class="l1"><span class="nom">${echap(f.produit)}</span><span class="compte"><b>${fmt(f.stock)}</b> / ${f.objectif ? fmt(f.objectif) : '—'}</span></div>
-      <div class="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}"><i style="width:${pc}%"></i><span>${f.objectif ? pc + ' %' : ''}</span></div>
+    return `<div class="fete ${f.objectif && reste <= 0 ? 'atteint' : ''}" role="progressbar" aria-label="${echap(f.produit)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}">
+      <div class="fond" style="width:${pc}%"></div>
+      <div class="l1"><span class="nom">${echap(f.produit)}</span><span class="compte"><b>${fmt(f.stock)}</b> / ${f.objectif ? fmt(f.objectif) : '—'}${f.objectif ? ' · ' + pc + ' %' : ''}</span></div>
       <div class="reste ${f.objectif && reste <= 0 ? 'ok' : ''}">${!f.objectif ? 'Pas encore d\'objectif' : reste > 0 ? 'Encore ' + fmt(reste) + ' à faire' : 'Objectif atteint'}</div>
       ${peutFete ? `<div class="actions" style="margin-top:10px;"><input type="number" inputmode="numeric" min="0" id="f${i}" placeholder="0">
         <button class="moins" onclick="mouvementFete(${i}, 'sortie')">− Retirer</button><button class="plus" onclick="mouvementFete(${i}, 'entree')">+ Ajouter</button></div>` : ''}
