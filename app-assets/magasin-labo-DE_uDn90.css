@@ -1,0 +1,1 @@
+.demande{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--bordure, #eee)}.demande:last-child{border-bottom:none}.demande small{opacity:.6}button.small{border:none;background:var(--sombre, var(--sombre, var(--ink)));color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;flex-shrink:0}

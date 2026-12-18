@@ -108,7 +108,7 @@ onMounted(() => {
     <label>Quantité (optionnel)</label>
     <div style="display:flex; gap:10px;">
       <input id="quantite-course" v-model="quantite" type="text" inputmode="decimal" placeholder="ex: 2" aria-label="Quantité" style="flex:1; min-width:0;">
-      <select id="unite-course" v-model="unite" aria-label="Unité" style="width:140px; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit; background:#fff;">
+      <select id="unite-course" v-model="unite" aria-label="Unité" style="width:140px; padding:12px; border-radius:10px; border:1px solid var(--bordure, #ddd); font-size:15px; font-family:inherit; background:var(--surface, #fff);">
         <option v-for="[v, t] in UNITES" :key="v" :value="v">{{ t }}</option>
       </select>
     </div>
@@ -144,7 +144,7 @@ onMounted(() => {
       <template v-else>
         <!-- Une tuile par fournisseur avec le nombre d'articles -->
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <div v-for="(nom, cle) in NOMS_FOURNISSEURS" :key="cle" style="cursor:pointer; text-align:center; padding:16px 8px; border-radius:14px; flex:1; min-width:100px;" :style="{ background: fournisseurOuvert === cle ? '#FBE4F0' : '#f7f4ee' }" @click="ouvrirFournisseur(cle)">
+          <div v-for="(nom, cle) in NOMS_FOURNISSEURS" :key="cle" style="cursor:pointer; text-align:center; padding:16px 8px; border-radius:14px; flex:1; min-width:100px;" :style="{ background: fournisseurOuvert === cle ? 'var(--rose-clair, #FBE4F0)' : 'var(--fond, #f7f4ee)' }" @click="ouvrirFournisseur(cle)">
             <div style="font-family:'Fraunces',serif; font-weight:700; font-size:15px;">{{ nom }}</div>
             <div style="font-size:20px; font-weight:700; color:var(--accent-dark); margin-top:6px;">{{ articlesDe(cle).length }}</div>
           </div>
@@ -174,20 +174,20 @@ main { padding: 20px; max-width: 700px; margin: auto; }
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 .row { display: flex; gap: 10px; }
 .row > div { flex: 1; }
-button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:active { transform: scale(0.98); }
 .fournisseur-titre { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 700; margin: 0 0 8px; }
-.article { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee; }
+.article { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .article:last-child { border-bottom: none; }
 .article input[type="checkbox"] { width: auto; margin-top: 4px; }
 /* Pastille du service qui a besoin de l'article */
 .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px; display: inline-block; margin-top: 4px; }
-.badge.vente { background: #FBE4F0; color: #8C1250; }
-.badge.boulangerie { background: #ead9c4; color: #7a4a1a; }
-.badge.patisserie { background: #f3ddea; color: #8a3a68; }
+.badge.vente { background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #8C1250); }
+.badge.boulangerie { background: var(--surface-2, #ead9c4); color: var(--orange-texte, #7a4a1a); }
+.badge.patisserie { background: var(--rose-clair, #f3ddea); color: var(--accent-texte, #8a3a68); }
 .empty { opacity: .5; font-size: 14px; padding: 10px 0; }
 label.case { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; opacity: .8; }
 label.case input { width: auto; }

@@ -2,7 +2,7 @@
 :root{--accent:#D81B7B;--accent-dark:#A8135E;--bg:#F7F2EC;--ink:#2A1D18;--radius:18px;--ombre:0 1px 2px rgba(42,29,24,.06),0 6px 18px rgba(42,29,24,.06);}
 body{background:var(--bg);}
 /* Bandeau du haut : fond foncé + fin trait rose */
-header{background:var(--ink)!important;border-bottom:3px solid var(--accent);}
+header{background:var(--sombre, var(--sombre, var(--ink)))!important;border-bottom:3px solid var(--accent);}
 /* Cartes */
 .card,.tuile,a.choice,.raccourci,.carte{box-shadow:var(--ombre)!important;}
 .card,.tuile,a.choice{border-radius:18px;}
@@ -24,10 +24,10 @@ header svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8
 .barre-titre{padding:18px 20px 0;max-width:900px;margin:0 auto;}
 .barre-titre h1{margin:0!important;font-family:'Fraunces',serif;font-size:26px!important;font-weight:600;color:var(--ink);text-align:left!important;flex:none;}
 /* Raccourcis et tuiles : icône dans une pastille rose clair */
-.raccourci{background:#fff!important;border-radius:16px!important;color:var(--ink)!important;font-weight:600;}
+.raccourci{background:var(--surface, #fff)!important;border-radius:16px!important;color:var(--ink)!important;font-weight:600;}
 .ico-pastille,.raccourci>span:first-child,.tuile .ico,a.choice .emoji{
   display:inline-flex!important;align-items:center;justify-content:center;width:44px;height:44px;border-radius:13px;
-  background:#FBE4F0;color:var(--accent);font-size:0!important;flex-shrink:0;margin:0 auto 4px;}
+  background:var(--rose-clair, #FBE4F0);color:var(--accent);font-size:0!important;flex-shrink:0;margin:0 auto 4px;}
 .tuile .ico,a.choice .emoji{margin:0;width:52px;height:52px;border-radius:15px;}
 .ico-pastille svg,.raccourci>span:first-child svg,.tuile .ico svg,a.choice .emoji svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 /* Pages client (Casino, L'Escale) */
@@ -67,3 +67,16 @@ button.secondaire,button.primary,.btn{min-height:44px;}
 .ico-txt{display:inline-flex; vertical-align:-0.16em; margin-right:.35em;}
 .ico-txt:last-child{margin-right:0; margin-left:.3em;}
 .ico-txt svg{width:1.1em; height:1.1em; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
+
+/* ===== Mode sombre (bouton sur l'accueil, choix gardé sur l'appareil) ===== */
+html[data-theme="sombre"]{
+  color-scheme:dark;
+  --bg:#14100E; --fond:#14100E; --surface:#221B18; --surface-2:#2F2622; --sombre:#0B0807;
+  --bordure:#3E332D; --ink:#F2EBE3; --texte:#F2EBE3; --texte-2:#B0A398;
+  --accent-dark:#F06BAE; --accent-texte:#F48FC0; --danger:#E5484D;
+  --rose-clair:#4A1D33; --jaune-clair:#3F3214; --rouge-clair:#451C1C; --vert-clair:#163322;
+  --rouge-texte:#FF8A80; --vert-texte:#7FD18A; --orange-texte:#FFB45C; --bleu-clair:#16283A; --bleu-texte:#8CC4F0;
+  --ombre:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+}
+html[data-theme="sombre"] body{background:var(--bg); color:var(--texte);}
+html[data-theme="sombre"] img{filter:brightness(.92);}

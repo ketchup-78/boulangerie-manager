@@ -339,10 +339,10 @@ onMounted(() => {
         <div v-else-if="alerteLot" class="alerte-lot">Ce lot est en stock{{ alerteLot.nb > 1 ? ` (×${alerteLot.nb} en stock)` : '' }} : {{ alerteLot.r.produit }} (lot {{ alerteLot.r.numero_lot }}).<br>
           <template v-if="alerteLot.r.type_date === 'DDM'">
             <button style="background:#D81B7B;color:#fff" @click="noterUtilisationDe(alerteLot.r.id)"><Icone e="📝" /> J'utilise un sac</button>
-            <button style="background:#eee" @click="marquerUtilise(alerteLot.r.id)">Plus de sac de ce lot</button>
+            <button style="background:var(--surface-2, #eee)" @click="marquerUtilise(alerteLot.r.id)">Plus de sac de ce lot</button>
           </template>
           <button v-else style="background:#D81B7B;color:#fff" @click="marquerUtilise(alerteLot.r.id)"><Icone e="✅" /> J'en ai utilisé 1</button>
-          <button style="background:#eee" @click="alerteLot = null">Annuler</button>
+          <button style="background:var(--surface-2, #eee)" @click="alerteLot = null">Annuler</button>
         </div>
       </div>
       <div v-show="modeScan === 'utilisation'" style="margin-top:12px;">
@@ -388,7 +388,7 @@ onMounted(() => {
         <p v-if="etatUtil.chargement" class="empty">Chargement...</p>
         <p v-else-if="etatUtil.erreur" class="empty">Erreur : {{ etatUtil.erreur }}</p>
         <p v-else-if="!groupesUtil.length" class="empty">Aucun sac noté ce jour-là.</p>
-        <div v-for="(x, i) in groupesUtil" v-else :key="i" class="surv"><span class="jours vert">{{ x.n }} sac{{ x.n > 1 ? 's' : '' }}</span><div style="flex:1;"><strong>{{ x.produit }}</strong><br><small style="opacity:.6;">Lot {{ x.lot }}</small></div><button style="background:#FBE4F0;color:#A8135E;border:none;border-radius:10px;padding:8px 12px;font-weight:700;" @click="renommerLot(i)"><Icone e="✏" /></button></div>
+        <div v-for="(x, i) in groupesUtil" v-else :key="i" class="surv"><span class="jours vert">{{ x.n }} sac{{ x.n > 1 ? 's' : '' }}</span><div style="flex:1;"><strong>{{ x.produit }}</strong><br><small style="opacity:.6;">Lot {{ x.lot }}</small></div><button style="background:var(--rose-clair, #FBE4F0);color:var(--accent-texte, #A8135E);border:none;border-radius:10px;padding:8px 12px;font-weight:700;" @click="renommerLot(i)"><Icone e="✏" /></button></div>
       </div>
       <button class="primary" @click="telechargerUtilisations"><Icone e="⬇" /> Télécharger les lots utilisés (3 mois)</button>
     </div>
@@ -400,7 +400,7 @@ onMounted(() => {
         <p v-else-if="etatReceptions.erreur" class="empty">Erreur : {{ etatReceptions.erreur }}</p>
         <p v-else-if="!derniereListeReceptions.length" class="empty">Aucune réception enregistrée sur les 3 derniers mois.</p>
         <div v-for="r in derniereListeReceptions" v-else :key="r.id" class="reception" :class="{ 'tag-utilise': r.statut === 'utilise' }">
-          <div style="width:64px;height:64px;border-radius:10px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><Icone e="🏷" /></div>
+          <div style="width:64px;height:64px;border-radius:10px;background:var(--surface-2, #eee);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;"><Icone e="🏷" /></div>
           <div style="flex:1;">
             <strong>{{ r.produit }}</strong><br>
             <small>Lot {{ r.numero_lot }} · reçu le {{ dateFr(r.date_reception) }}{{ r.dlc ? ' · ' + (r.type_date === 'DDM' ? 'DDM ' : 'DLC ') + dateFr(r.dlc) : '' }}<template v-if="r.statut === 'utilise'"> · <Icone e="✅" /> utilisé</template>{{ r.enregistre_par ? ' · ' + r.enregistre_par : '' }}</small>
@@ -416,30 +416,30 @@ onMounted(() => {
 header { display: flex; align-items: center; justify-content: space-between; }
 header a { color: #fff; opacity: .7; text-decoration: none; font-size: 13px; }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 input[type="date"] { max-width: 100%; min-width: 0; box-sizing: border-box; }
 button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #fff; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:active { transform: scale(0.98); }
 button.primary:disabled { opacity: .5; }
-.reception { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid #eee; }
+.reception { display: flex; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .reception:last-child { border-bottom: none; }
 .reception small { opacity: .6; }
 .scan-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border: none; background: var(--accent); color: #fff; padding: 18px; border-radius: 14px; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(216,27,123,.25); }
 .etat-scan { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
-.alerte-lot { background: #FFF6DD; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-weight: 600; }
+.alerte-lot { background: var(--jaune-clair, #FFF6DD); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-weight: 600; }
 .alerte-lot button { margin-top: 8px; margin-right: 6px; border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
 /* Lignes « À surveiller » et « Lots utilisés » : pastille de jours restants en couleur */
-.surv { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+.surv { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .surv:last-child { border-bottom: none; }
-.surv .jours { min-width: 64px; text-align: center; border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: 13px; background: #eee; }
-.surv .jours.rouge { background: #FDE3E3; color: #9B1C1C; }
-.surv .jours.orange { background: #FFE9CC; color: #8A4B00; }
-.surv .jours.vert { background: #DFF3E4; color: #14602F; }
-.surv button { border: none; background: #eee; border-radius: 10px; padding: 10px 12px; font-weight: 700; cursor: pointer; }
+.surv .jours { min-width: 64px; text-align: center; border-radius: 10px; padding: 8px 4px; font-weight: 700; font-size: 13px; background: var(--surface-2, #eee); }
+.surv .jours.rouge { background: var(--rouge-clair, #FDE3E3); color: var(--rouge-texte, #9B1C1C); }
+.surv .jours.orange { background: var(--jaune-clair, #FFE9CC); color: var(--orange-texte, #8A4B00); }
+.surv .jours.vert { background: var(--vert-clair, #DFF3E4); color: var(--vert-texte, #14602F); }
+.surv button { border: none; background: var(--surface-2, #eee); border-radius: 10px; padding: 10px 12px; font-weight: 700; cursor: pointer; }
 .tag-utilise { opacity: .55; }
 .modes { display: flex; gap: 8px; margin-bottom: 12px; }
-.modes button { flex: 1; border: 2px solid #ddd; background: #fff; border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.modes button.sel { border-color: var(--accent); background: #FBE4F0; }
-.puce { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: #eee; margin-left: 4px; vertical-align: middle; }
-select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; background: #fff; }
+.modes button { flex: 1; border: 2px solid var(--bordure, #ddd); background: var(--surface, #fff); border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.modes button.sel { border-color: var(--accent); background: var(--rose-clair, #FBE4F0); }
+.puce { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 6px; background: var(--surface-2, #eee); margin-left: 4px; vertical-align: middle; }
+select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; background: var(--surface, #fff); }
 </style>

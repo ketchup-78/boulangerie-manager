@@ -90,7 +90,7 @@ onMounted(() => {
       <p v-else-if="totauxMois === null" class="empty">Chargement...</p>
       <p v-else-if="!totauxMois.length" class="empty">Rien enregistré ce mois-ci.</p>
       <template v-else>
-        <div v-for="t in totauxMois" :key="t.produit" style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:14px;">
+        <div v-for="t in totauxMois" :key="t.produit" style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--bordure, #eee); font-size:14px;">
           <span>{{ t.produit }}</span><strong>{{ t.total }}</strong>
         </div>
       </template>
@@ -100,8 +100,8 @@ onMounted(() => {
 </template>
 
 <style>
-.demande { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eee; }
+.demande { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .demande:last-child { border-bottom: none; }
 .demande small { opacity: .6; }
-button.small { border: none; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; flex-shrink: 0; }
+button.small { border: none; background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; flex-shrink: 0; }
 </style>

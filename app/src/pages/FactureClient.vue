@@ -19,7 +19,7 @@ const bloque = (props.profil.nom || '').trim().toLowerCase() === 'lola apprentie
 header { padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
 @media (min-width: 768px) { header { padding-left: 32px; padding-right: 32px; } } /* comme responsive.css */
 header h1 { font-size: 21px; }
-header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #241A14; text-decoration: none; font-size: 24px; }
+header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--texte, #241A14); text-decoration: none; font-size: 24px; }
 .tuile { display: flex; align-items: center; gap: 16px; background: var(--surface); border-radius: var(--radius); padding: 22px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); text-decoration: none; color: var(--ink); }
 .tuile .ico { font-size: 36px; }
 .tuile b { display: block; font-family: 'Fraunces', serif; font-size: 19px; }

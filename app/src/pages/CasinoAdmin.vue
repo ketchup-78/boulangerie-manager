@@ -189,7 +189,7 @@ onMounted(() => {
       <h2>Adresse à donner à ton client</h2>
       <p style="margin:0 0 6px;font-size:14px;">Il l'ouvre une seule fois et tape son code :</p>
       <input id="lien-client" type="text" readonly :value="lienClient" @click="$event.target.select()">
-      <a href="casino.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;border-radius:14px;background:#FBE4F0;color:#A8135E;font-weight:700;text-decoration:none;font-size:15px;"><Icone e="👁️" /> Ouvrir la page de Casino</a>
+      <a href="casino.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;border-radius:14px;background:var(--rose-clair, #FBE4F0);color:var(--accent-texte, #A8135E);font-weight:700;text-decoration:none;font-size:15px;"><Icone e="👁️" /> Ouvrir la page de Casino</a>
       <p style="font-size:13px;opacity:.6;margin:8px 0 0;">Le code se change avec la commande « code » dans Supabase (voir le fichier casino.sql).</p>
     </div>
 
@@ -206,14 +206,14 @@ onMounted(() => {
       <!-- Centrage de la photo : seulement en modification d'un produit qui a déjà une photo -->
       <div v-show="enEdition && enEdition.photo_url" id="bloc-centrage" style="margin-top:10px;">
         <label>Centrer la photo (comme chez le client)</label>
-        <div style="aspect-ratio:4/3;max-width:320px;border-radius:12px;overflow:hidden;background:#efe7d9;"><img id="apercu-photo" :src="apercu || undefined" alt="" style="width:100%;height:100%;object-fit:cover;" :style="{ objectPosition: photoX + '% ' + photoY + '%' }"></div>
+        <div style="aspect-ratio:4/3;max-width:320px;border-radius:12px;overflow:hidden;background:var(--surface-2, #efe7d9);"><img id="apercu-photo" :src="apercu || undefined" alt="" style="width:100%;height:100%;object-fit:cover;" :style="{ objectPosition: photoX + '% ' + photoY + '%' }"></div>
         <label>← Gauche / Droite →</label>
         <input id="photo-x" v-model="photoX" type="range" min="0" max="100" style="width:100%;max-width:320px;">
         <label>↑ Haut / Bas ↓</label>
         <input id="photo-y" v-model="photoY" type="range" min="0" max="100" style="width:100%;max-width:320px;">
       </div>
       <button id="btn-enregistrer" class="primary" :disabled="enCours" @click="enregistrerProduit">{{ enEdition ? 'Enregistrer les modifications' : 'Ajouter' }}</button>
-      <button id="btn-annuler" class="primary" style="background:#eee;" :style="{ display: enEdition ? 'block' : 'none' }" @click="annulerEdition">Annuler la modification</button>
+      <button id="btn-annuler" class="primary" style="background:var(--surface-2, #eee);" :style="{ display: enEdition ? 'block' : 'none' }" @click="annulerEdition">Annuler la modification</button>
     </div>
 
     <div class="card reserve-chef">
@@ -247,35 +247,35 @@ onMounted(() => {
 <style>
 header { padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
 header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 21px; flex: 1; text-align: center; }
-header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #241A14; text-decoration: none; font-size: 24px; }
+header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--texte, #241A14); text-decoration: none; font-size: 24px; }
 main { padding: 20px; max-width: 700px; margin: auto; }
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input[type=text], textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input[type=text], textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 textarea { min-height: 70px; resize: vertical; }
-button.primary { margin-top: 14px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary { margin-top: 14px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:disabled { opacity: .5; }
-.prod { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #f0ebe3; }
+.prod { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--bordure, #f0ebe3); }
 .prod:first-of-type { border-top: none; }
-.prod .vignette { width: 84px; height: 84px; border-radius: 12px; background: #efe7d9; flex: 0 0 84px; display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; }
+.prod .vignette { width: 84px; height: 84px; border-radius: 12px; background: var(--surface-2, #efe7d9); flex: 0 0 84px; display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; }
 .prod .vignette img { width: 100%; height: 100%; object-fit: cover; }
 .prod .infos { flex: 1; min-width: 0; }
 .prod .nom { font-weight: 600; }
 .prod .desc { font-size: 13px; opacity: .65; margin: 2px 0 8px; }
 .prod .actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.prod .actions button { border: none; background: #f1e9da; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.prod .actions button.danger { background: #fbe9ec; color: var(--danger); }
+.prod .actions button { border: none; background: var(--surface-2, #f1e9da); padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.prod .actions button.danger { background: var(--rouge-clair, #fbe9ec); color: var(--danger); }
 .prod.cache { opacity: .5; }
 .empty { opacity: .5; }
 /* Demandes de retrait (après 8h) */
-.demande { border-top: 1px solid #f0ebe3; padding: 14px 0; }
+.demande { border-top: 1px solid var(--bordure, #f0ebe3); padding: 14px 0; }
 .demande:first-child { border-top: none; }
 .demande .quand { font-weight: 700; margin-bottom: 4px; }
 .demande .btns { display: flex; gap: 10px; margin-top: 10px; }
 .demande .btns button { flex: 1; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 700; }
 .btn-ok { background: #16803C; color: #fff; }
-.btn-non { background: #fbe9ec; color: var(--danger); }
+.btn-non { background: var(--rouge-clair, #fbe9ec); color: var(--danger); }
 /* Photo et curseurs : style d'origine du navigateur (pas celui des cases texte de base.css) */
 input[type=file], input[type=range] { padding: revert; border: revert; border-radius: revert; font-size: revert; font-family: revert; width: revert; }
 #verrou { max-width: 380px; margin: 60px auto; text-align: center; padding: 0 24px; }

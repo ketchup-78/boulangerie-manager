@@ -63,21 +63,21 @@ onMounted(lister);
   <div id="card-signalement" class="card">
     <h2>Un produit a manqué ou été en trop ?</h2>
     <p style="margin:0 0 12px;font-size:14px;opacity:.7;">Facultatif. Ça sert à mieux prévoir les prochaines fois.</p>
-    <select v-model="produit" style="width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size:17px;margin-bottom:10px;">
+    <select v-model="produit" style="width:100%;padding:14px;border-radius:12px;border:1px solid var(--bordure, #ddd);font-size:17px;margin-bottom:10px;">
       <option v-for="[nom] in PRODUITS_SIGNALEMENT" :key="nom" :value="nom">{{ nom }}</option>
     </select>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <button type="button" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:16px;font-weight:600;" :style="{ borderColor: type === 'manque' ? '#D81B7B' : '#ddd' }" @click="type = 'manque'">Ça a manqué</button>
-      <button type="button" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:16px;font-weight:600;" :style="{ borderColor: type === 'trop' ? '#D81B7B' : '#ddd' }" @click="type = 'trop'">Il y en a eu trop</button>
+      <button type="button" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid var(--bordure, #ddd);background:var(--surface, #fff);font-size:16px;font-weight:600;" :style="{ borderColor: type === 'manque' ? '#D81B7B' : '#ddd' }" @click="type = 'manque'">Ça a manqué</button>
+      <button type="button" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid var(--bordure, #ddd);background:var(--surface, #fff);font-size:16px;font-weight:600;" :style="{ borderColor: type === 'trop' ? '#D81B7B' : '#ddd' }" @click="type = 'trop'">Il y en a eu trop</button>
     </div>
     <label v-show="type === 'manque'" style="display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:16px;">Vers quelle heure ?
-      <input v-model="heure" type="time" style="width:auto;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:17px;"></label>
+      <input v-model="heure" type="time" style="width:auto;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:17px;"></label>
     <button type="button" class="primary" @click="noter">Noter</button>
-    <p style="text-align:center;font-weight:600;min-height:22px;margin:10px 0 0;" :style="{ color: retour.texte ? (retour.bon ? '#2E7D32' : '#B00020') : '' }"><Icone v-if="retour.icone" :e="retour.icone" />{{ retour.texte }}</p>
+    <p style="text-align:center;font-weight:600;min-height:22px;margin:10px 0 0;" :style="{ color: retour.texte ? (retour.bon ? 'var(--vert-texte, #2E7D32)' : 'var(--rouge-texte, #B00020)') : '' }"><Icone v-if="retour.icone" :e="retour.icone" />{{ retour.texte }}</p>
     <div>
-      <div v-for="l in liste" :key="l.id" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee;font-size:15px;">
+      <div v-for="l in liste" :key="l.id" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bordure, #eee);font-size:15px;">
         <span>{{ l.texte }}</span>
-        <button type="button" style="border:1px solid #ddd;background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;min-height:44px;flex-shrink:0;" @click="retirer(l)">Retirer</button>
+        <button type="button" style="border:1px solid var(--bordure, #ddd);background:var(--surface, #fff);border-radius:10px;padding:10px 14px;font-size:14px;min-height:44px;flex-shrink:0;" @click="retirer(l)">Retirer</button>
       </div>
     </div>
   </div>

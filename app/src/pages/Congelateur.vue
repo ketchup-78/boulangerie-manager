@@ -273,7 +273,7 @@ onMounted(async () => {
             </div>
             <!-- Conseil : s'il en est resté, en sortir moins le même jour la semaine prochaine -->
             <p v-if="bilan.reste[n] > 0" class="conseil">➜ Il en est resté {{ bilan.reste[n] }} : sors-en {{ bilan.reste[n] }} de moins le {{ bilan.sem }} prochain.</p>
-            <p v-else-if="bilan.reste[n] === 0" class="conseil" style="color:#2E7D32;">Tout est parti <Icone e="✅" /></p>
+            <p v-else-if="bilan.reste[n] === 0" class="conseil" style="color:var(--vert-texte, #2E7D32);">Tout est parti <Icone e="✅" /></p>
           </div>
           <button v-if="peutModifier" class="primaire" @click="enregistrerBilan">Enregistrer ce qui est resté</button>
         </template>
@@ -306,20 +306,20 @@ onMounted(async () => {
         <template v-if="modale?.type === 'sortie'">
           <h3>{{ modale.n }} {{ produits[modale.i].produit }}</h3><p>Tu les sors pour quand ?</p>
           <button style="background:#D81B7B;color:#fff" @click="validerSortie(modale.i, modale.n, 0)"><Icone e="☀️" /> Aujourd'hui</button>
-          <button style="background:#2C1F1A;color:#fff" @click="validerSortie(modale.i, modale.n, 1)"><Icone e="🌙" /> Demain</button>
-          <button style="background:#eee" @click="fermer">Annuler</button>
+          <button style="background:var(--sombre, #2C1F1A);color:#fff" @click="validerSortie(modale.i, modale.n, 1)"><Icone e="🌙" /> Demain</button>
+          <button style="background:var(--surface-2, #eee)" @click="fermer">Annuler</button>
         </template>
         <template v-else-if="modale?.type === 'correction'">
           <h3>Corriger {{ produits[modale.i].produit }}</h3><p>Combien y en a-t-il vraiment dans le congélateur ?</p>
           <input id="reel" v-model="saisieModale" type="text" inputmode="decimal" :placeholder="produits[modale.i].stock">
           <button style="background:#D81B7B;color:#fff" @click="validerCorrection(modale.i)">Valider</button>
-          <button style="background:#eee" @click="fermer">Annuler</button>
+          <button style="background:var(--surface-2, #eee)" @click="fermer">Annuler</button>
         </template>
         <template v-else-if="modale?.type === 'objectif'">
           <h3>Objectif {{ fetes[modale.i].produit }}</h3><p>Combien en veux-tu au congélateur pour les fêtes ?</p>
           <input id="objectif" v-model="saisieModale" type="text" inputmode="decimal" placeholder="ex : 200">
           <button style="background:#D81B7B;color:#fff" @click="validerObjectif(modale.i)">Valider</button>
-          <button style="background:#eee" @click="fermer">Annuler</button>
+          <button style="background:var(--surface-2, #eee)" @click="fermer">Annuler</button>
         </template>
       </div>
     </div>
@@ -333,62 +333,62 @@ onMounted(async () => {
 main { padding: 16px; max-width: 520px; margin: auto; padding-bottom: 60px; }
 h2 { font-family: 'Fraunces', serif; font-size: 21px; margin: 22px 0 8px; }
 .tot { opacity: .65; font-size: 14px; margin: 0 0 8px; }
-.carte { background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.carte { background: var(--surface, #fff); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
 .haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .nom { font-weight: 600; font-size: 17px; }
 .stock { font-family: 'Fraunces', serif; font-weight: 700; font-size: 34px; }
 .stock small { font: 400 13px 'Inter'; opacity: .55; }
 .bas { color: var(--rouge); }
-.badge { background: #FDE7EA; color: var(--rouge); font-size: 13px; font-weight: 700; border-radius: 8px; padding: 2px 8px; margin-left: 6px; white-space: nowrap; }
+.badge { background: var(--rouge-clair, #FDE7EA); color: var(--rouge); font-size: 13px; font-weight: 700; border-radius: 8px; padding: 2px 8px; margin-left: 6px; white-space: nowrap; }
 /* Cases à remplir : police d'origine du navigateur, comme avant */
 input { font-family: revert; }
 .actions { display: flex; gap: 8px; margin-top: 8px; }
-.actions input { width: 80px; border: 1px solid #ddd; border-radius: 10px; font-size: 20px; text-align: center; padding: 8px 0; }
+.actions input { width: 80px; border: 1px solid var(--bordure, #ddd); border-radius: 10px; font-size: 20px; text-align: center; padding: 8px 0; }
 .actions button { flex: 1; border: 0; border-radius: 10px; font-weight: 700; font-size: 16px; padding: 12px; }
-.moins { background: #F6DDE0; color: var(--rouge); }
+.moins { background: var(--rouge-clair, #F6DDE0); color: var(--rouge); }
 .plus { background: var(--accent); color: #fff; }
-.lien { border: none; background: none; color: #7a6a5c; font-size: 13px; text-decoration: underline; padding: 6px 0 0; }
-.ligne-bilan { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #f0ebe3; }
+.lien { border: none; background: none; color: var(--texte-2, #7a6a5c); font-size: 13px; text-decoration: underline; padding: 6px 0 0; }
+.ligne-bilan { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--bordure, #f0ebe3); }
 .ligne-bilan:first-of-type { border-top: none; }
 .ligne-bilan .nom { flex: 1; font-size: 16px; }
 .ligne-bilan small { display: block; font-weight: 400; opacity: .6; font-size: 13px; }
-.ligne-bilan input { width: 76px; border: 1px solid #ddd; border-radius: 10px; font-size: 18px; text-align: center; padding: 8px 0; }
-.conseil { color: #8a4b00; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
+.ligne-bilan input { width: 76px; border: 1px solid var(--bordure, #ddd); border-radius: 10px; font-size: 18px; text-align: center; padding: 8px 0; }
+.conseil { color: var(--orange-texte, #8a4b00); font-weight: 600; font-size: 14px; margin: 0 0 6px; }
 .sel-jour { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.sel-jour button { border: none; background: #FBE4F0; border-radius: 8px; padding: 10px 16px; font-size: 18px; }
-.sel-jour input { flex: 1; padding: 10px; font-size: 16px; border-radius: 10px; border: 1px solid #ddd; }
+.sel-jour button { border: none; background: var(--rose-clair, #FBE4F0); border-radius: 8px; padding: 10px 16px; font-size: 18px; }
+.sel-jour input { flex: 1; padding: 10px; font-size: 16px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); }
 .primaire { width: 100%; border: none; background: var(--accent); color: var(--ink); padding: 16px; border-radius: 14px; font-size: 18px; font-weight: 600; margin-top: 10px; }
-.histo { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid #f0ebe3; font-size: 15px; }
+.histo { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid var(--bordure, #f0ebe3); font-size: 15px; }
 .histo:first-child { border-top: none; }
 .histo small { display: block; opacity: .6; }
 .histo b.p { color: var(--vert); font-size: 20px; }
 .histo b.m { color: var(--rouge); font-size: 20px; }
-.histo button { border: none; background: #eee; border-radius: 8px; padding: 4px 9px; margin-left: 8px; }
-.jour { padding: 9px 0; border-top: 1px solid #f0ebe3; font-size: 14px; }
+.histo button { border: none; background: var(--surface-2, #eee); border-radius: 8px; padding: 4px 9px; margin-left: 8px; }
+.jour { padding: 9px 0; border-top: 1px solid var(--bordure, #f0ebe3); font-size: 14px; }
 .jour:first-child { border-top: none; }
 .jour b { display: block; font-size: 15px; }
 .vide { opacity: .5; margin: 0; }
 #voile { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
-#boite { background: #fff; width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 18px 30px; }
+#boite { background: var(--surface, #fff); width: 100%; max-width: 520px; border-radius: 22px 22px 0 0; padding: 22px 18px 30px; }
 #boite h3 { margin: 0 0 6px; font-family: 'Fraunces', serif; font-size: 22px; }
 #boite p { margin: 0 0 14px; opacity: .7; }
 #boite button { display: block; width: 100%; border: none; border-radius: 14px; padding: 18px; font-size: 19px; font-weight: 700; margin-top: 10px; }
-#boite input { width: 100%; font-size: 24px; text-align: center; padding: 12px; border-radius: 12px; border: 1px solid #ddd; }
+#boite input { width: 100%; font-size: 24px; text-align: center; padding: 12px; border-radius: 12px; border: 1px solid var(--bordure, #ddd); }
 #toast { position: fixed; left: 16px; right: 16px; top: 14px; background: var(--vert); color: #fff; border-radius: 14px; padding: 14px; text-align: center; font-weight: 600; z-index: 60; display: none; }
 #toast.err { background: var(--rouge); }
-.consult { background: #FFF6DD; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
+.consult { background: var(--jaune-clair, #FFF6DD); border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; font-size: 14px; }
 /* Fêtes : chaque case se remplit en vert selon l'avancement de l'objectif */
 #fetes { background: none; box-shadow: none; padding: 0; }
-.fete { position: relative; overflow: hidden; background: #fff; border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
-.fete .fond { position: absolute; left: 0; top: 0; bottom: 0; background: #CDEBCF; transition: width .6s cubic-bezier(.2,.8,.2,1); z-index: 0; }
-.fete.atteint .fond { background: #A9DCAD; }
+.fete { position: relative; overflow: hidden; background: var(--surface, #fff); border-radius: 16px; padding: 14px 14px 12px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+.fete .fond { position: absolute; left: 0; top: 0; bottom: 0; background: var(--vert-clair, #CDEBCF); transition: width .6s cubic-bezier(.2,.8,.2,1); z-index: 0; }
+.fete.atteint .fond { background: var(--vert-clair, #A9DCAD); }
 .fete > *:not(.fond) { position: relative; z-index: 1; }
 .fete .l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .fete .nom { font-size: 17px; font-weight: 700; }
-.fete .compte { font-size: 15px; color: #4E4038; white-space: nowrap; }
-.fete .compte b { font-size: 22px; color: #241A14; }
-.fete .reste { font-size: 13px; color: #4E4038; }
-.fete .reste.ok { color: #1B5E20; font-weight: 700; }
+.fete .compte { font-size: 15px; color: var(--texte-2, #4E4038); white-space: nowrap; }
+.fete .compte b { font-size: 22px; color: var(--texte, #241A14); }
+.fete .reste { font-size: 13px; color: var(--texte-2, #4E4038); }
+.fete .reste.ok { color: var(--vert-texte, #1B5E20); font-weight: 700; }
 .fete .actions input { background: rgba(255,255,255,.9); }
 @media (prefers-reduced-motion: reduce) { .fete .fond { transition: none; } }
 </style>

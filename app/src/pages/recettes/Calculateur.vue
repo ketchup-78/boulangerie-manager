@@ -137,13 +137,13 @@ onMounted(() => {
       </template>
     </div>
   </div>
-  <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px 14px;">{{ note }}</div>
+  <div id="note-calcul" style="font-size:13px; color:var(--texte-2, #6B5B52); margin:0 4px 14px;">{{ note }}</div>
 
   <div id="zone-methode">
     <div v-if="methode.etapes.length" class="card" style="padding:8px 22px 18px;">
       <h2 style="margin:14px 0 4px;">Méthode</h2>
       <p v-if="methode.titre" style="margin:0 0 4px;font-size:14px;font-weight:600;color:var(--accent-dark);">{{ methode.titre }}</p>
-      <p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>
+      <p style="margin:0 0 6px;font-size:12px;color:var(--texte-2, #6B5B52);">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>
       <div v-for="(e, i) in methode.etapes" :key="i" class="etape"><span class="num">{{ i + 1 }}</span><span>{{ e }}<VignetteMoule v-if="i === methode.im" :moule="moule" @agrandir="emit('agrandir', $event)" /></span></div>
       <VignetteMoule v-if="methode.im === -2" :moule="moule" @agrandir="emit('agrandir', $event)" />
     </div>

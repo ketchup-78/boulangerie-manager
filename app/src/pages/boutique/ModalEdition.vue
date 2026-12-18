@@ -45,33 +45,33 @@ async function supprimerLigneCommande() {
 <template>
   <Teleport to="body">
     <div id="overlay-edition" style="position:fixed;inset:0;background:rgba(36,26,20,.6);display:flex;align-items:center;justify-content:center;z-index:9998;padding:20px;">
-      <div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:100%;max-height:85vh;overflow-y:auto;">
+      <div style="background:var(--surface, #fff);border-radius:18px;padding:24px;max-width:380px;width:100%;max-height:85vh;overflow-y:auto;">
         <h2 style="font-family:'Fraunces',serif;margin-top:0;"><Icone e="✏️" /> Modifier la commande</h2>
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Client</label>
-        <input id="edit-client" v-model="client" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-client" v-model="client" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Téléphone</label>
-        <input id="edit-telephone" v-model="telephone" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-telephone" v-model="telephone" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Produit</label>
-        <input id="edit-produit" v-model="produit" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-produit" v-model="produit" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Quantité</label>
-        <input id="edit-quantite" v-model="quantite" type="text" inputmode="decimal" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-quantite" v-model="quantite" type="text" inputmode="decimal" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Date de retrait</label>
-        <input id="edit-date" v-model="date" type="date" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-date" v-model="date" type="date" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Heure de retrait</label>
-        <input id="edit-heure" v-model="heure" type="time" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-heure" v-model="heure" type="time" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <label style="display:block;font-size:13px;opacity:.7;margin:10px 0 4px;">Notes</label>
-        <input id="edit-notes" v-model="notes" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;">
+        <input id="edit-notes" v-model="notes" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;">
 
         <button class="primary" @click="enregistrerEdition">Enregistrer les modifications</button>
         <button style="width:100%;border:none;background:none;color:var(--danger, #B00020);padding:10px;margin-top:6px;font-size:14px;" @click="supprimerLigneCommande"><Icone e="🗑️" /> Supprimer ce produit</button>
-        <button style="width:100%;border:none;background:none;color:#999;padding:10px;font-size:14px;" @click="emit('fermer')">Annuler</button>
+        <button style="width:100%;border:none;background:none;color:var(--texte-2, #999);padding:10px;font-size:14px;" @click="emit('fermer')">Annuler</button>
       </div>
     </div>
   </Teleport>

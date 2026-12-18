@@ -177,7 +177,7 @@ onMounted(() => {
 
 <template>
   <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> Tes quantités d'aujourd'hui ne sont pas encore notées<br><small style="font-weight:500;opacity:.9;">Touche ici pour les remplir</small></a>
-  <div v-if="messages.length" id="card-message" class="card" style="background:#FFF6DD;">
+  <div v-if="messages.length" id="card-message" class="card" style="background:var(--jaune-clair, #FFF6DD);">
     <h2>Message de Hugo <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
     <div id="contenu-message">
       <div v-for="m in messages" :key="m.id" class="cmd">
@@ -212,12 +212,12 @@ onMounted(() => {
     </div>
   </div>
   <div class="card">
-    <div v-if="verrouille" id="bandeau-verrou" style="background:#E8F5E9;color:#1B5E20;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600;">
+    <div v-if="verrouille" id="bandeau-verrou" style="background:var(--vert-clair, #E8F5E9);color:var(--vert-texte, #1B5E20);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600;">
       <Icone e="✅" /> Déjà enregistré pour ce jour
-      <button type="button" style="float:right;border:none;background:#fff;border-radius:8px;padding:6px 12px;font-weight:700;" @click="deverrouiller">Modifier</button>
+      <button type="button" style="float:right;border:none;background:var(--surface, #fff);border-radius:8px;padding:6px 12px;font-weight:700;" @click="deverrouiller">Modifier</button>
     </div>
     <label style="display:block;font-size:14px;opacity:.7;margin-bottom:6px;">Jour</label>
-    <input id="date-choisie" v-model="jour" type="date" style="width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid #ddd;margin-bottom:20px;" @change="chargerJour">
+    <input id="date-choisie" v-model="jour" type="date" style="width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid var(--bordure, #ddd);margin-bottom:20px;" @change="chargerJour">
     <template v-for="nom in PRODUITS" :key="nom">
       <div class="ligne">
         <span>{{ LIBELLES[nom] }}<template v-if="nom === 'Tradition'">{{ ' ' }}<b>(aprem)</b></template> <small style="font-weight:400;opacity:.6;">(bacs)</small></span>
@@ -227,11 +227,11 @@ onMounted(() => {
       <!-- Pas cuites : tapées en bacs, enregistrées en pièces (×20) -->
       <div v-if="nom === 'Tradition'" class="ligne"><span>Tradition pas cuite <b>(aprem)</b> <small style="font-weight:400;opacity:.6;">(bacs)</small></span><input id="prod-pas-cuite" v-model="pasCuite" type="text" inputmode="decimal" placeholder="0" :disabled="verrouille"></div>
     </template>
-    <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" v-model="manqueChoix" style="padding:10px;border-radius:10px;border:1px solid #ddd;font-size:16px;" :disabled="verrouille"><option value="non">Non</option><option value="oui">Oui</option></select></div>
+    <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" v-model="manqueChoix" style="padding:10px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;" :disabled="verrouille"><option value="non">Non</option><option value="oui">Oui</option></select></div>
     <div v-show="manqueChoix === 'oui'" id="ligne-manque-bag" class="ligne"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input id="manque-bag-nb" ref="champManque" v-model="manqueNb" type="text" inputmode="decimal" placeholder="ex : 10" :disabled="verrouille"></div>
   </div>
   <a href="recettes.html?atelier=boulangerie" class="card" style="display:flex; align-items:center; gap:14px; min-height:64px; text-decoration:none; color:inherit; font-size:18px; font-weight:600;">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-dark,#A8135E);"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z" /><path d="M8 9h7" /></svg><span style="flex:1;">Recettes</span><span style="font-size:22px; color:#6B5B52;">›</span>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-dark,#A8135E);"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z" /><path d="M8 9h7" /></svg><span style="flex:1;">Recettes</span><span style="font-size:22px; color:var(--texte-2, #6B5B52);">›</span>
   </a>
 
   <Teleport to="body">
@@ -242,25 +242,25 @@ onMounted(() => {
 
 <style>
 main { padding: 20px 20px 120px; max-width: 500px; margin: auto; }
-.card { background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 16px; }
+.card { background: var(--surface, #fff); border-radius: 18px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin-bottom: 16px; }
 .date { opacity: .6; margin: 0 0 20px; }
 /* Cases et liste : police et largeur d'origine du navigateur (pas celles de base.css) */
 input, select { font-family: revert; }
 select { width: revert; }
 .ligne { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 20px; }
 .ligne span { flex: 1; font-weight: 600; }
-.ligne input { width: 120px; padding: 16px; font-size: 24px; text-align: center; border-radius: 12px; border: 1px solid #ddd; }
+.ligne input { width: 120px; padding: 16px; font-size: 24px; text-align: center; border-radius: 12px; border: 1px solid var(--bordure, #ddd); }
 button.primary { width: 100%; border: none; background: var(--accent); color: var(--ink); padding: 18px; border-radius: 14px; font-size: 20px; font-weight: 600; }
 .pieces { margin: -8px 0 18px; text-align: right; font-size: 18px; opacity: .7; }
 .card h2 { margin: 0 0 12px; font-family: 'Fraunces', serif; font-size: 20px; }
-.cmd { border-top: 1px solid #eee; padding: 10px 0; }
+.cmd { border-top: 1px solid var(--bordure, #eee); padding: 10px 0; }
 .cmd:first-of-type { border-top: none; }
 .cmd b { font-size: 17px; }
 .cmd .heure { opacity: .6; font-size: 14px; float: right; }
 .cmd div { font-size: 16px; margin-top: 4px; }
 .vide { opacity: .5; margin: 0; }
 /* Message « Enregistré » et bouton fixés en bas de l'écran */
-#ok { position: fixed; left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 460px; text-align: center; font-weight: 700; font-size: 17px; background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.2); z-index: 21; }
+#ok { position: fixed; left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 460px; text-align: center; font-weight: 700; font-size: 17px; background: var(--surface, #fff); border-radius: 14px; padding: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.2); z-index: 21; }
 #ok:empty { display: none; }
 button.primary.bouton-enregistrer { position: fixed; left: 20px; right: 20px; bottom: calc(14px + env(safe-area-inset-bottom)); width: auto; max-width: 460px; margin: 0 auto; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
 </style>

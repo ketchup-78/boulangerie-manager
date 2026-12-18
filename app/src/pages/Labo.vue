@@ -374,7 +374,7 @@ onMounted(() => {
 
   <div v-if="carteTradition" id="card-pas-cuites" class="card">
     <h2>{{ estMathieu ? 'La Tradition : hier et ce matin' : 'La Tradition d\'hier' }}</h2>
-    <p style="margin:-4px 0 12px;font-size:14px;color:#6B5B52;">{{ estMathieu ? 'En haut, le bilan d\'hier. En bas, note les traditions qui n\'ont pas été cuites ce matin.' : 'Combien de traditions ont été cuites, et combien sont restées crues (pas cuites).' }}</p>
+    <p style="margin:-4px 0 12px;font-size:14px;color:var(--texte-2, #6B5B52);">{{ estMathieu ? 'En haut, le bilan d\'hier. En bas, note les traditions qui n\'ont pas été cuites ce matin.' : 'Combien de traditions ont été cuites, et combien sont restées crues (pas cuites).' }}</p>
     <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
       <p v-if="tuiles?.vide" class="empty" style="flex-basis:100%;margin:0;">Rien d'enregistré hier ({{ tuiles.jourH }}).</p>
       <template v-else-if="tuiles">
@@ -385,8 +385,8 @@ onMounted(() => {
           <div :style="{ fontSize: '14px', fontWeight: 600, color: t.couleur, opacity: .85 }">{{ t.titre }}</div>
         </div>
         <!-- Comparaison avec le même jour la semaine précédente -->
-        <p v-if="!tuiles.s7.vide" style="flex-basis:100%;margin:8px 0 0;font-size:14px;color:#6B5B52;">
-          {{ tuiles.jourS }} dernier : {{ tuiles.s7.cuites }} cuites, {{ tuiles.s7.pasCuites }} pas cuites<template v-if="tuiles.ecart">{{ ' ' }}<b :style="{ color: tuiles.ecart > 0 ? '#2E7D32' : '#A8135E' }">({{ tuiles.ecart > 0 ? '+' : '' }}{{ tuiles.ecart }} cuites cette semaine)</b></template>
+        <p v-if="!tuiles.s7.vide" style="flex-basis:100%;margin:8px 0 0;font-size:14px;color:var(--texte-2, #6B5B52);">
+          {{ tuiles.jourS }} dernier : {{ tuiles.s7.cuites }} cuites, {{ tuiles.s7.pasCuites }} pas cuites<template v-if="tuiles.ecart">{{ ' ' }}<b :style="{ color: tuiles.ecart > 0 ? 'var(--vert-texte, #2E7D32)' : 'var(--accent-texte, #A8135E)' }">({{ tuiles.ecart > 0 ? '+' : '' }}{{ tuiles.ecart }} cuites cette semaine)</b></template>
         </p>
       </template>
     </div>
@@ -395,7 +395,7 @@ onMounted(() => {
         <label>Combien de traditions n'ont pas été cuites ce matin ? (en pièces)</label>
         <input v-model="formMathieu.pasCuites" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         <label style="margin-top:12px;display:block;">Est-ce qu'il a manqué de Tradition aujourd'hui ?</label>
-        <select v-model="formMathieu.manqueChoix" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select>
+        <select v-model="formMathieu.manqueChoix" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;"><option value="non">Non</option><option value="oui">Oui</option></select>
         <div v-show="formMathieu.manqueChoix === 'oui'">
           <label style="margin-top:10px;display:block;">Combien en a-t-il manqué ? (en pièces)</label>
           <input v-model="formMathieu.manqueNb" type="text" inputmode="decimal" autocomplete="off" placeholder="ex : 20">
@@ -404,8 +404,8 @@ onMounted(() => {
         <p style="text-align:center;font-weight:600;margin:8px 0 0;" :style="{ color: retourPasCuites.couleur }"><Icone v-if="retourPasCuites.ok" e="✅" />{{ retourPasCuites.texte }}</p>
       </template>
       <template v-else-if="chefInfo">
-        <p style="font-size:14px;color:#6B5B52;margin:0;">Pas cuites du matin (Mathieu) : <b>{{ chefInfo.matin }}</b> · de l'aprem (Adel) : <b>{{ chefInfo.apm }}</b></p>
-        <p v-if="chefInfo.manque" style="color:#A8135E;font-weight:700;margin:6px 0 0;"><Icone e="⚠" /> Il a manqué {{ chefInfo.manque }} Tradition hier matin</p>
+        <p style="font-size:14px;color:var(--texte-2, #6B5B52);margin:0;">Pas cuites du matin (Mathieu) : <b>{{ chefInfo.matin }}</b> · de l'aprem (Adel) : <b>{{ chefInfo.apm }}</b></p>
+        <p v-if="chefInfo.manque" style="color:var(--accent-texte, #A8135E);font-weight:700;margin:6px 0 0;"><Icone e="⚠" /> Il a manqué {{ chefInfo.manque }} Tradition hier matin</p>
       </template>
     </div>
   </div>
@@ -425,15 +425,15 @@ onMounted(() => {
   <div class="card">
     <h2>Vue de la semaine</h2>
     <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-      <button class="fleche-semaine" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;" @click="changerSemaineVue(-1)">◀</button>
+      <button class="fleche-semaine" style="border:none; background:var(--rose-clair, #FBE4F0); border-radius:8px; padding:8px 14px; font-size:16px; color:var(--texte, #241A14);" @click="changerSemaineVue(-1)">◀</button>
       <span style="flex:1; text-align:center; font-size:13px; opacity:.7;">{{ semaine.label }}</span>
-      <button class="fleche-semaine" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;" @click="changerSemaineVue(1)">▶</button>
+      <button class="fleche-semaine" style="border:none; background:var(--rose-clair, #FBE4F0); border-radius:8px; padding:8px 14px; font-size:16px; color:var(--texte, #241A14);" @click="changerSemaineVue(1)">▶</button>
     </div>
     <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
       <p v-if="semaine.erreur" class="empty">Erreur : {{ semaine.erreur }}</p>
       <div v-for="j in semaine.jours" :key="j.date" :style="{ cursor: 'pointer', textAlign: 'center', padding: '10px 6px', borderRadius: '10px', background: j.actif ? 'var(--accent)' : '#f7f4ee', border: j.actif ? '2px solid var(--accent-dark)' : '2px solid transparent', minWidth: '58px', flexShrink: 0, transform: j.actif ? 'scale(1.05)' : 'none' }" @click="selectionnerJour(j.date)">
-        <div :style="{ fontSize: '12px', opacity: j.actif ? '.85' : '.6', textTransform: 'capitalize', color: j.actif ? '#241A14' : 'inherit', fontWeight: j.actif ? '700' : '400' }">{{ j.nom }}</div>
-        <div :style="{ fontSize: '13px', fontWeight: 700, color: j.actif ? '#241A14' : 'inherit' }">{{ j.court }}</div>
+        <div :style="{ fontSize: '12px', opacity: j.actif ? '.85' : '.6', textTransform: 'capitalize', color: j.actif ? 'var(--texte, #241A14)' : 'inherit', fontWeight: j.actif ? '700' : '400' }">{{ j.nom }}</div>
+        <div :style="{ fontSize: '13px', fontWeight: 700, color: j.actif ? 'var(--texte, #241A14)' : 'inherit' }">{{ j.court }}</div>
         <div :style="{ fontSize: '16px', fontWeight: 700, color: j.actif ? '#241A14' : 'var(--accent-dark)', marginTop: '4px' }">{{ j.nb }}</div>
       </div>
     </div>
@@ -452,7 +452,7 @@ onMounted(() => {
       <p v-else-if="commandes.etat === 'erreur'" class="empty">Erreur : {{ commandes.erreur }}</p>
       <p v-else-if="commandes.etat === 'aucune'" class="empty">Aucune commande pour ce jour.</p>
       <p v-else-if="commandes.etat === 'pret'" class="empty">Tout est prêt ! <Icone e="✅" /></p>
-      <div v-for="g in commandes.groupes" :key="g.cle" class="commande" :style="g.tousAnnules ? 'background:#fdeaea; border-radius:10px; padding:10px; margin-bottom:6px;' : ''">
+      <div v-for="g in commandes.groupes" :key="g.cle" class="commande" :style="g.tousAnnules ? 'background:var(--rouge-clair, #fdeaea); border-radius:10px; padding:10px; margin-bottom:6px;' : ''">
         <span>
           <strong>{{ g.client }}</strong>
           <small>{{ g.heure ? 'Retrait ' + g.heure.slice(0, 5) : 'Heure non précisée' }}{{ g.notes ? ' · ' + g.notes : '' }}</small>
@@ -471,7 +471,7 @@ onMounted(() => {
   <div v-if="estChef" class="card">
     <h2>Ajouter une tâche</h2>
     <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-      <button v-for="t in raccourcisTaches" :key="t.id || t.description" type="button" style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 12px; border-radius:20px; font-size:13px; cursor:pointer;" @click="remplirDescriptionTache(t.description)">{{ t.description }}</button>
+      <button v-for="t in raccourcisTaches" :key="t.id || t.description" type="button" style="border:1px solid var(--bordure, #ddd); background:var(--surface, #fff); color:var(--ink); padding:6px 12px; border-radius:20px; font-size:13px; cursor:pointer;" @click="remplirDescriptionTache(t.description)">{{ t.description }}</button>
     </div>
     <label>Description</label>
     <!-- les id servent à taches.js (suggestion de recette liée) -->
@@ -500,7 +500,7 @@ onMounted(() => {
       <div v-for="e in frigo.elements" :key="e.k" class="dlc-item">
         <span>{{ e.produit }}<template v-if="e.n > 1">{{ ' ' }}<b>×{{ e.n }}</b></template></span>
         <span :class="e.classe">{{ e.etiquette }}</span>
-        <button style="border:1px solid #ddd; background:#fff; color:var(--ink); padding:6px 10px; border-radius:8px; font-size:13px; margin-left:8px; flex-shrink:0;" @click="marquerFini(e)"><Icone e="✅" /> {{ e.n > 1 ? 'Fini (1)' : 'Fini' }}</button>
+        <button style="border:1px solid var(--bordure, #ddd); background:var(--surface, #fff); color:var(--ink); padding:6px 10px; border-radius:8px; font-size:13px; margin-left:8px; flex-shrink:0;" @click="marquerFini(e)"><Icone e="✅" /> {{ e.n > 1 ? 'Fini (1)' : 'Fini' }}</button>
       </div>
     </div>
   </div>
@@ -511,16 +511,16 @@ onMounted(() => {
     <h2>Mes notifications Casino et L'Escale</h2>
     <p style="font-size:14px;opacity:.7;margin:0 0 12px;">Choisis les jours où tu veux recevoir la notification de 6h (commandes Casino Shop) et celles de L'Escale.</p>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
-      <button v-for="[n, nomJour] in NOMS_JOURS" :key="n" :style="{ border: '2px solid ' + (joursNotifs.includes(n) ? 'var(--accent)' : '#ddd'), background: joursNotifs.includes(n) ? 'var(--accent)' : '#fff', color: 'var(--ink)', padding: '12px 14px', borderRadius: '12px', fontSize: '15px', fontWeight: 600, minWidth: '60px' }" @click="basculerJourNotif(n)">{{ nomJour }}</button>
+      <button v-for="[n, nomJour] in NOMS_JOURS" :key="n" :style="{ border: '2px solid ' + (joursNotifs.includes(n) ? 'var(--accent)' : 'var(--bordure, #ddd)'), background: joursNotifs.includes(n) ? 'var(--accent)' : 'var(--surface, #fff)', color: 'var(--ink)', padding: '12px 14px', borderRadius: '12px', fontSize: '15px', fontWeight: 600, minWidth: '60px' }" @click="basculerJourNotif(n)">{{ nomJour }}</button>
     </div>
     <p style="font-size:13px;font-weight:600;min-height:18px;margin:10px 0 0;" :style="{ color: retourNotifs.erreur ? 'var(--danger)' : 'var(--success)' }"><Icone v-if="retourNotifs.texte && !retourNotifs.erreur" e="✅" />{{ retourNotifs.texte }}</p>
   </div>
 
   <Teleport to="body">
     <div v-if="messagesJour.length" style="position:fixed;inset:0;background:rgba(36,26,20,.6);display:flex;align-items:center;justify-content:center;z-index:9998;padding:20px;">
-      <div style="background:#fff;border-radius:18px;padding:24px;max-width:380px;width:100%;">
+      <div style="background:var(--surface, #fff);border-radius:18px;padding:24px;max-width:380px;width:100%;">
         <h2 style="font-family:'Fraunces',serif;margin-top:0;"><Icone e="💬" /> Message de la boutique</h2>
-        <p v-for="m in messagesJour" :key="m.id" style="margin:14px 0; padding-bottom:14px; border-bottom:1px solid #eee;">
+        <p v-for="m in messagesJour" :key="m.id" style="margin:14px 0; padding-bottom:14px; border-bottom:1px solid var(--bordure, #eee);">
           {{ m.message }}<template v-if="m.auteur"><br><small style="opacity:.6;">— {{ m.auteur }}</small></template>
         </p>
         <button class="primary" style="margin-top:0;" @click="fermerMessages">J'ai vu, merci</button>
@@ -528,12 +528,12 @@ onMounted(() => {
     </div>
 
     <div v-if="rappel" id="overlay-rappel-temperature" style="position:fixed;inset:0;background:rgba(36,26,20,.7);display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px;">
-      <div style="background:#fff;border-radius:18px;padding:28px;max-width:340px;width:100%;text-align:center;">
+      <div style="background:var(--surface, #fff);border-radius:18px;padding:28px;max-width:340px;width:100%;text-align:center;">
         <div style="font-size:40px;margin-bottom:10px;"><Icone e="🌡" /></div>
         <h2 style="font-family:'Fraunces',serif;margin:0 0 10px;">Rappel température</h2>
         <p style="opacity:.8;margin:0 0 20px;">Relevé{{ rappel.length > 1 ? 's' : '' }} pas encore fait{{ rappel.length > 1 ? 's' : '' }} : {{ rappel.map(m => m.libelle).join(', ') }}.</p>
-        <a :href="'temperatures.html?atelier=' + atelier" style="display:block;text-decoration:none;background:var(--accent);color:#241A14;padding:14px;border-radius:12px;font-weight:600;margin-bottom:8px;">Aller au relevé</a>
-        <button style="width:100%;border:none;background:none;color:#999;padding:10px;" @click="rappel = null">Plus tard</button>
+        <a :href="'temperatures.html?atelier=' + atelier" style="display:block;text-decoration:none;background:var(--accent);color:var(--texte, #241A14);padding:14px;border-radius:12px;font-weight:600;margin-bottom:8px;">Aller au relevé</a>
+        <button style="width:100%;border:none;background:none;color:var(--texte-2, #999);padding:10px;" @click="rappel = null">Plus tard</button>
       </div>
     </div>
   </Teleport>
@@ -544,12 +544,12 @@ onMounted(() => {
 html, body { overflow-x: hidden; max-width: 100%; }
 header a { color: #fff; opacity: .7; text-decoration: none; font-size: 13px; }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 input[type="date"] { display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; -webkit-appearance: none; appearance: none; height: 48px; text-align: center; }
-button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:active { transform: scale(0.98); }
-button.small { border: none; background: var(--ink); color: #fff; padding: 10px 15px; border-radius: 10px; font-size: 14px; }
-.task, .commande, .dlc-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid #eee; }
+button.small { border: none; background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 10px 15px; border-radius: 10px; font-size: 14px; }
+.task, .commande, .dlc-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .task:last-child, .commande:last-child, .dlc-item:last-child { border-bottom: none; }
 .task small, .commande small { opacity: .6; display: block; margin-top: 2px; }
 .done { color: var(--success); font-weight: 600; font-size: 14px; }

@@ -5,18 +5,18 @@
 }
 * { box-sizing: border-box; }
 body { font-family: 'Inter', Arial, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
-header { background: var(--ink); color: #fff; padding: 22px 20px; }
+header { background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 22px 20px; }
 header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 22px; text-align: center; flex: 1; }
 header > a[href="index.html"], header button[onclick="effacerProfil()"] {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 52px; height: 52px; border-radius: 50%; border: none; padding: 0;
-  background: var(--accent); color: #241A14; text-decoration: none; font-size: 24px; cursor: pointer;
+  background: var(--accent); color: var(--texte, #241A14); text-decoration: none; font-size: 24px; cursor: pointer;
 }
 #bandeau-profil { font-size: 10px; opacity: .8; margin-top: 3px; text-align: center; }
 main { padding: 20px; max-width: 700px; margin: auto; }
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
-input, select, textarea { padding: 10px; border-radius: 8px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; width: 100%; }
-button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
-button.secondaire { margin-top: 10px; width: 100%; border: 1px solid #E2D8CD; background: #fff; color: var(--ink); padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+input, select, textarea { padding: 10px; border-radius: 8px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; width: 100%; }
+button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.secondaire { margin-top: 10px; width: 100%; border: 1px solid var(--bordure, #E2D8CD); background: var(--surface, #fff); color: var(--ink); padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 .empty { opacity: .5; font-size: 14px; padding: 10px 0; }

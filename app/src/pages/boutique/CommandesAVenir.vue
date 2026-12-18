@@ -108,9 +108,9 @@ defineExpose({ charger });
   <div class="card">
     <h2>Commandes à venir</h2>
     <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-      <button class="fleche-semaine" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;" @click="changerSemaine(-1)">◀</button>
+      <button class="fleche-semaine" style="border:none; background:var(--rose-clair, #FBE4F0); border-radius:8px; padding:8px 14px; font-size:16px; color:var(--texte, #241A14);" @click="changerSemaine(-1)">◀</button>
       <span id="label-semaine-commandes" style="flex:1; text-align:center; font-size:13px; opacity:.7;">{{ libelleSemaine }}</span>
-      <button class="fleche-semaine" style="border:none; background:#FBE4F0; border-radius:8px; padding:8px 14px; font-size:16px; color:#241A14;" @click="changerSemaine(1)">▶</button>
+      <button class="fleche-semaine" style="border:none; background:var(--rose-clair, #FBE4F0); border-radius:8px; padding:8px 14px; font-size:16px; color:var(--texte, #241A14);" @click="changerSemaine(1)">▶</button>
     </div>
     <label style="display:flex; align-items:center; gap:8px; font-size:14px; opacity:.8; margin-bottom:10px;">
       <input id="toggle-recuperees" type="checkbox" style="width:auto;" :checked="afficherRecuperees" @change="afficherRecuperees = $event.target.checked; charger()">
@@ -123,17 +123,17 @@ defineExpose({ charger });
         <!-- Une tuile par jour avec le nombre de commandes -->
         <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px;">
           <div v-for="j in jours" :key="j.iso" :style="{ cursor: 'pointer', textAlign: 'center', padding: '10px 6px', borderRadius: '10px', background: jourSelectionne === j.iso ? 'var(--accent)' : '#f7f4ee', border: jourSelectionne === j.iso ? '2px solid var(--accent-dark)' : '2px solid transparent', minWidth: '58px', flexShrink: 0, transform: jourSelectionne === j.iso ? 'scale(1.05)' : 'none' }" @click="jourSelectionne = j.iso">
-            <div :style="{ fontSize: '12px', opacity: jourSelectionne === j.iso ? '.85' : '.6', textTransform: 'capitalize', color: jourSelectionne === j.iso ? '#241A14' : 'inherit', fontWeight: jourSelectionne === j.iso ? '700' : '400' }">{{ j.date.toLocaleDateString('fr-FR', { weekday: 'short' }) }}</div>
-            <div :style="{ fontSize: '13px', fontWeight: 700, color: jourSelectionne === j.iso ? '#241A14' : 'inherit' }">{{ jjmm(j.iso) }}</div>
+            <div :style="{ fontSize: '12px', opacity: jourSelectionne === j.iso ? '.85' : '.6', textTransform: 'capitalize', color: jourSelectionne === j.iso ? 'var(--texte, #241A14)' : 'inherit', fontWeight: jourSelectionne === j.iso ? '700' : '400' }">{{ j.date.toLocaleDateString('fr-FR', { weekday: 'short' }) }}</div>
+            <div :style="{ fontSize: '13px', fontWeight: 700, color: jourSelectionne === j.iso ? 'var(--texte, #241A14)' : 'inherit' }">{{ jjmm(j.iso) }}</div>
             <div :style="{ fontSize: '16px', fontWeight: 700, color: jourSelectionne === j.iso ? '#241A14' : 'var(--accent-dark)', marginTop: '4px' }">{{ nbDuJour(j.iso) }}</div>
           </div>
         </div>
         <div style="margin-top:14px;">
           <p v-if="!groupes.length" class="empty">Aucune commande ce jour-là.</p>
-          <div v-for="g in groupes" :key="g.cle" class="commande" :style="g.statut === 'annule' ? 'background:#fdeaea; border-radius:10px; padding:10px; margin-bottom:6px;' : ''">
+          <div v-for="g in groupes" :key="g.cle" class="commande" :style="g.statut === 'annule' ? 'background:var(--rouge-clair, #fdeaea); border-radius:10px; padding:10px; margin-bottom:6px;' : ''">
             <div class="commande-top" style="margin-bottom:6px;">
               <div>
-                <strong>{{ g.premiere.client }}</strong> <button style="border:1px solid #ddd; background:#fff; border-radius:8px; padding:4px 8px; font-size:13px; margin-left:6px;" @click="lignesAModifier = g.lignes"><Icone e="✏️" /></button>
+                <strong>{{ g.premiere.client }}</strong> <button style="border:1px solid var(--bordure, #ddd); background:var(--surface, #fff); border-radius:8px; padding:4px 8px; font-size:13px; margin-left:6px;" @click="lignesAModifier = g.lignes"><Icone e="✏️" /></button>
                 <br>
                 <small>{{ g.premiere.heure_retrait ? g.premiere.heure_retrait.slice(0, 5) : 'Heure non précisée' }}<template v-if="g.premiere.telephone"> · <Icone e="📞" /> {{ g.premiere.telephone }}</template>{{ g.premiere.prise_par ? ' · prise par ' + g.premiere.prise_par : '' }}</small>
               </div>
@@ -145,8 +145,8 @@ defineExpose({ charger });
               <option value="annule" :selected="g.statut === 'annule'">Annulée</option>
             </select>
             <!-- « Récupéré » seulement quand le labo a tout préparé -->
-            <button :disabled="g.statut !== 'pret'" :style="{ width: '100%', border: '1px solid #ddd', background: '#fff', color: g.statut === 'pret' ? 'var(--ink)' : '#bbb', padding: '10px', borderRadius: '10px', fontSize: '14px', marginTop: '8px', cursor: g.statut !== 'pret' ? 'not-allowed' : undefined }" @click="recupererCommande(g.ids)"><Icone e="✅" /> Récupéré par le client</button>
-            <div v-for="c in g.lignes" :key="c.id" style="padding:8px 0; border-top:1px solid #eee;">
+            <button :disabled="g.statut !== 'pret'" :style="{ width: '100%', border: '1px solid var(--bordure, #ddd)', background: 'var(--surface, #fff)', color: g.statut === 'pret' ? 'var(--ink)' : '#bbb', padding: '10px', borderRadius: '10px', fontSize: '14px', marginTop: '8px', cursor: g.statut !== 'pret' ? 'not-allowed' : undefined }" @click="recupererCommande(g.ids)"><Icone e="✅" /> Récupéré par le client</button>
+            <div v-for="c in g.lignes" :key="c.id" style="padding:8px 0; border-top:1px solid var(--bordure, #eee);">
               <span>{{ c.produit }} (x{{ c.quantite }})<template v-if="c.notes"><br><small>{{ c.notes }}</small></template></span>
             </div>
           </div>

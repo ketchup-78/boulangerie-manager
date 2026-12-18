@@ -158,7 +158,7 @@ async function initProfil(callback, filtreService) {
 
   const overlay = document.createElement('div');
   overlay.id = 'overlay-profil';
-  overlay.style.cssText = 'position:fixed;inset:0;background:#FAF7F2;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
+  overlay.style.cssText = 'position:fixed;inset:0;background:var(--fond, #FAF7F2);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px;';
 
   if (error || !data || data.length === 0) {
     overlay.innerHTML = `
@@ -171,29 +171,29 @@ async function initProfil(callback, filtreService) {
   }
 
   overlay.innerHTML = `
-    <div style="background:#fff;border-radius:18px;padding:28px 20px;max-width:440px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center;">
+    <div style="background:var(--surface, #fff);border-radius:18px;padding:28px 20px;max-width:440px;width:100%;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center;">
       <h2 style="font-family:'Fraunces',serif;margin-top:0;">Qui es-tu ?</h2>
       <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px;">
         ${data.map(e => `
           <button class="btn-profil" data-id="${e.id}" style="
             display:flex;flex-direction:column;align-items:center;gap:10px;
             width:118px;padding:20px 8px;border:none;border-radius:16px;
-            background:#FAF7F2;cursor:pointer;font-family:inherit;
+            background:var(--fond, #FAF7F2);cursor:pointer;font-family:inherit;
             transition:transform .1s ease;">
             <span style="width:56px;height:56px;border-radius:50%;background:#D81B7B;color:#fff;
               display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;
               font-family:'Fraunces',serif;">
               ${e.nom.charAt(0).toUpperCase()}
             </span>
-            <span style="font-size:16px;font-weight:600;color:#241A14;">${e.nom}</span>
+            <span style="font-size:16px;font-weight:600;color:var(--texte, #241A14);">${e.nom}</span>
           </button>
         `).join('')}
       </div>
-      <label style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;font-size:15px;color:#241A14;cursor:pointer;">
+      <label style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;font-size:15px;color:var(--texte, #241A14);cursor:pointer;">
         <input type="checkbox" id="rester-connecte" ${resteConnecte() ? 'checked' : ''} style="width:22px;height:22px;accent-color:#D81B7B;">
         C'est mon téléphone : me garder connecté
       </label>
-      <p style="margin:6px 0 0;font-size:12px;color:#6B5B52;">Ne coche pas sur une tablette partagée.</p>
+      <p style="margin:6px 0 0;font-size:12px;color:var(--texte-2, #6B5B52);">Ne coche pas sur une tablette partagée.</p>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -229,12 +229,12 @@ function demanderCodePin(employe, siValide) {
   overlayPin.id = 'overlay-pin';
   overlayPin.style.cssText = 'position:fixed;inset:0;background:rgba(36,26,20,.7);display:flex;align-items:center;justify-content:center;z-index:10001;padding:20px;';
   overlayPin.innerHTML = `
-    <div style="background:#fff;border-radius:18px;padding:28px;max-width:320px;width:100%;text-align:center;">
+    <div style="background:var(--surface, #fff);border-radius:18px;padding:28px;max-width:320px;width:100%;text-align:center;">
       <h2 style="font-family:'Fraunces',serif;margin-top:0;">Code de ${employe.nom}</h2>
-      <input id="saisie-pin" type="password" inputmode="numeric" maxlength="6" style="width:100%;padding:14px;border-radius:10px;border:1px solid #ddd;font-size:22px;text-align:center;letter-spacing:6px;" autofocus>
-      <p id="erreur-pin" style="color:#B00020;font-size:13px;height:16px;margin:8px 0 0;"></p>
+      <input id="saisie-pin" type="password" inputmode="numeric" maxlength="6" style="width:100%;padding:14px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:22px;text-align:center;letter-spacing:6px;" autofocus>
+      <p id="erreur-pin" style="color:var(--rouge-texte, #B00020);font-size:13px;height:16px;margin:8px 0 0;"></p>
       <button id="btn-valider-pin" style="width:100%;border:none;background:#D81B7B;color:#fff;padding:14px;border-radius:12px;font-size:16px;font-weight:600;margin-top:10px;">Valider</button>
-      <button id="btn-annuler-pin" style="width:100%;border:none;background:none;color:#999;padding:10px;margin-top:4px;">Annuler</button>
+      <button id="btn-annuler-pin" style="width:100%;border:none;background:none;color:var(--texte-2, #999);padding:10px;margin-top:4px;">Annuler</button>
     </div>`;
   document.body.appendChild(overlayPin);
 
@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', function () {
   b.title = 'Page précédente';
   b.textContent = '←';
   b.setAttribute('aria-label', 'Page précédente');
-  b.style.cssText = 'width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:#fff;color:#241A14;font-size:24px;font-weight:700;cursor:pointer;padding:0;line-height:1;';
+  b.style.cssText = 'width:44px;height:44px;flex-shrink:0;border-radius:50%;border:none;background:var(--surface, #fff);color:var(--texte, #241A14);font-size:24px;font-weight:700;cursor:pointer;padding:0;line-height:1;';
   b.onclick = function () {
     if (history.length > 1 && document.referrer && document.referrer.indexOf(location.origin) === 0) history.back();
     else location.href = 'index.html';

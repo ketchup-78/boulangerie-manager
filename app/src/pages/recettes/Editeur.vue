@@ -84,7 +84,7 @@ async function enregistrer() {
 
 <template>
   <div :key="version">
-    <div class="haut"><span style="font-size:14px;color:#6B5B52;">{{ entete }}</span><button class="x" @click="emit('fermer')" aria-label="Fermer">✕</button></div>
+    <div class="haut"><span style="font-size:14px;color:var(--texte-2, #6B5B52);">{{ entete }}</span><button class="x" @click="emit('fermer')" aria-label="Fermer">✕</button></div>
     <h2>{{ ed.r.nom }}</h2>
     <div class="alerte-verif">Vérifie les quantités et la méthode avec le PDF avant d'enregistrer. En <b>g</b>, tout est compté (eau et lait aussi : 1 mL = 1 g). Les lignes en orange sont à regarder de près.</div>
     <button v-if="instantane.pdfUrl" class="btn-s" @click="emit('voirPdf', instantane.pdfUrl)"><span class="t-ico"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Voir le PDF</span></button>
@@ -115,7 +115,7 @@ async function enregistrer() {
     <input :value="instantane.nb" inputmode="decimal" placeholder="ex : 20" @input="calcul.nombre_unites = nombreSaisi($event.target.value) || null" style="width:140px;">
     <label>Poids d'une pièce en g (facultatif)</label>
     <input :value="instantane.poids" inputmode="decimal" placeholder="ex : 350" @input="calcul.poids_unite_g = nombreSaisi($event.target.value) || null" style="width:140px;">
-    <div id="msg-editeur" style="color:#B00020;font-weight:600;margin-top:12px;min-height:20px;">{{ msg }}</div>
+    <div id="msg-editeur" style="color:var(--rouge-texte, #B00020);font-weight:600;margin-top:12px;min-height:20px;">{{ msg }}</div>
   </div>
 
   <Teleport to="body">

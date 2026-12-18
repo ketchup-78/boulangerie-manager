@@ -581,7 +581,7 @@ onMounted(() => {
         <div style="margin-top:6px;">
           <p v-if="!matieresPremieres.length" class="empty">Aucune matière première pour l'instant.</p>
           <p v-else-if="!matieresFiltrees.length" class="empty">Aucune matière ne correspond.</p>
-          <div v-for="m in matieresFiltrees" v-else :key="m.id" style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">
+          <div v-for="m in matieresFiltrees" v-else :key="m.id" style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--bordure, #eee);">
             <span>{{ m.nom }}</span>
             <span style="opacity:.7;">{{ prixLisible(m) }}</span>
             <button style="border:none; background:none; font-size:16px; opacity:.4;" @click="supprimerMatiere(m.id)"><Icone e="🗑" /></button>
@@ -681,7 +681,7 @@ onMounted(() => {
           <div class="ligne total"><span>Coût total de la fournée</span><span>{{ resultat.coutTotal.toFixed(2) }} €</span></div>
           <div v-if="resultat.modeVente === 'poids'" class="ligne"><span>Poids total obtenu</span><span>{{ resultat.diviseur }} kg</span></div>
           <div v-else class="ligne"><span>Fait {{ resultat.diviseur }} pain(s){{ resultat.poidsUnite ? ' de ' + resultat.poidsUnite + ' g' : '' }}</span><span></span></div>
-          <div class="ligne total" style="border-top:2px solid #e0dace; margin-top:10px; padding-top:12px;"><span>Coût par {{ resultat.libelleUnite }}</span><span>{{ resultat.coutParUnite.toFixed(2) }} €</span></div>
+          <div class="ligne total" style="border-top:2px solid var(--bordure, #e0dace); margin-top:10px; padding-top:12px;"><span>Coût par {{ resultat.libelleUnite }}</span><span>{{ resultat.coutParUnite.toFixed(2) }} €</span></div>
           <div class="ligne"><span>Marge par {{ resultat.libelleUnite }} ({{ resultat.marge }}%)</span><span>{{ resultat.margeEurosUnite.toFixed(2) }} €</span></div>
           <div class="prix-vente">Prix de vente conseillé : {{ resultat.prixVenteUnite.toFixed(2) }} € / {{ resultat.libelleUnite }}</div>
         </template>
@@ -713,25 +713,25 @@ onMounted(() => {
 </template>
 
 <style>
-.liste-repliee { margin-top: 16px; border-top: 1px solid #F0E9E0; }
+.liste-repliee { margin-top: 16px; border-top: 1px solid var(--bordure, #F0E9E0); }
 .liste-repliee > summary { list-style: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 600; cursor: pointer; }
 .liste-repliee > summary::-webkit-details-marker { display: none; }
-.liste-repliee > summary::after { content: '⌄'; font-size: 22px; color: #6B5B52; transition: transform .2s; }
+.liste-repliee > summary::after { content: '⌄'; font-size: 22px; color: var(--texte-2, #6B5B52); transition: transform .2s; }
 .liste-repliee[open] > summary::after { transform: rotate(180deg); }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 .row { display: flex; gap: 10px; }
 .row > div { flex: 1; }
-button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:active { transform: scale(0.98); }
-button.secondaire { width: 100%; border: 1px solid #ddd; background: #fff; color: var(--ink); padding: 12px; border-radius: 12px; font-size: 14px; margin-top: 8px; font-weight: normal; }
+button.secondaire { width: 100%; border: 1px solid var(--bordure, #ddd); background: var(--surface, #fff); color: var(--ink); padding: 12px; border-radius: 12px; font-size: 14px; margin-top: 8px; font-weight: normal; }
 .ligne-ingredient { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .ligne-ingredient select { flex: 2; }
 .ligne-ingredient input { flex: 1; width: auto; }
 .ligne-ingredient button { border: none; background: none; font-size: 18px; padding: 4px; flex-shrink: 0; }
-.resultat { background: #f7f4ee; border-radius: 14px; padding: 16px; margin-top: 16px; }
+.resultat { background: var(--fond, #f7f4ee); border-radius: 14px; padding: 16px; margin-top: 16px; }
 .resultat .ligne { display: flex; justify-content: space-between; padding: 6px 0; font-size: 15px; }
-.resultat .ligne.total { font-weight: 700; border-top: 1px solid #e0dace; margin-top: 6px; padding-top: 10px; }
+.resultat .ligne.total { font-weight: 700; border-top: 1px solid var(--bordure, #e0dace); margin-top: 6px; padding-top: 10px; }
 .resultat .prix-vente { font-size: 24px; font-weight: 700; color: var(--accent-dark); text-align: center; margin-top: 10px; }
 /* Fiche qu'on glisse vers la gauche : le bouton rouge « Supprimer » est dessous */
 .glisse { position: relative; margin-bottom: 8px; border-radius: 14px; overflow: hidden; background: #C62828; }
@@ -739,12 +739,12 @@ button.secondaire { width: 100%; border: 1px solid #ddd; background: #fff; color
 .glisse .fiche-tuile { position: relative; margin-bottom: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .25s cubic-bezier(.2,.8,.2,1); will-change: transform; }
 .glisse .fiche-tuile.tire { transition: none; }
 @media (prefers-reduced-motion: reduce) { .glisse .fiche-tuile { transition: none; } }
-.aide-glisse { font-size: 13px; color: #6B5B52; margin: -4px 0 10px; }
-.fiche-tuile { width: 100%; text-align: left; background: #fff; border: none; border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.06); cursor: pointer; font-family: inherit; }
+.aide-glisse { font-size: 13px; color: var(--texte-2, #6B5B52); margin: -4px 0 10px; }
+.fiche-tuile { width: 100%; text-align: left; background: var(--surface, #fff); border: none; border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.06); cursor: pointer; font-family: inherit; }
 .fiche-tuile strong { font-family: 'Fraunces', serif; }
 .fiche-tuile small { display: block; opacity: .6; margin-top: 2px; }
 /* Revue d'une facture lue */
-.lf { border-top: 1px solid #eee; padding: 12px 0; }
+.lf { border-top: 1px solid var(--bordure, #eee); padding: 12px 0; }
 .lf.off { opacity: .45; }
 .lf-tete { display: flex; gap: 10px; align-items: center; }
 .lf-tete input[type=checkbox] { width: 24px; height: 24px; flex-shrink: 0; }
@@ -753,6 +753,6 @@ button.secondaire { width: 100%; border: 1px solid #ddd; background: #fff; color
 .lf-ligne input { flex: 1; width: auto; min-width: 0; }
 .lf-ligne select { flex: 1; width: auto; }
 .lf-info { display: block; margin-top: 6px; font-size: 13px; opacity: .75; }
-.lf-info.alerte { color: #B00020; opacity: 1; }
-.avert { background: #FFF6DD; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+.lf-info.alerte { color: var(--rouge-texte, #B00020); opacity: 1; }
+.avert { background: var(--jaune-clair, #FFF6DD); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
 </style>

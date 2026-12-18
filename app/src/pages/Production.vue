@@ -484,16 +484,16 @@ onMounted(() => {
     </div>
   </div>
   <div v-show="signes.length" class="signalements">
-    <div v-for="(s, k) in signes" :key="k"><span class="point" :style="{ background: s.couleur }"></span><b>{{ s.nom }}</b><span style="color:#6B5B52;">{{ s.texte }}</span></div>
+    <div v-for="(s, k) in signes" :key="k"><span class="point" :style="{ background: s.couleur }"></span><b>{{ s.nom }}</b><span style="color:var(--texte-2, #6B5B52);">{{ s.texte }}</span></div>
   </div>
 
   <div class="card" style="padding:6px 22px 10px;">
     <div style="padding:14px 0 8px; display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-      <h2 style="margin:0;">Saisir la production</h2><span style="font-size:14px; color:#6B5B52;">Touche un chiffre pour le changer</span>
+      <h2 style="margin:0;">Saisir la production</h2><span style="font-size:14px; color:var(--texte-2, #6B5B52);">Touche un chiffre pour le changer</span>
     </div>
     <div>
       <LigneProduit v-for="(p, i) in PRODUITS_BOULANGERIE" :key="p.nom" :p="p" :i="i" :ligne="lignes[i]" :pieces="pieces(p, lignes[i])" />
-      <details v-show="fetesVisibles" class="repli" :open="fetesOuvert" style="margin:12px 0 4px; box-shadow:none; background:#FBF6F0;" @toggle="fetesOuvert = $event.target.open">
+      <details v-show="fetesVisibles" class="repli" :open="fetesOuvert" style="margin:12px 0 4px; box-shadow:none; background:var(--fond, #FBF6F0);" @toggle="fetesOuvert = $event.target.open">
         <summary><Icone e="🎄" /> Produits de fêtes <small>&nbsp;· Noël, 31</small></summary>
         <div class="corps">
           <LigneProduit v-for="(p, k) in PRODUITS_FETES" :key="p.nom" :p="p" :i="NB_BASE + k" :ligne="lignes[NB_BASE + k]" :pieces="pieces(p, lignes[NB_BASE + k])" />
@@ -505,19 +505,19 @@ onMounted(() => {
   <details v-if="estChef" class="repli">
     <summary>Message pour Adel</summary>
     <div class="corps">
-      <div v-if="msgAuto.length" style="background:#FFF6DD;border-radius:12px;padding:12px;margin-bottom:14px;font-size:15px;">
+      <div v-if="msgAuto.length" style="background:var(--jaune-clair, #FFF6DD);border-radius:12px;padding:12px;margin-bottom:14px;font-size:15px;">
         <b>Prévu pour 13h30 :</b>
         <div v-for="m in msgAuto" :key="m.id" style="margin-top:8px;">
-          {{ texteMessageAdel(m) }}<template v-if="m.note"><br><small style="opacity:.65;">{{ m.note }}</small></template>{{ ' ' }}<button style="margin-left:8px;border:none;background:#eee;border-radius:8px;padding:6px 10px;" @click="supprimerMessageAdel(m.id)">Supprimer</button>
+          {{ texteMessageAdel(m) }}<template v-if="m.note"><br><small style="opacity:.65;">{{ m.note }}</small></template>{{ ' ' }}<button style="margin-left:8px;border:none;background:var(--surface-2, #eee);border-radius:8px;padding:6px 10px;" @click="supprimerMessageAdel(m.id)">Supprimer</button>
         </div>
       </div>
       <label style="font-size:14px;opacity:.7;">Pour le jour</label>
-      <input v-model="msg.date" type="date" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;margin:4px 0 14px;box-sizing:border-box;">
+      <input v-model="msg.date" type="date" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;margin:4px 0 14px;box-sizing:border-box;">
       <div class="ligne-produit"><span>Tradition <small style="opacity:.6;">(bacs)</small></span><input v-model="msg.tradition" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
       <div class="ligne-produit"><span>Graines <small style="opacity:.6;">(bacs)</small></span><input v-model="msg.graines" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
       <div class="ligne-produit"><span>Héritage <small style="opacity:.6;">(bacs)</small></span><input v-model="msg.heritage" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></div>
       <label style="font-size:14px;opacity:.7;">Message (facultatif)</label>
-      <input v-model="msg.note" type="text" placeholder="Ex : pense à bien fariner" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px;margin:4px 0 14px;box-sizing:border-box;"> <button class="primary" @click="envoyerMessageAdel">Envoyer à Adel</button>
+      <input v-model="msg.note" type="text" placeholder="Ex : pense à bien fariner" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;margin:4px 0 14px;box-sizing:border-box;"> <button class="primary" @click="envoyerMessageAdel">Envoyer à Adel</button>
       <div style="text-align:center;font-weight:600;margin-top:10px;min-height:22px;" :style="{ color: msgRetour.couleur }"><Icone v-if="msgRetour.ok" e="✅" /> {{ msgRetour.texte }}</div>
     </div>
   </details>
@@ -533,10 +533,10 @@ onMounted(() => {
         <template v-else-if="cuitContenu">
           <p style="font-size:42px;font-weight:700;margin:0;font-family:'Fraunces',serif;">{{ cuitContenu.total }} <small style="font-size:16px;font-weight:400;opacity:.6;">traditions cuites <span style="font-size:15px;">{{ bacs(cuitContenu.total) }}</span></small></p>
           <div style="margin-top:10px;">
-            <div v-for="l in cuitContenu.lignes" :key="l.titre" style="padding:10px 0;border-top:1px solid #f0ebe3;">
-              <b>{{ l.titre }}</b> : {{ l.faites }} faites {{ bacs(l.faites) }}<template v-if="l.cassees">, <span style="color:#B00020;font-weight:700;">{{ l.cassees }} cassées {{ bacs(l.cassees) }}</span></template>, donc <b>{{ l.faites - l.cassees }} cuites</b> {{ bacs(l.faites - l.cassees) }}
-              <div v-if="l.cassees" style="margin-top:4px;color:#B00020;font-weight:600;">➜ prévoir {{ l.cassees }} de moins {{ bacs(l.cassees) }} le même jour la semaine prochaine</div>
-              <div v-if="l.manque" style="margin-top:4px;color:#A8135E;font-weight:700;"><Icone e="⚠" /> Il a manqué {{ l.manque }} {{ bacs(l.manque) }} ➜ prévoir {{ l.manque }} de plus {{ bacs(l.manque) }} le même jour la semaine prochaine</div>
+            <div v-for="l in cuitContenu.lignes" :key="l.titre" style="padding:10px 0;border-top:1px solid var(--bordure, #f0ebe3);">
+              <b>{{ l.titre }}</b> : {{ l.faites }} faites {{ bacs(l.faites) }}<template v-if="l.cassees">, <span style="color:var(--rouge-texte, #B00020);font-weight:700;">{{ l.cassees }} cassées {{ bacs(l.cassees) }}</span></template>, donc <b>{{ l.faites - l.cassees }} cuites</b> {{ bacs(l.faites - l.cassees) }}
+              <div v-if="l.cassees" style="margin-top:4px;color:var(--rouge-texte, #B00020);font-weight:600;">➜ prévoir {{ l.cassees }} de moins {{ bacs(l.cassees) }} le même jour la semaine prochaine</div>
+              <div v-if="l.manque" style="margin-top:4px;color:var(--accent-texte, #A8135E);font-weight:700;"><Icone e="⚠" /> Il a manqué {{ l.manque }} {{ bacs(l.manque) }} ➜ prévoir {{ l.manque }} de plus {{ bacs(l.manque) }} le même jour la semaine prochaine</div>
             </div>
           </div>
         </template>
@@ -550,7 +550,7 @@ onMounted(() => {
       <p style="opacity:.6; font-size:13px; margin-top:0;">Boulangerie</p>
       <template v-for="l in docJour.lignes" :key="l.nom">
         <div class="ligne-doc"><span>{{ l.nom }}</span><strong>{{ l.texte }}</strong></div>
-        <div v-if="l.alertes" style="font-size:13px;color:#B00020;font-weight:600;padding:0 0 6px;"><Icone e="⚠" /> {{ l.alertes }}</div>
+        <div v-if="l.alertes" style="font-size:13px;color:var(--rouge-texte, #B00020);font-weight:600;padding:0 0 6px;"><Icone e="⚠" /> {{ l.alertes }}</div>
       </template>
     </template>
   </div>
@@ -562,7 +562,7 @@ onMounted(() => {
       <p style="opacity:.6; font-size:13px; margin-top:0;">Boulangerie</p>
       <template v-for="l in moisDoc.lignes" :key="l.nom">
         <div class="ligne-doc"><span>{{ l.nom }}</span><strong>{{ l.texte }}</strong></div>
-        <div v-if="l.alertes" style="font-size:13px;color:#B00020;font-weight:600;padding:0 0 6px;"><Icone e="⚠" /> {{ l.alertes }}</div>
+        <div v-if="l.alertes" style="font-size:13px;color:var(--rouge-texte, #B00020);font-weight:600;padding:0 0 6px;"><Icone e="⚠" /> {{ l.alertes }}</div>
       </template>
       <p v-if="!moisDoc.lignes.length" style="opacity:.5;">Aucune donnée pour ce mois.</p>
     </template>
@@ -588,7 +588,7 @@ onMounted(() => {
   </div>
 
   <Teleport to="body">
-    <div id="ok-prod" :style="{ display: message.visible ? 'block' : 'none', color: message.bon ? '#2E7D32' : '#B00020' }"><Icone v-if="message.bon" e="✅" /> {{ message.texte }}</div>
+    <div id="ok-prod" :style="{ display: message.visible ? 'block' : 'none', color: message.bon ? 'var(--vert-texte, #2E7D32)' : 'var(--rouge-texte, #B00020)' }"><Icone v-if="message.bon" e="✅" /> {{ message.texte }}</div>
     <div class="barre-bas">
       <button class="enreg" @click="enregistrerProduction">Enregistrer</button>
       <button class="sec" @click="basculerDocument">Voir le document</button>
@@ -614,74 +614,74 @@ main { padding-bottom: 130px; }
 header a { color: #fff; opacity: .7; text-decoration: none; font-size: 13px; }
 .ligne-produit { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ligne-produit span { flex: 1; }
-.bloc-produit { border-top: 1px solid #F0E9E0; padding: 6px 0 4px; }
+.bloc-produit { border-top: 1px solid var(--bordure, #F0E9E0); padding: 6px 0 4px; }
 .bloc-produit:first-child { border-top: none; }
 .bloc-produit .ligne-produit { margin-bottom: 0; min-height: 52px; }
 .bloc-produit .nom { display: flex; align-items: center; gap: 12px; flex: 1; font-size: 17px; font-weight: 600; }
-.bloc-produit .nom small { font-size: 13px; font-weight: 400; color: #6B5B52; }
-.ligne-produit .point, .point { flex: none !important; width: 10px; height: 10px; border-radius: 50%; background: #CFC4B8; flex-shrink: 0; }
+.bloc-produit .nom small { font-size: 13px; font-weight: 400; color: var(--texte-2, #6B5B52); }
+.ligne-produit .point, .point { flex: none !important; width: 10px; height: 10px; border-radius: 50%; background: var(--bordure, #CFC4B8); flex-shrink: 0; }
 .point.ok { background: #2E7D32; }
 .nb-pieces { font-size: 14px; font-weight: 600; color: var(--accent-dark); padding: 0 0 2px 22px; min-height: 0; }
 .nb-pieces:empty { display: none; }
-.btn-alertes { border: none; background: none; color: #7A6A60; font-size: 13px; padding: 4px 0 6px 22px; min-height: 36px; cursor: pointer; }
-.btn-alertes.actif { color: #B00020; font-weight: 700; background: #FDE8EA; border-radius: 99px; padding: 6px 12px; margin: 0 0 6px 22px; min-height: 32px; }
-.zone-alertes { background: #FBF6F0; border-radius: 12px; padding: 10px 12px; margin: 2px 0 8px; }
+.btn-alertes { border: none; background: none; color: var(--texte-2, #7A6A60); font-size: 13px; padding: 4px 0 6px 22px; min-height: 36px; cursor: pointer; }
+.btn-alertes.actif { color: var(--rouge-texte, #B00020); font-weight: 700; background: var(--rouge-clair, #FDE8EA); border-radius: 99px; padding: 6px 12px; margin: 0 0 6px 22px; min-height: 32px; }
+.zone-alertes { background: var(--fond, #FBF6F0); border-radius: 12px; padding: 10px 12px; margin: 2px 0 8px; }
 .zone-alertes label { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 6px 0; }
 .zone-alertes input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; }
-.zone-alertes input[type=time] { width: auto; padding: 8px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; }
-.ligne-produit input { width: 110px; height: 44px; text-align: center; padding: 0 8px; border-radius: 12px; border: 1px solid #E2D8CD; background: #F7F2EC; font-size: 18px; font-weight: 700; color: var(--ink); }
-.ligne-produit input:focus { background: #fff; border-color: var(--accent); outline: none; }
+.zone-alertes input[type=time] { width: auto; padding: 8px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; }
+.ligne-produit input { width: 110px; height: 44px; text-align: center; padding: 0 8px; border-radius: 12px; border: 1px solid var(--bordure, #E2D8CD); background: var(--fond, #F7F2EC); font-size: 18px; font-weight: 700; color: var(--ink); }
+.ligne-produit input:focus { background: var(--surface, #fff); border-color: var(--accent); outline: none; }
 #jour-cuit-reel { margin-bottom: 8px; }
 /* Vue d'ensemble */
 .jour-nav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 16px; gap: 10px; }
-.jour-choix { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 14px; padding: 5px; box-shadow: 0 1px 2px rgba(42,29,24,.08); }
+.jour-choix { display: flex; align-items: center; gap: 4px; background: var(--surface, #fff); border-radius: 14px; padding: 5px; box-shadow: 0 1px 2px rgba(42,29,24,.08); }
 .jour-choix button { width: 44px; height: 44px; border: none; background: none; border-radius: 10px; font-size: 22px; color: var(--ink); padding: 0; }
 .jour-choix .jour-label { position: relative; min-width: 116px; text-align: center; font-weight: 600; font-size: 16px; }
 .jour-choix .jour-label input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
-.kpi { border-radius: 20px; padding: 16px 18px; background: #fff; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
-.kpi .t { font-size: 13px; font-weight: 600; color: #6B5B52; }
+.kpi { border-radius: 20px; padding: 16px 18px; background: var(--surface, #fff); box-shadow: 0 1px 2px rgba(42,29,24,.06); }
+.kpi .t { font-size: 13px; font-weight: 600; color: var(--texte-2, #6B5B52); }
 .kpi .v { font-family: 'Fraunces', serif; font-size: 42px; font-weight: 600; line-height: 1.05; margin-top: 4px; }
-.kpi .v small { font-size: 20px; color: #6B5B52; font-weight: 600; }
-.kpi .s { font-size: 13px; margin-top: 2px; color: #6B5B52; }
-.kpi.sombre { background: #2A1D18; color: #F7F2EC; }
+.kpi .v small { font-size: 20px; color: var(--texte-2, #6B5B52); font-weight: 600; }
+.kpi .s { font-size: 13px; margin-top: 2px; color: var(--texte-2, #6B5B52); }
+.kpi.sombre { background: var(--sombre, #2A1D18); color: #F7F2EC; }
 .kpi.sombre .t, .kpi.sombre .s { color: #F7F2EC; opacity: .85; }
-.kpi.alerte { background: #FDE8EA; }
-.kpi.alerte .t, .kpi.alerte .v, .kpi.alerte .s { color: #8A1020; }
-.kpi .barre { height: 8px; border-radius: 99px; background: #EBE3D9; margin-top: 10px; }
+.kpi.alerte { background: var(--rouge-clair, #FDE8EA); }
+.kpi.alerte .t, .kpi.alerte .v, .kpi.alerte .s { color: var(--rouge-texte, #8A1020); }
+.kpi .barre { height: 8px; border-radius: 99px; background: var(--surface-2, #EBE3D9); margin-top: 10px; }
 .kpi .barre i { display: block; height: 8px; border-radius: 99px; background: var(--accent); }
-.signalements { background: #fff; border-radius: 16px; padding: 12px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
+.signalements { background: var(--surface, #fff); border-radius: 16px; padding: 12px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
 .signalements div { display: flex; align-items: center; gap: 12px; font-size: 16px; padding: 4px 0; }
-.repli { background: #fff; border-radius: 18px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
+.repli { background: var(--surface, #fff); border-radius: 18px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
 .repli > summary { list-style: none; min-height: 60px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; cursor: pointer; }
 .repli > summary::-webkit-details-marker { display: none; }
-.repli > summary::after { content: '⌄'; font-size: 22px; color: #6B5B52; transition: transform .2s; }
+.repli > summary::after { content: '⌄'; font-size: 22px; color: var(--texte-2, #6B5B52); transition: transform .2s; }
 .repli[open] > summary::after { transform: rotate(180deg); }
-.repli > summary small { font-weight: 500; color: #6B5B52; font-size: 13px; }
+.repli > summary small { font-weight: 500; color: var(--texte-2, #6B5B52); font-size: 13px; }
 .repli > .corps { padding: 0 22px 20px; }
 /* Barre du bas, message et feuille « Plus d'actions » */
-.barre-bas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #FAF7F2 70%, rgba(250,247,242,0)); display: flex; gap: 10px; max-width: 700px; margin: 0 auto; }
+.barre-bas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 14px 20px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--fond, #FAF7F2) 70%, rgba(250,247,242,0)); display: flex; gap: 10px; max-width: 700px; margin: 0 auto; }
 .barre-bas button { height: 56px; border-radius: 18px; font-size: 16px; font-weight: 600; margin: 0; }
 .barre-bas .enreg { flex: 1; border: none; background: var(--accent); color: #fff !important; font-weight: 700; font-size: 18px; box-shadow: 0 8px 20px rgba(216,27,123,.28); }
-.barre-bas .sec { padding: 0 18px; border: 1px solid #E2D8CD; background: #fff; color: var(--ink) !important; }
+.barre-bas .sec { padding: 0 18px; border: 1px solid var(--bordure, #E2D8CD); background: var(--surface, #fff); color: var(--ink) !important; }
 .barre-bas .plus { width: 56px; padding: 0; font-size: 26px; line-height: 1; color: var(--ink) !important; }
-#ok-prod { position: fixed; left: 20px; right: 20px; bottom: 92px; z-index: 31; max-width: 660px; margin: 0 auto; text-align: center; font-weight: 600; border-radius: 14px; padding: 12px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+#ok-prod { position: fixed; left: 20px; right: 20px; bottom: 92px; z-index: 31; max-width: 660px; margin: 0 auto; text-align: center; font-weight: 600; border-radius: 14px; padding: 12px; background: var(--surface, #fff); box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 #feuille-plus { position: fixed; inset: 0; z-index: 40; background: rgba(36,26,20,.4); align-items: flex-end; justify-content: center; }
-#feuille-plus .feuille { background: #fff; width: 100%; max-width: 700px; border-radius: 24px 24px 0 0; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); }
+#feuille-plus .feuille { background: var(--surface, #fff); width: 100%; max-width: 700px; border-radius: 24px 24px 0 0; padding: 18px 20px calc(24px + env(safe-area-inset-bottom)); }
 #feuille-plus button.secondaire { margin-top: 10px; min-height: 52px; }
-button.primary { margin-top: 10px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
-button.secondaire { margin-top: 10px; width: 100%; border: 1px solid #ddd; background: #fff; color: var(--ink); padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+button.primary { margin-top: 10px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.secondaire { margin-top: 10px; width: 100%; border: 1px solid var(--bordure, #ddd); background: var(--surface, #fff); color: var(--ink); padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 button.primary:active, button.secondaire:active { transform: scale(0.98); }
 /* Historique */
 .onglets { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; }
-.onglet { flex: 0 0 auto; border: 1px solid #ddd; background: #fff; color: var(--ink); padding: 10px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.onglet.actif { background: var(--ink); color: #fff; border-color: var(--ink); }
-.jour-histo { padding: 8px 0; border-bottom: 1px solid #f0ebe3; font-size: 14px; }
+.onglet { flex: 0 0 auto; border: 1px solid var(--bordure, #ddd); background: var(--surface, #fff); color: var(--ink); padding: 10px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.onglet.actif { background: var(--sombre, var(--sombre, var(--ink))); color: #fff; border-color: var(--ink); }
+.jour-histo { padding: 8px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 14px; }
 .jour-histo:last-child { border-bottom: none; }
 .jour-histo b { display: block; margin-bottom: 2px; }
-.document { border: 1px solid #eee; border-radius: 12px; padding: 18px; margin-top: 16px; }
+.document { border: 1px solid var(--bordure, #eee); border-radius: 12px; padding: 18px; margin-top: 16px; }
 .document h3 { font-family: 'Fraunces', serif; margin: 0 0 4px; }
-.document .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0ebe3; font-size: 14px; }
+.document .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 14px; }
 .document .ligne-doc:last-child { border-bottom: none; }
-#contenu-cuit-reel .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0ebe3; font-size: 16px; }
+#contenu-cuit-reel .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 16px; }
 </style>

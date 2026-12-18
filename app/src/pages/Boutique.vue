@@ -117,14 +117,14 @@ onMounted(async () => {
     <h3 style="font-family:'Fraunces',serif; font-size:16px; margin:20px 0 8px;"><Icone e="🛒" /> Panier</h3>
     <div id="panier-commande">
       <p v-if="!panier.length" class="empty">Aucun produit ajouté. Choisis-les dans le catalogue.</p>
-      <div v-for="(item, i) in panier" :key="item.produit + item.atelier" style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eee;">
+      <div v-for="(item, i) in panier" :key="item.produit + item.atelier" style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--bordure, #eee);">
         <span style="flex:1;">{{ item.produit }} <small style="opacity:.5;"><Icone :e="item.atelier === 'patisserie' ? '🧁' : '🍞'" /></small></span>
-        <input type="text" inputmode="decimal" autocomplete="off" :value="item.quantite" style="width:60px; padding:8px; border-radius:8px; border:1px solid #ddd; text-align:center;" @change="item.quantite = quantiteSaisie($event.target.value)">
+        <input type="text" inputmode="decimal" autocomplete="off" :value="item.quantite" style="width:60px; padding:8px; border-radius:8px; border:1px solid var(--bordure, #ddd); text-align:center;" @change="item.quantite = quantiteSaisie($event.target.value)">
         <button aria-label="Retirer" style="border:none; background:none; font-size:18px; width:44px; height:44px; padding:0;" @click="panier.splice(i, 1)"><Icone e="🗑️" /></button>
       </div>
     </div>
 
-    <button style="width:100%; border:none; background:var(--ink); color:#fff; padding:14px; border-radius:12px; font-size:15px; font-weight:600; margin-top:6px;" @click="catalogueOuvert = true"><Icone e="🖼️" /> Parcourir le catalogue</button>
+    <button style="width:100%; border:none; background:var(--sombre, var(--sombre, var(--ink))); color:#fff; padding:14px; border-radius:12px; font-size:15px; font-weight:600; margin-top:6px;" @click="catalogueOuvert = true"><Icone e="🖼️" /> Parcourir le catalogue</button>
 
     <button class="primary" @click="validerCommande">Valider la commande</button>
   </div>
@@ -164,34 +164,34 @@ onMounted(async () => {
 <style>
 /* Styles repris de l'ancienne page boutique.html */
 :root { --success: #16803C; }
-header { background: var(--ink); color: #fff; padding: 22px 20px; display: flex; align-items: center; justify-content: space-between; }
+header { background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 22px 20px; display: flex; align-items: center; justify-content: space-between; }
 header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 22px; }
 header a { color: #fff; opacity: .7; text-decoration: none; font-size: 13px; }
 main { padding: 20px; max-width: 700px; margin: auto; }
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
 label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
-input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+input, select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 15px; font-family: inherit; }
 input[type="date"] { max-width: 100%; min-width: 0; box-sizing: border-box; }
 .row { display: flex; gap: 10px; }
 .row > div { flex: 1; }
-button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary { margin-top: 16px; width: 100%; border: none; background: var(--accent); color: var(--texte, #241A14); padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
 button.primary:active { transform: scale(0.98); }
-.bouton-section { display: block; width: 100%; border: none; background: var(--ink); color: #fff; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 600; font-family: 'Fraunces', serif; margin-bottom: 14px; text-align: left; text-decoration: none; box-sizing: border-box; }
+.bouton-section { display: block; width: 100%; border: none; background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 18px; border-radius: 16px; font-size: 16px; font-weight: 600; font-family: 'Fraunces', serif; margin-bottom: 14px; text-align: left; text-decoration: none; box-sizing: border-box; }
 .bouton-section:active { transform: scale(0.98); }
 .raccourci { flex: 1; background: var(--surface); border: none; border-radius: 14px; padding: 14px 6px; text-decoration: none; color: var(--ink); text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.06); display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
 .raccourci:active { transform: scale(0.97); }
-.commande { padding: 14px 0; border-bottom: 1px solid #eee; }
+.commande { padding: 14px 0; border-bottom: 1px solid var(--bordure, #eee); }
 .commande:last-child { border-bottom: none; }
 .commande-top { display: flex; justify-content: space-between; align-items: center; }
 .commande-top strong { font-size: 15px; }
 .commande small { opacity: .6; }
 .statut { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
-.statut.a_faire { background: #FBE4F0; color: #8C1250; }
-.statut.en_cours { background: #dcebf7; color: #1a5a8a; }
-.statut.pret { background: #dcf3e3; color: var(--success); }
-.statut.recupere { background: #eee; color: #888; }
-.statut.annule { background: #f4e4e4; color: #999; text-decoration: line-through; }
+.statut.a_faire { background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #8C1250); }
+.statut.en_cours { background: var(--bleu-clair, #dcebf7); color: var(--bleu-texte, #1a5a8a); }
+.statut.pret { background: var(--vert-clair, #dcf3e3); color: var(--success); }
+.statut.recupere { background: var(--surface-2, #eee); color: var(--texte-2, #888); }
+.statut.annule { background: var(--rouge-clair, #f4e4e4); color: var(--texte-2, #999); text-decoration: line-through; }
 select.statut-select { margin-top: 8px; font-size: 13px; padding: 6px; }
 .empty { opacity: .5; font-size: 14px; padding: 10px 0; }
 /* Boutons ◀ ▶ des semaines : même taille de doigt qu'avant (règle de theme.css basée sur onclick) */

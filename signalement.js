@@ -16,13 +16,13 @@ function installerSignalement(idCarte) {
   carte.innerHTML = `
     <h2>⚠️ Un produit a manqué ou été en trop ?</h2>
     <p style="margin:0 0 12px;font-size:14px;opacity:.7;">Facultatif. Ça sert à mieux prévoir les prochaines fois.</p>
-    <select id="sig-produit" style="width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;font-size:17px;margin-bottom:10px;"></select>
+    <select id="sig-produit" style="width:100%;padding:14px;border-radius:12px;border:1px solid var(--bordure, #ddd);font-size:17px;margin-bottom:10px;"></select>
     <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <button type="button" id="sig-btn-manque" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:16px;font-weight:600;">Ça a manqué</button>
-      <button type="button" id="sig-btn-trop" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:16px;font-weight:600;">Il y en a eu trop</button>
+      <button type="button" id="sig-btn-manque" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid var(--bordure, #ddd);background:var(--surface, #fff);font-size:16px;font-weight:600;">Ça a manqué</button>
+      <button type="button" id="sig-btn-trop" style="flex:1;padding:14px 8px;border-radius:12px;border:2px solid var(--bordure, #ddd);background:var(--surface, #fff);font-size:16px;font-weight:600;">Il y en a eu trop</button>
     </div>
     <label id="sig-ligne-heure" style="display:none;align-items:center;gap:10px;margin-bottom:10px;font-size:16px;">Vers quelle heure ?
-      <input type="time" id="sig-heure" style="width:auto;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:17px;"></label>
+      <input type="time" id="sig-heure" style="width:auto;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:17px;"></label>
     <button type="button" class="primary" id="sig-noter">Noter</button>
     <p id="sig-retour" style="text-align:center;font-weight:600;min-height:22px;margin:10px 0 0;"></p>
     <div id="sig-liste"></div>`;
@@ -51,12 +51,12 @@ function installerSignalement(idCarte) {
       if (l.manque) morceaux.push('manqué' + (l.manque_heure ? ' vers ' + l.manque_heure.replace(':', 'h') : ''));
       if (l.trop) morceaux.push('trop');
       const ligne = document.createElement('div');
-      ligne.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #eee;font-size:15px;';
+      ligne.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bordure, #eee);font-size:15px;';
       const txt = document.createElement('span');
       txt.textContent = l.produit + ' : ' + morceaux.join(' · ');
       const retirer = document.createElement('button');
       retirer.type = 'button'; retirer.textContent = 'Retirer';
-      retirer.style.cssText = 'border:1px solid #ddd;background:#fff;border-radius:10px;padding:10px 14px;font-size:14px;min-height:44px;flex-shrink:0;';
+      retirer.style.cssText = 'border:1px solid var(--bordure, #ddd);background:var(--surface, #fff);border-radius:10px;padding:10px 14px;font-size:14px;min-height:44px;flex-shrink:0;';
       retirer.onclick = async () => {
         const { error } = await supabaseClient.from('production_jour').update({ manque: false, manque_heure: null, trop: false }).eq('id', l.id);
         if (error) dire('⚠️ Pas retiré : ' + error.message, false); else lister();
