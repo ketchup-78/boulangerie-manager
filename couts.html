@@ -47,6 +47,12 @@
   .resultat .ligne{display:flex; justify-content:space-between; padding:6px 0; font-size:15px;}
   .resultat .ligne.total{font-weight:700; border-top:1px solid #e0dace; margin-top:6px; padding-top:10px;}
   .resultat .prix-vente{font-size:24px; font-weight:700; color:var(--accent-dark); text-align:center; margin-top:10px;}
+  .glisse{position:relative; margin-bottom:8px; border-radius:14px; overflow:hidden; background:#C62828;}
+  .glisse .sup-fiche{position:absolute; right:0; top:0; bottom:0; width:104px; border:none; background:#C62828; color:#fff; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .glisse .fiche-tuile{position:relative; margin-bottom:0; touch-action:pan-y; transition:transform .25s cubic-bezier(.2,.8,.2,1); will-change:transform;}
+  .glisse .fiche-tuile.tire{transition:none;}
+  @media (prefers-reduced-motion:reduce){.glisse .fiche-tuile{transition:none;}}
+  .aide-glisse{font-size:13px; color:#6B5B52; margin:-4px 0 10px;}
   .fiche-tuile{width:100%; text-align:left; background:#fff; border:none; border-radius:14px; padding:14px 16px; margin-bottom:8px; box-shadow:0 2px 8px rgba(0,0,0,.06); cursor:pointer; font-family:inherit;}
   .fiche-tuile strong{font-family:'Fraunces',serif;}
   .fiche-tuile small{display:block; opacity:.6; margin-top:2px;}
@@ -642,7 +648,8 @@ async function chargerFiches() {
   if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
   if (!data || data.length === 0) { conteneur.innerHTML = '<p class="empty">Aucune fiche enregistrée pour l\'instant.</p>'; return; }
 
-  conteneur.innerHTML = data.map(f => {
+  fichesCout = data;
+  conteneur.innerHTML = '<p class="aide-glisse">Glisse une fiche vers la gauche pour la supprimer.</p>' + data.map((f, i) => {
     const coutTotal = (f.lignes || []).reduce((s, l) => s + l.cout, 0);
     const diviseur = f.nombre_unites || 1;
     const coutParUnite = coutTotal / diviseur;
@@ -650,12 +657,64 @@ async function chargerFiches() {
     const libelle = f.mode_vente === 'poids' ? 'kg' : 'pain';
     const descQuantite = f.mode_vente === 'poids' ? diviseur + ' kg obtenus' : diviseur + ' pain(s)';
     return `
-      <button class="fiche-tuile" onclick='chargerFicheExistante(${JSON.stringify(f)})'>
-        <strong>${f.nom_produit}</strong>
-        <small>${descQuantite} · Coût/${libelle} ${coutParUnite.toFixed(2)} € · Marge ${f.marge_pourcentage}% · Vente conseillée ${prixVenteUnite.toFixed(2)} € / ${libelle}</small>
-      </button>
+      <div class="glisse">
+        <button class="sup-fiche" onclick="supprimerFiche(${i})" tabindex="-1">Supprimer</button>
+        <button class="fiche-tuile" data-i="${i}">
+          <strong>${echapper(f.nom_produit)}</strong>
+          <small>${descQuantite} · Coût/${libelle} ${coutParUnite.toFixed(2)} € · Marge ${f.marge_pourcentage}% · Vente conseillée ${prixVenteUnite.toFixed(2)} € / ${libelle}</small>
+        </button>
+      </div>
     `;
   }).join('');
+  conteneur.querySelectorAll('.fiche-tuile').forEach(activerGlisse);
+}
+
+// ---------- Glisser vers la gauche pour supprimer une fiche ----------
+let fichesCout = [], tuileOuverte = null;
+const LARGEUR_SUP = 104;
+function fermerTuile(t) { if (t) { t.style.transform = ''; t.dataset.ouvert = ''; } if (tuileOuverte === t) tuileOuverte = null; }
+function activerGlisse(tuile) {
+  let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false;
+  tuile.addEventListener('pointerdown', e => {
+    x0 = e.clientX; y0 = e.clientY; base = tuile.dataset.ouvert ? -LARGEUR_SUP : 0; dx = 0; actif = true; decide = false; glisse = false;
+  });
+  tuile.addEventListener('pointermove', e => {
+    if (!actif) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!decide && Math.abs(mx) + Math.abs(my) > 10) { decide = true; glisse = Math.abs(mx) > Math.abs(my); if (glisse) { tuile.setPointerCapture(e.pointerId); tuile.classList.add('tire'); if (tuileOuverte && tuileOuverte !== tuile) fermerTuile(tuileOuverte); } }
+    if (!glisse) return;
+    dx = mx;
+    let pos = base + dx;
+    if (pos > 0) pos = pos * 0.25;                         // résiste vers la droite
+    if (pos < -LARGEUR_SUP) pos = -LARGEUR_SUP + (pos + LARGEUR_SUP) * 0.25; // résiste au-delà du bouton
+    tuile.style.transform = `translateX(${pos}px)`;
+  });
+  const fin = () => {
+    if (!actif) return;
+    actif = false;
+    tuile.classList.remove('tire');
+    if (!glisse) return;
+    const ouvrir = base + dx < -LARGEUR_SUP / 2;
+    tuile.style.transform = ouvrir ? `translateX(${-LARGEUR_SUP}px)` : '';
+    tuile.dataset.ouvert = ouvrir ? '1' : '';
+    tuileOuverte = ouvrir ? tuile : (tuileOuverte === tuile ? null : tuileOuverte);
+  };
+  tuile.addEventListener('pointerup', fin);
+  tuile.addEventListener('pointercancel', fin);
+  tuile.addEventListener('click', e => {
+    if (glisse) { glisse = false; return; }                 // fin d'un glissement : pas d'ouverture
+    if (tuile.dataset.ouvert) { fermerTuile(tuile); return; } // touche une fiche ouverte : elle se referme
+    if (tuileOuverte) { fermerTuile(tuileOuverte); return; }
+    chargerFicheExistante(fichesCout[Number(tuile.dataset.i)]);
+  });
+}
+async function supprimerFiche(i) {
+  const f = fichesCout[i];
+  if (!f) return;
+  const { error } = await supabaseClient.from('fiches_cout').delete().eq('id', f.id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  tuileOuverte = null;
+  chargerFiches();
 }
 
 function chargerFicheExistante(fiche) {
