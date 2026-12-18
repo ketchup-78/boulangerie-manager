@@ -378,7 +378,7 @@ function ouvrirCalculateur(r) {
   const puces = m.puces;
   ouvrirPanneau(`
     <h2 style="margin-top:20px;">${echapperTexte(r.nom)}</h2>
-    <p class="sous">Fiche de base : ${m.bacs ? fmtN(kgBase, 2) + ' bac' + (kgBase > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + (farineG(c) ? 'farine' : 'pâte')}${m.secNb ? ' · ' + fmtN(Math.round(m.secNb * 10) / 10, 1) + ' ' + m.secNom : ''}</p>
+    <p class="sous">Fiche de base : ${m.bacs ? fmtN(kgBase, 2) + ' bac' + (kgBase > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + (farineG(c) ? nomBase(c) : 'pâte')}${m.secNb ? ' · ' + fmtN(Math.round(m.secNb * 10) / 10, 1) + ' ' + m.secNom : ''}</p>
     ${r.photo_url && !mouleDe(r) ? `<img class="photo-moule" src="${r.photo_url}" alt="Photo : ${echapperTexte(r.nom)}" onclick="agrandir(this.src)">` : ''}
     <div class="saisie-kg">
       <label for="kg-voulu">${m.question}</label>
@@ -389,7 +389,7 @@ function ouvrirCalculateur(r) {
     </div>
     <div class="card" style="padding:6px 22px 16px;"><div id="res-calcul"></div></div>
     <div id="note-calcul" style="font-size:13px; color:#6B5B52; margin:0 4px 14px;"></div>
-    ${(c.methode || []).length ? `<div class="card" style="padding:8px 22px 18px;"><h2 style="margin:14px 0 4px;">Méthode</h2><p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>${c.methode.map((e, i) => `<div class="etape"><span class="num">${i + 1}</span><span>${echapperTexte(e)}${i === etapeMoule(c, r) ? vignetteMoule(r) : ''}</span></div>`).join('')}${etapeMoule(c, r) === -2 ? vignetteMoule(r) : ''}</div>` : (mouleDe(r) ? `<div class="card" style="padding:4px 22px 16px;">${vignetteMoule(r)}</div>` : '')}`,
+    <div id="zone-methode"></div>`,
     `${r.pdf_url ? '<button onclick="voirPdf(recetteCalc.pdf_url)"><span class="t-ico"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Fiche PDF</span></button>' : ''}${estChef ? '<button onclick="corrigerCalcul()"><span class="t-ico"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg>Corriger</span></button>' : ''}<button class="go" onclick="fermerPanneau()">Fermer</button>`);
   majCalcul();
 }
@@ -411,12 +411,13 @@ function majCalcul() {
   afficherCalcul(kg === null || !base ? null : kg * 1000 / base);
 }
 // Le calcul se fait sur la farine (toutes les lignes « farine » en g) ; sans farine, sur le poids de pâte
-function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /farine/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
+function nomBase(c) { return (c.lignes || []).some(l => /mella/i.test(l.nom)) ? 'Mella' : 'farine'; }
+function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /farine|mella/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
 function baseCalcul(c) { return farineG(c) || totalPateG(c); }
 // Les graines et l'héritage se comptent en bacs (1 bac = 7 kg de pâte) ; la tradition, en kilos de farine
 const G_PAR_BAC = 7000;
 // Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
-const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4] };
+const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4], 'viennoise': [7, 10] };
 function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
 function modeSaisie(r) {
   const c = r.calcul;
@@ -424,12 +425,13 @@ function modeSaisie(r) {
     return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8], secNb: Number(c.nombre_unites) || 0, secNom: 'pains' };
   }
   const f = farineG(c), tradi = /^tradition$/.test(sansAccent(r.nom).trim());
-  return { bacs: false, question: 'Combien de kilos de ' + (f ? 'farine' : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: PUCES_RECETTE[sansAccent(r.nom).trim()] || [1, 2, 5, 10, 20],
+  return { bacs: false, question: 'Combien de kilos de ' + (f ? nomBase(c) : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: PUCES_RECETTE[sansAccent(r.nom).trim()] || [1, 2, 5, 10, 20],
     // la tradition se compte en bacs (1 bac = 7 kg de pâte), les autres en pains
     secNb: tradi ? totalPateG(c) / G_PAR_BAC : (Number(c.nombre_unites) || 0), secNom: tradi ? 'bacs' : 'pains' };
 }
 function afficherCalcul(f) {
   const c = recetteCalc.calcul, z = document.getElementById('res-calcul');
+  majMethode(f);
   if (f === null) { z.innerHTML = '<p class="empty">Tape un nombre.</p>'; return; }
   let tot = 0;
   z.innerHTML = (c.lignes || []).map(l => {
@@ -526,7 +528,9 @@ function ouvrirEditeur(r, calcul, enFile) {
     <div style="margin-top:10px; font-size:15px;"><b>Total pâte : <span id="tot-editeur"></span></b></div>
     <label style="margin-top:14px;">Moule (facultatif)</label>
     ${choixMoulesHtml(editeur.moule_id, 'choisirMouleEditeur')}
-    <label style="margin-top:14px;">Méthode (une étape par ligne)</label>
+    ${(calcul.methodes_par_lot || []).map((l, k) => `<label style="margin-top:14px;">Procédé pour ${fmtN(l.min_kg, 1)} kg et plus (une étape par ligne)</label>
+    <textarea style="min-height:140px; font-size:15px;" oninput="editeur.calcul.methodes_par_lot[${k}].etapes = this.value.split('\\n').map(x => x.trim()).filter(Boolean)">${(l.etapes || []).map(echapperTexte).join('\n')}</textarea>`).join('')}
+    <label style="margin-top:14px;">${(calcul.methodes_par_lot || []).length ? 'Procédé pour les plus petits lots' : 'Méthode'} (une étape par ligne)</label>
     <textarea style="min-height:160px; font-size:15px;" oninput="editeur.calcul.methode = this.value.split('\\n').map(x => x.trim()).filter(Boolean)">${(calcul.methode || []).map(echapperTexte).join('\n')}</textarea>
     <label style="margin-top:14px;">Nombre de pièces que donne cette fiche (facultatif)</label>
     <input value="${calcul.nombre_unites || ''}" inputmode="decimal" placeholder="ex : 20" oninput="editeur.calcul.nombre_unites = nombreSaisi(this.value) || null" style="width:140px;">
@@ -548,6 +552,7 @@ async function enregistrerCalcul() {
   if (lignes.some(l => l.quantite <= 0)) { msg.textContent = 'Une quantité est à 0 : corrige-la ou retire la ligne.'; return; }
   if (!lignes.some(l => l.unite === 'g')) { msg.textContent = 'Il faut au moins un ingrédient en g.'; return; }
   const propre = { lignes, nombre_unites: calcul.nombre_unites || null, poids_unite_g: calcul.poids_unite_g || null, methode: (calcul.methode || []).map(x => String(x).trim()).filter(Boolean) };
+  if ((calcul.methodes_par_lot || []).length) propre.methodes_par_lot = calcul.methodes_par_lot.map(l => ({ min_kg: l.min_kg, etapes: (l.etapes || []).map(x => String(x).trim()).filter(Boolean) }));
   const { error } = await supabaseClient.from('recettes').update({ calcul: propre, moule_id: editeur.moule_id || null }).eq('id', r.id);
   if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
   r.calcul = propre;
@@ -629,6 +634,25 @@ async function confirmerSupMoule(id) {
 }
 
 // Le moule s'affiche en petit sur l'étape de la méthode qui en parle (sinon à la fin)
+// Méthode selon la quantité : une recette peut avoir un procédé différent à partir d'un certain lot
+// calcul.methodes_par_lot = [{ min_kg: 10, etapes: [...] }]  (kg de la base : farine / mix)
+function methodeActive(c, kg) {
+  const lots = (c.methodes_par_lot || []).filter(l => (l.etapes || []).length).sort((a, b) => b.min_kg - a.min_kg);
+  const lot = kg !== null ? lots.find(l => kg >= l.min_kg) : null;
+  if (lot) return { titre: 'Procédé pour ' + fmtN(lot.min_kg, 1) + ' kg et plus', etapes: lot.etapes };
+  return { titre: lots.length ? 'Procédé pour moins de ' + fmtN(Math.min(...lots.map(l => l.min_kg)), 1) + ' kg' : '', etapes: c.methode || [] };
+}
+function majMethode(f) {
+  const z = document.getElementById('zone-methode'), r = recetteCalc, c = r.calcul;
+  if (!z) return;
+  const m = modeSaisie(r), kg = f === null ? null : f * m.baseG / 1000;
+  const { titre, etapes } = methodeActive(c, m.bacs ? null : kg);
+  const im = etapeMoule({ methode: etapes }, r);
+  z.innerHTML = etapes.length
+    ? `<div class="card" style="padding:8px 22px 18px;"><h2 style="margin:14px 0 4px;">Méthode</h2>${titre ? `<p style="margin:0 0 4px;font-size:14px;font-weight:600;color:var(--accent-dark);">${titre}</p>` : ''}<p style="margin:0 0 6px;font-size:12px;color:#6B5B52;">Les chiffres écrits dans les étapes viennent de la fiche : ils ne sont pas recalculés.</p>${etapes.map((e, i) => `<div class="etape"><span class="num">${i + 1}</span><span>${echapperTexte(e)}${i === im ? vignetteMoule(r) : ''}</span></div>`).join('')}${im === -2 ? vignetteMoule(r) : ''}</div>`
+    : (mouleDe(r) ? `<div class="card" style="padding:4px 22px 16px;">${vignetteMoule(r)}</div>` : '');
+}
+
 function etapeMoule(c, r) {
   if (!mouleDe(r)) return -1;
   const i = (c.methode || []).findIndex(e => /moule|mouler|moulage/i.test(e));
