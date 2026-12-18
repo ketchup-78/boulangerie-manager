@@ -25,7 +25,7 @@
   .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
   .ligne-produit{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
   .ligne-produit span{flex:1; font-size:15px;}
-  .ligne-produit input[type="number"]{width:70px; text-align:center; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:15px;}
+  .ligne-produit input[type="number"],.ligne-produit input[data-virgule]{width:70px; text-align:center; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:15px;}
   .ligne-note{margin:-4px 0 10px 0;}
   .ligne-note input{width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:14px;}
   button.primary{
@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="responsive.css?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
 
@@ -140,6 +140,6 @@ initProfil((profil) => {
 }, 'vente');
 
 </script>
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
 </body>
 </html>

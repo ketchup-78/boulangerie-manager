@@ -52,3 +52,16 @@ main,.barre-titre{animation:bm-entree .28s ease-out both;}
   *,*::before,*::after{animation:none!important;transition:none!important;}
   button:active,.raccourci:active,.tuile:active,a.choice:active{transform:none!important;}
 }
+
+/* ---- Audit décembre : tuiles sur plusieurs lignes, cibles de 44 px, icônes dans le texte ---- */
+div:has(> .raccourci){flex-wrap:wrap !important;}
+div:has(> .raccourci) > .raccourci{flex:1 1 calc(33.33% - 10px) !important; min-width:96px;}
+@media (max-width:430px){div:has(> .raccourci) > .raccourci{flex-basis:calc(50% - 10px) !important;}}
+.raccourci span:last-child{overflow-wrap:anywhere;}
+button[onclick^="changerSemaine"]{min-width:48px !important; min-height:44px !important;}
+input[type=checkbox],input[type=radio]{width:22px; height:22px; accent-color:var(--accent,#D81B7B); flex-shrink:0;}
+label:has(> input[type=checkbox]),label:has(> input[type=radio]){min-height:44px; display:flex; align-items:center; gap:10px;}
+button.secondaire,button.primary,.btn{min-height:44px;}
+.ico-txt{display:inline-flex; vertical-align:-0.16em; margin-right:.35em;}
+.ico-txt:last-child{margin-right:0; margin-left:.3em;}
+.ico-txt svg{width:1.1em; height:1.1em; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;}
