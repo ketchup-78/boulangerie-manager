@@ -42,6 +42,8 @@
   .onglets button{flex:1; min-height:44px; border:none; border-radius:11px; background:none; font:600 16px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
   .onglets button.on{background:#fff; color:#241A14; box-shadow:0 1px 3px rgba(0,0,0,.1);}
   .onglets button small{font-weight:500; opacity:.7; margin-left:4px;}
+  .onglets button{white-space:nowrap; padding:0 4px;}
+  @media (max-width:430px){.onglets button{font-size:13.5px;} .onglets button small{margin-left:2px;}}
   .choix-cat{display:flex; gap:8px; margin:4px 0 6px;}
   .choix-cat button{flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E2D8CD; background:#fff; font:600 15px 'Inter',sans-serif; color:#241A14; cursor:pointer;}
   .choix-cat button.on{border-color:#D81B7B; background:#FBE4F0; color:#A8135E;}
@@ -69,7 +71,7 @@
   <div class="card" id="card-ajout-produit">
     <h2>➕ Ajouter un produit</h2>
     <label>Rayon</label>
-    <div class="choix-cat" id="choix-cat"><button type="button" data-cat="patisserie" class="on" onclick="choisirCatAjout('patisserie')">Pâtisseries</button><button type="button" data-cat="pain" onclick="choisirCatAjout('pain')">Pains</button></div>
+    <div class="choix-cat" id="choix-cat"><button type="button" data-cat="patisserie" class="on" onclick="choisirCatAjout('patisserie')">Pâtisseries</button><button type="button" data-cat="viennoiserie" onclick="choisirCatAjout('viennoiserie')">Viennoiseries</button><button type="button" data-cat="pain" onclick="choisirCatAjout('pain')">Pains</button></div>
     <label>Nom</label>
     <input id="nom-produit" placeholder="ex: Tarte aux fraises">
     <label>Description</label>
@@ -98,6 +100,7 @@
 
   <div class="onglets" role="tablist">
     <button role="tab" data-onglet="patisserie" onclick="changerOnglet('patisserie')">Pâtisseries<small id="nb-patisserie"></small></button>
+    <button role="tab" data-onglet="viennoiserie" onclick="changerOnglet('viennoiserie')">Viennoiseries<small id="nb-viennoiserie"></small></button>
     <button role="tab" data-onglet="pain" onclick="changerOnglet('pain')">Pains<small id="nb-pain"></small></button>
   </div>
   <div id="liste-catalogue"><p class="empty">Chargement...</p></div>
@@ -115,13 +118,14 @@ function choisirCatAjout(c) {
   document.querySelectorAll('#choix-cat button').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
   document.getElementById('nom-produit').placeholder = c === 'pain' ? 'ex: Pain au maïs' : 'ex: Tarte aux fraises';
 }
-async function deplacerProduit(id) {
+const NOMS_RAYONS = { patisserie: 'Pâtisseries', viennoiserie: 'Viennoiseries', pain: 'Pains' };
+async function deplacerProduit(id, vers) {
   const p = tousLesProduits.find(x => x.id === id); if (!p) return;
-  const vers = (p.categorie || 'patisserie') === 'pain' ? 'patisserie' : 'pain';
+  const avant = p.categorie || 'patisserie';
   const { error } = await supabaseClient.from('catalogue_produits').update({ categorie: vers }).eq('id', id);
   if (error) { toastErreur(error.message); return; }
   p.categorie = vers; afficherCatalogue();
-  toastOk(p.nom + ' déplacé vers ' + (vers === 'pain' ? 'Pains' : 'Pâtisseries'), 'Annuler', () => deplacerProduit(id));
+  toastOk(p.nom + ' → ' + NOMS_RAYONS[vers], 'Annuler', () => deplacerProduit(id, avant));
 }
 
 function normaliser(texte) {
@@ -139,15 +143,15 @@ function afficherCatalogue() {
   const recherche = normaliser(document.getElementById('recherche-catalogue').value.trim());
   const conteneur = document.getElementById('liste-catalogue');
 
-  ['patisserie', 'pain'].forEach(c => {
+  ['patisserie', 'viennoiserie', 'pain'].forEach(c => {
     const n = tousLesProduits.filter(p => (p.categorie || 'patisserie') === c && (!recherche || normaliser(p.nom).includes(recherche))).length;
-    document.getElementById('nb-' + c).textContent = '· ' + n;
+    document.getElementById('nb-' + c).textContent = ' ' + n;
   });
   document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.onglet === ongletCatalogue); b.setAttribute('aria-selected', b.dataset.onglet === ongletCatalogue); });
   const resultats = tousLesProduits.filter(p => (p.categorie || 'patisserie') === ongletCatalogue && (!recherche || normaliser(p.nom).includes(recherche)));
 
   if (resultats.length === 0) {
-    conteneur.innerHTML = `<p class="empty">${recherche ? 'Aucun résultat dans cet onglet.' : (ongletCatalogue === 'pain' ? 'Aucun pain dans le catalogue pour l\'instant.' : 'Aucune pâtisserie dans le catalogue pour l\'instant.')}</p>`;
+    conteneur.innerHTML = `<p class="empty">${recherche ? 'Aucun résultat dans cet onglet.' : ('Rien dans « ' + NOMS_RAYONS[ongletCatalogue] + ' » pour l\'instant.')}</p>`;
     return;
   }
 
@@ -158,7 +162,7 @@ function afficherCatalogue() {
         <h3>${p.nom}</h3>
         ${p.description ? `<p>${p.description}</p>` : ''}
         ${p.allergenes ? `<div class="allergenes">⚠️ Allergènes : ${p.allergenes}</div>` : ''}
-        ${estChefCatalogue ? `<button class="deplacer" onclick="deplacerProduit('${p.id}')">Déplacer vers ${(p.categorie || 'patisserie') === 'pain' ? 'Pâtisseries' : 'Pains'}</button>` : ''}
+        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') : ''}
       </div>
     </div>
   `).join('');
