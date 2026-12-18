@@ -106,22 +106,9 @@
     <input id="notes" placeholder="optionnel">
 
     <h3 style="font-family:'Fraunces',serif; font-size:16px; margin:20px 0 8px;">🛒 Panier</h3>
-    <div id="panier-commande"><p class="empty">Aucun produit ajouté.</p></div>
+    <div id="panier-commande"><p class="empty">Aucun produit ajouté. Choisis-les dans le catalogue.</p></div>
 
     <button onclick="ouvrirCatalogueCommande()" style="width:100%; border:none; background:var(--ink); color:#fff; padding:14px; border-radius:12px; font-size:15px; font-weight:600; margin-top:6px;">🖼️ Parcourir le catalogue</button>
-
-    <div style="margin-top:16px; padding-top:16px; border-top:1px solid #eee;">
-      <label>Ou ajouter un produit manuellement</label>
-      <div class="row">
-        <input id="produit-manuel" placeholder="Produit" style="flex:2;">
-        <input id="quantite-manuel" type="number" min="1" value="1" style="width:70px;">
-      </div>
-      <select id="atelier-manuel" style="margin-top:8px;">
-        <option value="patisserie">🧁 Pâtisserie</option>
-        <option value="boulangerie">🍞 Boulangerie</option>
-      </select>
-      <button onclick="ajouterAuPanierManuel()" style="width:100%; margin-top:8px; border:1px solid #ddd; background:#fff; color:var(--ink); min-height:48px; padding:10px; border-radius:12px; font-size:15px; font-weight:600;">+ Ajouter au panier</button>
-    </div>
 
     <button class="primary" onclick="validerCommande()">Valider la commande</button>
   </div>
@@ -629,13 +616,13 @@ let panier = [];
 
 function afficherPanier() {
   const conteneur = document.getElementById('panier-commande');
-  if (panier.length === 0) { conteneur.innerHTML = '<p class="empty">Aucun produit ajouté.</p>'; return; }
+  if (panier.length === 0) { conteneur.innerHTML = '<p class="empty">Aucun produit ajouté. Choisis-les dans le catalogue.</p>'; return; }
 
   conteneur.innerHTML = panier.map((item, i) => `
     <div style="display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #eee;">
       <span style="flex:1;">${item.produit} <small style="opacity:.5;">${item.atelier === 'patisserie' ? '🧁' : '🍞'}</small></span>
       <input type="number" min="1" value="${item.quantite}" style="width:60px; padding:8px; border-radius:8px; border:1px solid #ddd; text-align:center;" onchange="changerQuantitePanier(${i}, this.value)">
-      <button onclick="retirerDuPanier(${i})" style="border:none; background:none; font-size:18px; padding:4px;">🗑️</button>
+      <button onclick="retirerDuPanier(${i})" aria-label="Retirer" style="border:none; background:none; font-size:18px; width:44px; height:44px; padding:0;">🗑️</button>
     </div>
   `).join('');
 }
@@ -649,18 +636,6 @@ function retirerDuPanier(index) {
   afficherPanier();
 }
 
-function ajouterAuPanierManuel() {
-  const produit = document.getElementById('produit-manuel').value.trim();
-  const quantite = parseInt(document.getElementById('quantite-manuel').value) || 1;
-  const atelier = document.getElementById('atelier-manuel').value;
-
-  if (!produit) { alert('Merci d\'indiquer un produit.'); return; }
-
-  panier.push({ produit, quantite, atelier });
-  document.getElementById('produit-manuel').value = '';
-  document.getElementById('quantite-manuel').value = 1;
-  afficherPanier();
-}
 
 function normaliserTexteCatalogue(t) {
   return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -733,7 +708,7 @@ function ouvrirFicheCatalogueCommande(produit) {
         ${produit.description ? `<p style="font-size:14px; opacity:.8; margin:0 0 10px;">${produit.description}</p>` : ''}
         ${produit.allergenes ? `<div style="font-size:13px; font-weight:600; color:var(--danger, #B00020); margin-bottom:14px;">⚠️ ${produit.allergenes}</div>` : ''}
         <div style="display:flex; gap:10px;">
-          <button onclick='ajouterCatalogueAuPanier(${JSON.stringify(produit.nom)})' style="flex:1; border:none; background:var(--accent); color:#241A14; padding:12px; border-radius:10px; font-weight:600;">+ Ajouter</button>
+          <button onclick='ajouterCatalogueAuPanier(${JSON.stringify(produit.nom)}, ${JSON.stringify(produit.categorie || "patisserie")})' style="flex:1; border:none; background:var(--accent); color:#241A14; padding:12px; border-radius:10px; font-weight:600;">+ Ajouter</button>
           <button onclick="document.getElementById('fiche-catalogue-commande').remove()" style="flex:1; border:1px solid #ccc; background:#fff; padding:12px; border-radius:10px;">Retour</button>
         </div>
       </div>
@@ -742,8 +717,11 @@ function ouvrirFicheCatalogueCommande(produit) {
   document.getElementById('overlay-catalogue').appendChild(fiche);
 }
 
-function ajouterCatalogueAuPanier(nomProduit) {
-  panier.push({ produit: nomProduit, quantite: 1, atelier: 'patisserie' });
+function ajouterCatalogueAuPanier(nomProduit, categorie) {
+  // Les pains partent au labo boulangerie, le reste (pâtisseries, viennoiseries) au labo pâtisserie
+  const atelier = categorie === 'pain' ? 'boulangerie' : 'patisserie';
+  const deja = panier.find(x => x.produit === nomProduit && x.atelier === atelier);
+  if (deja) deja.quantite += 1; else panier.push({ produit: nomProduit, quantite: 1, atelier });
   afficherPanier();
   const fiche = document.getElementById('fiche-catalogue-commande');
   if (fiche) fiche.remove();
