@@ -48,7 +48,13 @@
   .choix-cat button{flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E2D8CD; background:#fff; font:600 15px 'Inter',sans-serif; color:#241A14; cursor:pointer;}
   .choix-cat button.on{border-color:#D81B7B; background:#FBE4F0; color:#A8135E;}
   .deplacer{margin-top:10px; min-height:40px; border:1px solid #E2D8CD; background:#fff; border-radius:10px; padding:0 12px; font:600 13px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
-  .deplacer.sup-produit{color:#C62828; border-color:#F1C7C7;}
+  .glisse{position:relative; margin-bottom:14px; border-radius:16px; overflow:hidden; background:#C62828;}
+  .glisse .sup-fiche{position:absolute; right:0; top:0; bottom:0; width:110px; border:none; background:#C62828; color:#fff; font:700 15px 'Inter',sans-serif; cursor:pointer;}
+  .glisse > .fiche img{-webkit-user-drag:none; user-select:none; pointer-events:none;}
+  .glisse > .fiche{position:relative; margin-bottom:0; touch-action:pan-y; user-select:none; -webkit-user-select:none; transition:transform .25s cubic-bezier(.2,.8,.2,1);}
+  .glisse > .fiche.tire{transition:none;}
+  @media (prefers-reduced-motion:reduce){.glisse > .fiche{transition:none;}}
+  .aide-glisse{font-size:13px; color:#6B5B52; margin:-4px 4px 10px;}
   .fiche .allergenes{margin-top:8px; font-size:13px; font-weight:600; color:var(--danger);}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
 </style>
@@ -133,6 +139,39 @@ async function supprimerProduit(id) {
   afficherCatalogue();
   toastOk(p.nom + ' supprimé du catalogue');
 }
+// ---------- Glisser vers la gauche pour supprimer ----------
+let tuileOuverte = null;
+const LARGEUR_SUP = 110;
+function fermerTuile(t) { if (t) { t.style.transform = ''; t.dataset.ouvert = ''; } if (tuileOuverte === t) tuileOuverte = null; }
+function activerGlisse(tuile) {
+  let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false;
+  tuile.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; base = tuile.dataset.ouvert ? -LARGEUR_SUP : 0; dx = 0; actif = true; decide = false; glisse = false; });
+  tuile.addEventListener('pointermove', e => {
+    if (!actif) return;
+    const mx = e.clientX - x0, my = e.clientY - y0;
+    if (!decide && Math.abs(mx) + Math.abs(my) > 10) { decide = true; glisse = Math.abs(mx) > Math.abs(my); if (glisse) { tuile.setPointerCapture(e.pointerId); tuile.classList.add('tire'); if (tuileOuverte && tuileOuverte !== tuile) fermerTuile(tuileOuverte); } }
+    if (!glisse) return;
+    dx = mx;
+    let pos = base + dx;
+    if (pos > 0) pos *= 0.25;
+    if (pos < -LARGEUR_SUP) pos = -LARGEUR_SUP + (pos + LARGEUR_SUP) * 0.25;
+    tuile.style.transform = `translateX(${pos}px)`;
+  });
+  const fin = () => {
+    if (!actif) return; actif = false; tuile.classList.remove('tire');
+    if (!glisse) return;
+    const ouvrir = base + dx < -LARGEUR_SUP / 2;
+    tuile.style.transform = ouvrir ? `translateX(${-LARGEUR_SUP}px)` : '';
+    tuile.dataset.ouvert = ouvrir ? '1' : '';
+    tuileOuverte = ouvrir ? tuile : (tuileOuverte === tuile ? null : tuileOuverte);
+  };
+  tuile.addEventListener('pointerup', fin);
+  tuile.addEventListener('pointercancel', fin);
+  tuile.addEventListener('click', e => {
+    if (glisse) { glisse = false; e.stopPropagation(); return; }
+    if (tuile.dataset.ouvert) { fermerTuile(tuile); e.stopPropagation(); }
+  }, true);
+}
 const NOMS_RAYONS = { patisserie: 'Pâtisseries', viennoiserie: 'Viennoiseries', pain: 'Pains' };
 async function deplacerProduit(id, vers) {
   const p = tousLesProduits.find(x => x.id === id); if (!p) return;
@@ -170,17 +209,20 @@ function afficherCatalogue() {
     return;
   }
 
-  conteneur.innerHTML = resultats.map(p => `
-    <div class="fiche">
-      ${p.photo_url ? `<img loading="lazy" decoding="async" src="${p.photo_url}" alt="${p.nom}">` : ''}
+  conteneur.innerHTML = (estChefCatalogue ? '<p class="aide-glisse">Glisse un produit vers la gauche pour le supprimer.</p>' : '') + resultats.map(p => `
+    ${estChefCatalogue ? `<div class="glisse"><button class="sup-fiche" onclick="supprimerProduit('${p.id}')" tabindex="-1">Supprimer</button>` : ''}
+    <div class="fiche" data-id="${p.id}">
+      ${p.photo_url ? `<img loading="lazy" decoding="async" draggable="false" src="${p.photo_url}" alt="${p.nom}">` : ''}
       <div class="contenu">
         <h3>${p.nom}</h3>
         ${p.description ? `<p>${p.description}</p>` : ''}
         ${p.allergenes ? `<div class="allergenes">⚠️ Allergènes : ${p.allergenes}</div>` : ''}
-        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') + ` <button class="deplacer sup-produit" onclick="supprimerProduit('${p.id}')" aria-label="Supprimer ${p.nom}">Supprimer</button>` : ''}
+        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') : ''}
       </div>
     </div>
+    ${estChefCatalogue ? '</div>' : ''}
   `).join('');
+  if (estChefCatalogue) conteneur.querySelectorAll('.glisse > .fiche').forEach(activerGlisse);
 }
 
 let cadragePosition = { x: 0, y: 0 };
