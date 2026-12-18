@@ -8,3 +8,6 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 // Client Supabase partagé (chargé après le script CDN dans chaque page)
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Accessible aussi depuis les pages Vue (modules)
+window.supabaseClient = supabaseClient;

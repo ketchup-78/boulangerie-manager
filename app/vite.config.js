@@ -24,10 +24,19 @@ const partiesCommunes = {
 // Vide l'ancien dossier app-assets avant chaque construction (sinon les vieux fichiers s'accumulent)
 const nettoyerAssets = { name: 'nettoyer-assets', buildStart: () => rmSync(resolve(__dirname, '../app-assets'), { recursive: true, force: true }) };
 
+// responsive.css et theme.css doivent passer APRÈS le CSS des pages (comme avant) : ajoutés à la fin de <head>
+const stylesSite = {
+  name: 'styles-site',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => html.replace('</head>', '<link rel="stylesheet" href="responsive.css?v=1">\n<link rel="stylesheet" href="theme.css?v=4">\n</head>')
+  }
+};
+
 export default defineConfig({
   root: dossierPages,
   base: './',
-  plugins: [vue(), partiesCommunes, nettoyerAssets],
+  plugins: [vue(), partiesCommunes, stylesSite, nettoyerAssets],
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
   build: {
     outDir: resolve(__dirname, '..'),

@@ -3,7 +3,9 @@ import { createApp } from 'vue';
 import '@/styles/base.css';
 
 // Client Supabase (créé par supabase-config.js)
-export const db = () => window.supabaseClient;
+// (supabase-config.js le déclare avec « const » : on le lit directement, window en secours)
+// eslint-disable-next-line no-undef
+export const db = () => (typeof supabaseClient !== 'undefined' ? supabaseClient : window.supabaseClient);
 
 // Date du jour au format AAAA-MM-JJ (heure locale)
 export const dateLocale = (d) => window.dateLocale(d);

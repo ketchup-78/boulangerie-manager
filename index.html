@@ -1,43 +1,27 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
 <script src="notif.js?v=1"></script>
-<title>Pâtisserie Desauw Daniel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#D81B7B; --accent-dark:#A8135E;
-    --danger:#B00020; --success:#16803C; --radius:18px;
-  }
-  *{box-sizing:border-box;}
-  body{
-    font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);
-    min-height:100vh; display:flex; flex-direction:column;
-  }
-  header{background:var(--ink); color:#fff; padding:32px 24px 28px;}
-  header h1{margin:0; font-family:'Fraunces',serif; font-size:30px; font-weight:700;}
-  header p{margin:8px 0 0; opacity:.75;}
-  main{flex:1; padding:24px; max-width:640px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:16px;}
-  a.choice{
-    background:var(--surface); border-radius:var(--radius); padding:24px;
-    box-shadow:0 2px 10px rgba(0,0,0,.06); text-decoration:none; color:var(--ink);
-    display:flex; align-items:center; gap:18px; transition:transform .1s ease;
-  }
-  a.choice:active{transform:scale(0.98);}
-  a.choice .emoji{font-size:34px;}
-  a.choice .label{font-family:'Fraunces',serif; font-size:20px; font-weight:600;}
-  a.choice .sub{font-size:14px; opacity:.65; margin-top:2px;}
-  footer{text-align:center; padding:16px; font-size:12px; opacity:.4;}
-</style>
-<link rel="stylesheet" href="responsive.css?v=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+
+<title>Pâtisserie Desauw Daniel</title>
+  <script type="module" crossorigin src="./app-assets/index-r0VbPR6g.js"></script>
+  <link rel="modulepreload" crossorigin href="./app-assets/base-D0QkhMnM.js">
+  <link rel="modulepreload" crossorigin href="./app-assets/Icone-CTa3YmC3.js">
+  <link rel="stylesheet" crossorigin href="./app-assets/base-xj5acZNf.css">
+  <link rel="stylesheet" crossorigin href="./app-assets/index-Bn_Q4wKu.css">
+<link rel="stylesheet" href="responsive.css?v=1">
 <link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
@@ -47,49 +31,14 @@
   <p class="sous">Choisis ton poste pour ce terminal</p>
 </header>
 
-<main>
-  <a class="choice" href="boutique.html">
-    <span class="emoji">🛎️</span>
-    <span>
-      <div class="label">Boutique</div>
-      <div class="sub">Prendre les commandes du jour</div>
-    </span>
-  </a>
-
-  <a class="choice" href="labo.html?atelier=boulangerie">
-    <span class="emoji">🍞</span>
-    <span>
-      <div class="label">Labo — Boulangerie</div>
-      <div class="sub">Tâches, commandes à préparer, DLC</div>
-    </span>
-  </a>
-
-  <a class="choice" href="labo.html?atelier=patisserie">
-    <span class="emoji">🧁</span>
-    <span>
-      <div class="label">Labo — Pâtisserie</div>
-      <div class="sub">Tâches, commandes à préparer, DLC</div>
-    </span>
-  </a>
-  <a class="choice" href="courses.html">
-    <span class="emoji">🛒</span>
-    <span>
-      <div class="label">Commandes fournisseurs</div>
-      <div class="sub">Commandes fournisseurs (Métro, Moulin, Esnault, Le Fort)</div>
-    </span>
-  </a>
-  <a class="choice" href="couts.html">
-    <span class="emoji">💰</span>
-    <span>
-      <div class="label">Prix de revient</div>
-      <div class="sub">Coût de production, marges et prix de vente conseillé</div>
-    </span>
-  </a>
-
-</main>
+<main id="app"></main>
 
 <footer>Astuce : mets chaque tablette en favori directement sur sa page (boutique.html ou labo.html?atelier=...)</footer>
 
+<script src="export-pdf.js?v=1"></script>
+<script src="supabase-config.js?v=6"></script>
+<script src="profil.js?v=20"></script>
 <script src="theme.js?v=5"></script>
+
 </body>
 </html>
