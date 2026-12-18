@@ -526,6 +526,12 @@ function ouvrirEditeur(r, calcul, enFile) {
     ${lignesHtml()}
     <button class="btn-s" onclick="editeur.calcul.lignes.push({nom:'',quantite:0,unite:'g'}); ouvrirEditeur(editeur.r, editeur.calcul, editeur.enFile)"><span class="t-ico"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un ingrédient</span></button>
     <div style="margin-top:10px; font-size:15px;"><b>Total pâte : <span id="tot-editeur"></span></b></div>
+    <label style="margin-top:14px;">Fiche PDF</label>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button class="btn-s" style="margin:0;" onclick="document.getElementById('pdf-joindre').click()">${r.pdf_url ? 'Remplacer le PDF' : 'Joindre le PDF'}</button>
+      <span id="etat-pdf" style="font-size:14px; color:#6B5B52;">${r.pdf_url ? 'Un PDF est joint.' : 'Aucun PDF joint.'}</span>
+      <input type="file" id="pdf-joindre" accept="application/pdf" style="display:none;" onchange="joindrePdf(this)">
+    </div>
     <label style="margin-top:14px;">Moule (facultatif)</label>
     ${choixMoulesHtml(editeur.moule_id, 'choisirMouleEditeur')}
     ${(calcul.methodes_par_lot || []).map((l, k) => `<label style="margin-top:14px;">Procédé pour ${fmtN(l.min_kg, 1)} kg et plus (une étape par ligne)</label>
@@ -540,6 +546,25 @@ function ouvrirEditeur(r, calcul, enFile) {
     (enFile ? '<button onclick="posFile++; suivante()">Passer</button>' : '<button onclick="ouvrirCalculateur(editeur.r)">Annuler</button>') + '<button class="go" onclick="enregistrerCalcul()">Enregistrer</button>', memeRecette);
   majTotalEditeur();
 }
+async function joindrePdf(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  const etat = document.getElementById('etat-pdf');
+  if (f.size > 20e6) { etat.style.color = '#B00020'; etat.textContent = 'PDF trop lourd (20 Mo maximum).'; return; }
+  etat.style.color = '#6B5B52'; etat.textContent = 'Envoi du PDF…';
+  const r = editeur.r;
+  const nomFichier = Date.now() + '-' + nettoyerNomFichier(f.name);
+  const { error: e1 } = await supabaseClient.storage.from('Recettes').upload(nomFichier, f, { contentType: 'application/pdf' });
+  if (e1) { etat.style.color = '#B00020'; etat.textContent = 'PDF non envoyé : ' + e1.message; return; }
+  const url = supabaseClient.storage.from('Recettes').getPublicUrl(nomFichier).data.publicUrl;
+  const { error: e2 } = await supabaseClient.from('recettes').update({ pdf_url: url }).eq('id', r.id);
+  if (e2) { etat.style.color = '#B00020'; etat.textContent = 'Erreur : ' + e2.message; return; }
+  r.pdf_url = url;
+  etat.style.color = '#2E7D32'; etat.textContent = 'PDF joint.';
+  afficherRecettes();
+}
+
 function majTotalEditeur() {
   const z = document.getElementById('tot-editeur');
   if (z) z.textContent = fmtN(totalPateG(editeur.calcul) / 1000, 2) + ' kg';
