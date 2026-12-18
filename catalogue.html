@@ -48,6 +48,7 @@
   .choix-cat button{flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E2D8CD; background:#fff; font:600 15px 'Inter',sans-serif; color:#241A14; cursor:pointer;}
   .choix-cat button.on{border-color:#D81B7B; background:#FBE4F0; color:#A8135E;}
   .deplacer{margin-top:10px; min-height:40px; border:1px solid #E2D8CD; background:#fff; border-radius:10px; padding:0 12px; font:600 13px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
+  .deplacer.sup-produit{color:#C62828; border-color:#F1C7C7;}
   .fiche .allergenes{margin-top:8px; font-size:13px; font-weight:600; color:var(--danger);}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
 </style>
@@ -118,6 +119,20 @@ function choisirCatAjout(c) {
   document.querySelectorAll('#choix-cat button').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
   document.getElementById('nom-produit').placeholder = c === 'pain' ? 'ex: Pain au maïs' : 'ex: Tarte aux fraises';
 }
+async function supprimerProduit(id) {
+  const p = tousLesProduits.find(x => x.id === id); if (!p) return;
+  if (!(await demanderConfirmation('Supprimer « ' + p.nom + ' » du catalogue ?', { detail: 'Il ne sera plus proposé en boutique. Les commandes déjà passées ne changent pas.', bouton: 'Supprimer' }))) return;
+  const { error } = await supabaseClient.from('catalogue_produits').delete().eq('id', id);
+  if (error) { toastErreur(error.message); return; }
+  // la photo est retirée du stockage
+  if (p.photo_url) {
+    const i = p.photo_url.indexOf('/Catalogue/');
+    if (i !== -1) await supabaseClient.storage.from('Catalogue').remove([decodeURIComponent(p.photo_url.slice(i + 11).split('?')[0])]);
+  }
+  tousLesProduits = tousLesProduits.filter(x => x.id !== id);
+  afficherCatalogue();
+  toastOk(p.nom + ' supprimé du catalogue');
+}
 const NOMS_RAYONS = { patisserie: 'Pâtisseries', viennoiserie: 'Viennoiseries', pain: 'Pains' };
 async function deplacerProduit(id, vers) {
   const p = tousLesProduits.find(x => x.id === id); if (!p) return;
@@ -162,7 +177,7 @@ function afficherCatalogue() {
         <h3>${p.nom}</h3>
         ${p.description ? `<p>${p.description}</p>` : ''}
         ${p.allergenes ? `<div class="allergenes">⚠️ Allergènes : ${p.allergenes}</div>` : ''}
-        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') : ''}
+        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') + ` <button class="deplacer sup-produit" onclick="supprimerProduit('${p.id}')" aria-label="Supprimer ${p.nom}">Supprimer</button>` : ''}
       </div>
     </div>
   `).join('');
