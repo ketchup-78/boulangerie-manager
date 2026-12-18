@@ -1,282 +1,40 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
 <script src="notif.js?v=1"></script>
-<title>Relevé des températures — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  :root{
-    --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#D81B7B; --accent-dark:#A8135E; --danger:#B00020; --radius:18px;
-  }
-  *{box-sizing:border-box;}
-  body{font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);}
-  header{background:var(--ink); color:#fff; padding:22px 20px;}
-  header h1{margin:0; font-family:'Fraunces',serif; font-size:22px;}
-  main{padding:20px; max-width:700px; margin:auto;}
-  .card{background:var(--surface); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.06);}
-  .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
-  input{padding:10px; border-radius:8px; border:1px solid #ddd; font-size:15px; font-family:inherit; width:100%;}
-  button.primary{margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14; padding:14px; border-radius:12px; font-size:16px; font-weight:600;}
-  button.secondaire{margin-top:10px; width:100%; border:1px solid #E2D8CD; background:#fff; color:var(--ink); padding:14px; border-radius:12px; font-size:15px; font-weight:600;}
-  .empty{opacity:.5; font-size:14px; padding:10px 0;}
-  .jour-nav{display:flex; align-items:center; justify-content:space-between; margin:4px 0 16px; gap:10px;}
-  .jour-nav .date{font-family:'Fraunces',serif; font-size:24px; font-weight:600;}
-  .kpis{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px;}
-  .kpi{border-radius:20px; padding:16px 18px; background:#fff; box-shadow:0 1px 2px rgba(42,29,24,.06);}
-  .kpi .t{font-size:13px; font-weight:600; color:#6B5B52;}
-  .kpi .v{font-family:'Fraunces',serif; font-size:42px; font-weight:600; line-height:1.05; margin-top:4px;}
-  .kpi .v small{font-size:20px; color:#6B5B52; font-weight:600;}
-  .kpi .barre{height:8px; border-radius:99px; background:#EBE3D9; margin-top:10px;} .kpi .barre i{display:block; height:8px; border-radius:99px; background:var(--accent);}
-  .kpi.sombre{background:#2A1D18; color:#F7F2EC;} .kpi.sombre .t{color:#F7F2EC; opacity:.85;}
-  .equip{background:#fff; border-radius:18px; padding:14px 18px 16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
-  .equip .nom{display:flex; align-items:center; gap:10px; font-size:17px; font-weight:600; margin-bottom:10px;}
-  .point{width:10px; height:10px; border-radius:50%; background:#CFC4B8; flex:none;} .point.ok{background:#2E7D32;}
-  .moments{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;}
-  .moments label{display:block; font-size:12px; font-weight:600; color:#6B5B52; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; text-align:center;}
-  .moments input{height:52px; text-align:center; font-size:20px; font-weight:700; border:1px solid #E2D8CD; background:#F7F2EC; border-radius:12px; padding:0 4px;}
-  .moments input:focus{background:#fff; border-color:var(--accent); outline:none;}
-  .repli{background:#fff; border-radius:18px; margin-bottom:12px; box-shadow:0 1px 2px rgba(42,29,24,.06);}
-  .repli > summary{list-style:none; min-height:60px; padding:0 22px; display:flex; align-items:center; justify-content:space-between; font-size:17px; font-weight:600; cursor:pointer;}
-  .repli > summary::-webkit-details-marker{display:none;}
-  .repli > summary::after{content:'⌄'; font-size:22px; color:#6B5B52; transition:transform .2s;}
-  .repli[open] > summary::after{transform:rotate(180deg);}
-  .repli > .corps{padding:0 22px 20px;}
-  .jour-histo{padding:10px 0; border-top:1px solid #F0E9E0; font-size:14px;}
-  .jour-histo b{display:block; margin-bottom:4px; font-size:15px;}
-  .jour-histo .l{display:flex; justify-content:space-between; gap:10px; padding:2px 0;} .jour-histo .l span:last-child{color:#6B5B52; text-align:right;}
-  .barre-bas{position:fixed; left:0; right:0; bottom:0; z-index:30; padding:14px 20px calc(18px + env(safe-area-inset-bottom)); background:linear-gradient(to top,#FAF7F2 70%,rgba(250,247,242,0)); max-width:700px; margin:0 auto;}
-  .barre-bas button{width:100%; height:56px; margin:0; border:none; border-radius:18px; background:var(--accent); color:#fff !important; font-weight:700; font-size:18px; box-shadow:0 8px 20px rgba(216,27,123,.28);}
-  .barre-bas button:disabled{opacity:.5;}
-  #ok-temp{position:fixed; left:20px; right:20px; bottom:92px; z-index:31; max-width:660px; margin:0 auto; text-align:center; font-weight:600; border-radius:14px; padding:12px; display:none; background:#fff; box-shadow:0 6px 20px rgba(0,0,0,.15);}
-  main{padding-bottom:130px;}
-</style>
-<link rel="stylesheet" href="responsive.css?v=1">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+<link rel="stylesheet" href="responsive.css?v=1">
 <link rel="stylesheet" href="theme.css?v=4">
+
+<title>Relevé des températures — Boulangerie Manager</title>
+  <script type="module" crossorigin src="./app-assets/temperatures-CS6L64tD.js"></script>
+  <link rel="stylesheet" crossorigin href="./app-assets/temperatures-BL-1ApkN.css">
 </head>
 <body>
-
 <header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-  <a href="index.html" title="Accueil" style="display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#241A14; text-decoration:none; font-size:24px;">🏠</a>
-  <h1 id="titre-page" style="margin:0; text-align:center; flex:1;">🌡️ Relevé des températures</h1>
+  <a href="index.html" title="Accueil">🏠</a>
+  <h1 id="titre-page">🌡️ Relevé des températures</h1>
   <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
-    <button onclick="effacerProfil()" title="Changer de profil" style="width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#241A14; font-size:26px; cursor:pointer; padding:0;">👨‍🍳</button>
-    <span id="bandeau-profil" style="font-size:10px; opacity:.8; margin-top:3px; text-align:center;"></span>
+    <button onclick="effacerProfil()" title="Changer de profil">👨‍🍳</button>
+    <span id="bandeau-profil"></span>
   </div>
 </header>
-
-<main>
-  <div class="jour-nav"><span class="date" id="date-jour"></span></div>
-  <div class="kpis">
-    <div class="kpi sombre"><div class="t">Relevés saisis</div><div class="v"><span id="kpi-saisis">0</span><small> / <span id="kpi-total">0</span></small></div><div class="barre" style="background:rgba(255,255,255,.2);"><i id="kpi-barre" style="width:0"></i></div></div>
-    <div class="kpi"><div class="t">Équipements complets</div><div class="v"><span id="kpi-eq">0</span><small> / <span id="kpi-eq-total">0</span></small></div></div>
-  </div>
-  <div id="tableau-releves"></div>
-
-  <details class="repli">
-    <summary>Historique <small style="font-weight:500;color:#6B5B52;font-size:13px;">&nbsp;· 3 derniers mois</small></summary>
-    <div class="corps">
-      <div id="liste-releves"><p class="empty">Chargement...</p></div>
-      <button class="secondaire" onclick="telechargerCSV()">⬇️ Télécharger la liste (PDF)</button>
-    </div>
-  </details>
-</main>
-<div id="ok-temp"></div>
-<div class="barre-bas"><button id="btn-enregistrer" onclick="enregistrerReleves()">Enregistrer</button></div>
-
+<main id="app"></main>
 <script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=20"></script>
-<script>
-
-const params = new URLSearchParams(window.location.search);
-const atelier = params.get('atelier') === 'patisserie' ? 'patisserie' : 'boulangerie';
-
-const EQUIPEMENTS = {
-  patisserie: [
-    'Chambre négatif -18°C',
-    'Tour laminoirs',
-    'Tour chefcut',
-    'Tour Guillaume',
-    'Congélateur Guillaume',
-    'Congélateur laminoir',
-    'Frigo (devant les fours)'
-  ],
-  boulangerie: [
-    'Chambre froide',
-    'Chambre de pousse 1',
-    'Chambre de pousse 2'
-  ]
-};
-
-const MOMENTS = ['matin', 'midi', 'soir'];
-const LIBELLES_MOMENT = { matin: 'Matin', midi: 'Midi', soir: 'Soir' };
-
-function idCase(equipement, moment) {
-  return 'temp-' + equipement.replace(/[^a-zA-Z0-9]/g, '_') + '-' + moment;
-}
-
-function afficherTableauDuJour() {
-  document.getElementById('date-jour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-  document.getElementById('tableau-releves').innerHTML = EQUIPEMENTS[atelier].map((eq, i) => `
-    <div class="equip">
-      <div class="nom"><span class="point" id="pt-${i}"></span>${eq}</div>
-      <div class="moments">
-        ${MOMENTS.map(m => `<div><label for="${idCase(eq, m)}">${LIBELLES_MOMENT[m]}</label><input type="number" inputmode="decimal" step="0.1" placeholder="°C" id="${idCase(eq, m)}" oninput="majVueEnsemble()"></div>`).join('')}
-      </div>
-    </div>`).join('');
-  majVueEnsemble();
-}
-
-function majVueEnsemble() {
-  let saisis = 0, complets = 0;
-  EQUIPEMENTS[atelier].forEach((eq, i) => {
-    const n = MOMENTS.filter(m => document.getElementById(idCase(eq, m)).value !== '').length;
-    saisis += n;
-    if (n === MOMENTS.length) complets++;
-    document.getElementById('pt-' + i).className = 'point' + (n === MOMENTS.length ? ' ok' : '');
-  });
-  const total = EQUIPEMENTS[atelier].length * MOMENTS.length;
-  document.getElementById('kpi-saisis').textContent = saisis;
-  document.getElementById('kpi-total').textContent = total;
-  document.getElementById('kpi-barre').style.width = Math.round(saisis / total * 100) + '%';
-  document.getElementById('kpi-eq').textContent = complets;
-  document.getElementById('kpi-eq-total').textContent = EQUIPEMENTS[atelier].length;
-}
-
-function messageTemp(texte, bon) {
-  const z = document.getElementById('ok-temp');
-  z.textContent = texte; z.style.color = bon ? '#2E7D32' : '#B00020'; z.style.display = 'block';
-  clearTimeout(messageTemp.t);
-  messageTemp.t = setTimeout(() => { z.style.display = 'none'; }, bon ? 4000 : 8000);
-}
-
-async function chargerReleveDuJour() {
-  const aujourdhui = dateLocale();
-  const { data } = await supabaseClient
-    .from('temperatures')
-    .select('*')
-    .eq('atelier', atelier)
-    .eq('date_releve', aujourdhui);
-
-  (data || []).forEach(r => {
-    const input = document.getElementById(idCase(r.equipement, r.moment));
-    if (input) input.value = r.temperature;
-  });
-  majVueEnsemble();
-}
-
-async function enregistrerReleves() {
-  const bouton = document.getElementById('btn-enregistrer');
-  const aujourdhui = dateLocale();
-  const enregistre_par = window.profilActuel ? window.profilActuel.nom : null;
-
-  const lignes = [];
-  EQUIPEMENTS[atelier].forEach(eq => {
-    MOMENTS.forEach(m => {
-      const input = document.getElementById(idCase(eq, m));
-      if (input.value !== '') {
-        lignes.push({
-          equipement: eq, moment: m, temperature: parseFloat(input.value),
-          atelier, date_releve: aujourdhui, enregistre_par
-        });
-      }
-    });
-  });
-
-  if (lignes.length === 0) {
-    messageTemp('Merci de renseigner au moins une température.', false);
-    return;
-  }
-
-  bouton.disabled = true;
-  bouton.textContent = 'Enregistrement...';
-
-  const { error } = await supabaseClient
-    .from('temperatures')
-    .upsert(lignes, { onConflict: 'equipement,moment,atelier,date_releve' });
-
-  bouton.disabled = false;
-  bouton.textContent = 'Enregistrer';
-
-  if (error) { messageTemp('Erreur : ' + error.message, false); return; }
-
-  messageTemp('✅ Relevé enregistré.', true);
-  chargerReleves();
-}
-
-function formaterDateAffichage(dateStr) {
-  const [an, mois, jour] = dateStr.split('-');
-  return `${jour}/${mois}/${an}`;
-}
-
-let derniereListeReleves = [];
-
-async function chargerReleves() {
-  const conteneur = document.getElementById('liste-releves');
-  const troisMoisAvant = new Date();
-  troisMoisAvant.setMonth(troisMoisAvant.getMonth() - 3);
-  const dateLimite = dateLocale(troisMoisAvant);
-
-  const { data, error } = await supabaseClient
-    .from('temperatures')
-    .select('*')
-    .eq('atelier', atelier)
-    .gte('date_releve', dateLimite)
-    .order('date_releve', { ascending: false });
-
-  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-
-  derniereListeReleves = data || [];
-
-  if (derniereListeReleves.length === 0) { conteneur.innerHTML = `<p class="empty">Aucun relevé sur les 3 derniers mois.</p>`; return; }
-
-  const parJour = {};
-  derniereListeReleves.forEach(r => { (parJour[r.date_releve] = parJour[r.date_releve] || {})[r.equipement] = (parJour[r.date_releve][r.equipement] || []).concat(r); });
-  conteneur.innerHTML = Object.keys(parJour).sort().reverse().map(d => {
-    const lignes = Object.keys(parJour[d]).map(eq => {
-      const vals = parJour[d][eq].slice().sort((x, y) => MOMENTS.indexOf(x.moment) - MOMENTS.indexOf(y.moment))
-        .map(r => `${(LIBELLES_MOMENT[r.moment] || '').toLowerCase()} ${r.temperature}°`).join(' · ');
-      return `<div class="l"><span>${eq}</span><span>${vals}</span></div>`;
-    }).join('');
-    const par = [...new Set(Object.values(parJour[d]).flat().map(r => r.enregistre_par).filter(Boolean))].join(', ');
-    return `<div class="jour-histo"><b>${formaterDateAffichage(d)}${par ? ' <span style="font-weight:400;color:#6B5B52;">· ' + par + '</span>' : ''}</b>${lignes}</div>`;
-  }).join('');
-}
-
-function telechargerCSV() {
-  if (!derniereListeReleves.length) {
-    messageTemp('Aucun relevé à télécharger.', false);
-    return;
-  }
-
-  const lignes = derniereListeReleves.map(r => [r.equipement, LIBELLES_MOMENT[r.moment] || '', r.temperature, formaterDateAffichage(r.date_releve), r.enregistre_par || '']);
-  telechargerPDF('temperatures_' + atelier + '_' + dateLocale(), 'Relevés de température', ['Équipement', 'Moment', 'Température (°C)', 'Date', 'Enregistré par'], lignes);
-}
-
-initProfil((profil) => {
-  window.profilActuel = profil;
-  afficherTableauDuJour();
-  chargerReleveDuJour();
-  chargerReleves();
-
-  supabaseClient
-    .channel('temperatures-' + atelier)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'temperatures' }, chargerReleves)
-    .subscribe();
-}, atelier);
-
-</script>
 <script src="theme.js?v=4"></script>
+
 </body>
 </html>
