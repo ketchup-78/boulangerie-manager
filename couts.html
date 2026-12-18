@@ -125,6 +125,14 @@
   </div>
 
   <div class="card">
+    <h2>📚 Depuis une recette du site</h2>
+    <p style="margin:0 0 10px;font-size:14px;opacity:.7;">Choisis une recette de l'onglet Recettes (boulangerie ou pâtisserie) : la fiche de coût ci-dessous se remplit toute seule.</p>
+    <select id="choix-recette-site"><option value="">Chargement…</option></select>
+    <button class="primary" onclick="remplirDepuisRecetteSite()">Remplir la fiche de coût</button>
+    <div id="etat-recette-site" style="font-size:14px;margin-top:10px;"></div>
+  </div>
+
+  <div class="card">
     <h2>📖 Lire une fiche recette</h2>
     <p style="margin:0 0 10px;font-size:14px;opacity:.7;">Envoie une fiche recette (photo ou PDF) : le site remplit la fiche de coût ci-dessous avec les prix déjà enregistrés.</p>
     <input id="fichiers-recette" type="file" accept="image/*,application/pdf" multiple style="display:none;" onchange="lireRecette(this)">
@@ -454,6 +462,50 @@ async function lireRecette(input) {
   document.getElementById('nom-fiche').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+// ---------- Recettes du site (onglet Recettes) ----------
+let recettesSite = [];
+async function chargerRecettesSite() {
+  const sel = document.getElementById('choix-recette-site');
+  const { data, error } = await supabaseClient.from('recettes').select('id, nom, atelier, calcul').not('calcul', 'is', null).order('nom');
+  if (error) { sel.innerHTML = '<option value="">Erreur de chargement</option>'; return; }
+  recettesSite = data || [];
+  const groupe = (at, titre) => {
+    const l = recettesSite.filter(r => r.atelier === at);
+    return l.length ? `<optgroup label="${titre}">${l.map(r => `<option value="${r.id}">${echapper(r.nom)}</option>`).join('')}</optgroup>` : '';
+  };
+  sel.innerHTML = recettesSite.length
+    ? '<option value="">Choisir une recette…</option>' + groupe('boulangerie', 'Boulangerie') + groupe('patisserie', 'Pâtisserie')
+    : '<option value="">Aucune recette vérifiée pour l\'instant</option>';
+}
+
+function remplirDepuisRecetteSite() {
+  const etat = document.getElementById('etat-recette-site');
+  const r = recettesSite.find(x => x.id === document.getElementById('choix-recette-site').value);
+  if (!r) { etat.style.color = '#B00020'; etat.textContent = 'Choisis d\'abord une recette.'; return; }
+  const c = r.calcul || {};
+  document.getElementById('nom-fiche').value = r.nom;
+  document.getElementById('atelier-fiche').value = r.atelier === 'boulangerie' ? 'boulangerie' : 'patisserie';
+  document.getElementById('mode-vente-fiche').value = 'piece';
+  changerModeVente();
+  document.getElementById('nombre-unites-fiche').value = c.nombre_unites > 0 ? c.nombre_unites : 1;
+  document.getElementById('poids-unite-fiche').value = c.poids_unite_g > 0 ? c.poids_unite_g : '';
+  document.getElementById('lignes-ingredients-fiche').innerHTML = '';
+  const sansPrix = [];
+  (c.lignes || []).forEach(l => {
+    const m = trouverMatiere(l.nom);
+    let qte = null;
+    // les recettes sont en g (eau et lait compris : 1 mL = 1 g) ou en pièces
+    if (m && ((l.unite === 'g' && (m.unite === 'g' || m.unite === 'ml')) || (l.unite === 'pièce' && m.unite === 'pièce'))) qte = Math.round(Number(l.quantite) * 100) / 100;
+    if (qte != null) ajouterLigneIngredient(m.id, qte);
+    else sansPrix.push(l.nom + (m ? ' (unité différente)' : ''));
+  });
+  etat.style.color = '';
+  etat.innerHTML = `✅ Fiche remplie plus bas pour la recette de base${c.nombre_unites ? ' (' + c.nombre_unites + ' pièces)' : ''} : vérifie-la, puis « Enregistrer la fiche ».` +
+    (sansPrix.length ? `<div class="avert">⚠️ Pas de prix pour : <b>${sansPrix.map(echapper).join(', ')}</b>.<br>Le coût est donc incomplet : ajoute leur prix dans « Prix des matières premières ».</div>` : '');
+  recalculerFiche();
+  document.getElementById('nom-fiche').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 // ---------- FICHE DE COÛT ----------
 let compteurLignes = 0;
 
@@ -641,6 +693,7 @@ initProfil((profil) => {
 
   chargerMatieres();
   chargerFiches();
+  chargerRecettesSite();
 });
 
 </script>
