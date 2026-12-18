@@ -68,6 +68,49 @@
     '▶': S('<path d="M8 5l11 7-11 7z"/>'),
     '◀': S('<path d="M16 5L5 12l11 7z"/>'),
     '👨‍🍳': S('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    '⏳': S('<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9"/>'),
+    '⌛': S('<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9"/>'),
+    '👁': S('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+    '👀': S('<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+    '🙈': S('<path d="M3 3l18 18"/><path d="M10.5 6.2A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.4 2 12 2 12s3.5 6 10 6a9.6 9.6 0 0 0 4.4-1"/>'),
+    '➜': S('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    '👋': S('<path d="M7 12V6a1.5 1.5 0 0 1 3 0v5M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 15a1.5 1.5 0 0 1 2.5-1.7L7 15"/>'),
+    '👤': S('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    '👥': S('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+    '📚': S('<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="M16 5l3.5-1 3 15.5-3.5 1z"/>'),
+    '🔧': S('<path d="M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 1-2-2z"/><path d="M14.5 6.5L18 3l3 3-3.5 3.5"/>'),
+    '🛠': S('<path d="M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 1-2-2z"/><path d="M14.5 6.5L18 3l3 3-3.5 3.5"/>'),
+    '🧹': S('<path d="M14 3l-4 9M6 12h8l2 9H4z"/><path d="M8 16v5M12 16v5"/>'),
+    '🖨': S('<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
+    '📜': S('<path d="M7 3h11a2 2 0 0 1 2 2v2h-4M7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7"/><path d="M9 9h6M9 13h6M9 17h4"/>'),
+    '☀': S('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+    '🌙': S('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+    '🐭': S('<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M5 14a7 7 0 0 0 14 0c0-3-3-5-7-5s-7 2-7 5z"/><path d="M10 14h.01M14 14h.01"/>'),
+    '🐀': S('<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M5 14a7 7 0 0 0 14 0c0-3-3-5-7-5s-7 2-7 5z"/>'),
+    '🧂': S('<path d="M8 8h8l1 13H7z"/><path d="M9 8V5a3 3 0 0 1 6 0v3M11 4h.01M13 4h.01"/>'),
+    '🌾': S('<path d="M12 21V9M12 9c-2-1-3-3-3-5 2 1 3 3 3 5zM12 9c2-1 3-3 3-5-2 1-3 3-3 5zM12 14c-2-1-4-2-4-4 2 0 4 2 4 4zM12 14c2-1 4-2 4-4-2 0-4 2-4 4z"/>'),
+    '🍰': S('<path d="M4 20h16V11L4 15z"/><path d="M4 15v5M12 12v8M4 15l8-4 8 0"/>'),
+    '🎂': S('<rect x="4" y="11" width="16" height="9" rx="2"/><path d="M4 15c2 1.5 4 1.5 5.3 0s2.7-1.5 4 0 3.3 1.5 6.7 0M12 7v4M12 4v.5"/>'),
+    '🥚': S('<path d="M12 3c-3.5 0-6 6-6 10a6 6 0 0 0 12 0c0-4-2.5-10-6-10z"/>'),
+    '🧈': S('<path d="M3 15l4-6h14l-4 6z"/><path d="M3 15v4h14v-4M17 19l4-6v-4"/>'),
+    '🥛': S('<path d="M8 3h8v3l1 3v12H7V9l1-3z"/><path d="M7 12h10"/>'),
+    '🍫': S('<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12M12 3v18"/>'),
+    '🍓': S('<path d="M12 8c4 0 7 2 7 5 0 4-4 8-7 8s-7-4-7-8c0-3 3-5 7-5z"/><path d="M9 4l3 4 3-4M12 3v5"/>'),
+    '🍋': S('<path d="M5 12a7 5 0 0 1 14 0 7 5 0 0 1-14 0z"/><path d="M5 12H3M21 12h-2"/>'),
+    '🧑': S('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    '👩': S('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    '👨': S('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    '🏪': S('<path d="M3 9l2-5h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 11v9h14v-9M10 20v-5h4v5"/>'),
+    '🔥': S('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 1-9z"/>'),
+    '💶': S('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5M8 11h5M8 13h5"/>'),
+    '💳': S('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'),
+    '🔗': S('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+    '📌': S('<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>'),
+    '📍': S('<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
+    '🏁': S('<path d="M5 21V4M5 4h13l-2 4 2 4H5"/>'),
+    '❓': S('<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.5"/>'),
+    '❗': S('<path d="M12 4v11M12 19v.5"/>'),
+    '🆕': S('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 14v-4l3 4v-4M13 10h-2v4h2M11 12h1.5M15 10l1 4 1-3 1 3 1-4"/>'),
     '💰': S('<circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>')
   };
   const cle = (t) => (t || '').replace(/️/g, '').trim();
@@ -81,10 +124,12 @@
       if (v.trim()) n.nodeValue = v;
     }
   }
+  const ICONE_GENERIQUE = S('<rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/>');
   function iconiser(el) {
     if (el.querySelector('svg')) return;
     const s = iconeDe(el.textContent);
     if (s) el.innerHTML = s;
+    else if (/\p{Extended_Pictographic}/u.test(el.textContent) || !el.textContent.trim()) el.innerHTML = ICONE_GENERIQUE; // jamais une pastille vide
   }
 
   // ---- Emojis dans le texte : remplacés par une icône sobre (ou retirés) ----
