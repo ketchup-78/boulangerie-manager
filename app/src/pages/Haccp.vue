@@ -143,8 +143,6 @@ main { padding: 20px; max-width: 700px; margin: auto; }
 .card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
 input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--bordure, #ddd); font-size: 16px; font-family: inherit; }
-/* Le bouton « Ajouter » gardait le style du navigateur (+ theme.css) : on annule celui de base.css */
-button.primary { margin-top: revert; width: revert; border: revert; background: revert; color: revert; padding: revert; border-radius: revert; font-size: revert; font-weight: revert; }
 .tuile-produit { width: 100%; text-align: left; background: var(--surface, #fff); border: none; border-radius: 14px; padding: 16px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.06); cursor: pointer; font-family: inherit; }
 .tuile-produit:active { transform: scale(0.98); }
 .tuile-produit strong { font-family: 'Fraunces', serif; font-size: 16px; }
