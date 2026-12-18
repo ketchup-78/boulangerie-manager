@@ -72,7 +72,8 @@
 <main>
   <a href="casino-admin.html" id="bandeau-demandes" style="display:none; background:#D81B7B; color:#fff; text-decoration:none; font-weight:700; padding:16px; border-radius:14px; margin-bottom:16px; text-align:center;"></a>
   <div class="card" id="card-pas-cuites" style="display:none;">
-    <h2>🥖 Cuit ou pas cuit ?</h2>
+    <h2>🥖 La Tradition d'hier</h2>
+    <p style="margin:-4px 0 12px;font-size:14px;color:#6B5B52;">Combien de traditions ont été cuites, et combien sont restées crues (pas cuites).</p>
     <div id="tuiles-tradition" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;"></div>
     <div id="contenu-pas-cuites"></div>
   </div>
@@ -387,23 +388,40 @@ const PAS_CUITE = 'Tradition pas cuite';
 const MANQUE_TRAD = 'Tradition manquante matin';
 function majManqueTradition() { document.getElementById('bloc-manque').style.display = document.getElementById('manque-choix').value === 'oui' ? 'block' : 'none'; }
 
-async function afficherTuilesTradition() {
-  const zone = document.getElementById('tuiles-tradition');
-  if (!zone) return;
-  const il7 = new Date(); il7.setDate(il7.getDate() - 7);
+async function lireTradition(jour) {
   const { data } = await supabaseClient.from('production_jour').select('produit, quantite')
     .in('produit', ['Tradition', 'Tradition après-midi', 'Tradition pas cuite', 'Tradition pas cuite après-midi'])
-    .eq('atelier', 'boulangerie').eq('date_production', dateLocale(il7));
+    .eq('atelier', 'boulangerie').eq('date_production', dateLocale(jour));
   const lu = {};
   (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
   const faites = (lu['Tradition'] || 0) + (lu['Tradition après-midi'] || 0);
   const pasCuites = (lu['Tradition pas cuite'] || 0) + (lu['Tradition pas cuite après-midi'] || 0);
-  const tuile = (titre, nombre, fond) => `
+  return { faites, pasCuites, cuites: Math.max(0, faites - pasCuites), vide: !(data || []).length };
+}
+
+async function afficherTuilesTradition() {
+  const zone = document.getElementById('tuiles-tradition');
+  if (!zone) return;
+  const hier = new Date(); hier.setDate(hier.getDate() - 1);
+  const avant = new Date(); avant.setDate(avant.getDate() - 8);
+  const [h, s7] = await Promise.all([lireTradition(hier), lireTradition(avant)]);
+  const jourH = hier.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const jourS = avant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
+  if (h.vide) {
+    zone.innerHTML = `<p class="empty" style="flex-basis:100%;margin:0;">Rien d'enregistré hier (${jourH}).</p>`;
+    return;
+  }
+  const tuile = (titre, nombre, fond, couleur) => `
     <div style="flex:1; background:${fond}; border-radius:14px; padding:14px 8px; text-align:center;">
-      <div style="font-size:32px; font-weight:700; font-family:'Fraunces',serif;">${nombre}</div>
-      <div style="font-size:13px; opacity:.7;">${titre}</div>
+      <div style="font-size:34px; font-weight:700; font-family:'Fraunces',serif; color:${couleur};">${nombre}</div>
+      <div style="font-size:14px; font-weight:600; color:${couleur}; opacity:.85;">${titre}</div>
     </div>`;
-  zone.innerHTML = `<p style="flex-basis:100%;margin:0 0 6px;font-size:13px;opacity:.6;">Il y a 7 jours (${il7.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })})</p>` + tuile('Traditions faites', faites, '#f3ece0') + tuile('Tradition pas cuite', pasCuites, '#fbe9ec');
+  const ecart = s7.vide ? '' : (() => {
+    const d = h.cuites - s7.cuites;
+    return `<p style="flex-basis:100%;margin:8px 0 0;font-size:14px;color:#6B5B52;">${jourS.charAt(0).toUpperCase() + jourS.slice(1)} dernier : ${s7.cuites} cuites, ${s7.pasCuites} pas cuites${d ? ` <b style="color:${d > 0 ? '#2E7D32' : '#A8135E'};">(${d > 0 ? '+' : ''}${d} cuites cette semaine)</b>` : ''}</p>`;
+  })();
+  zone.innerHTML = `<p style="flex-basis:100%;margin:0 0 8px;font-size:14px;font-weight:600;">${jourH.charAt(0).toUpperCase() + jourH.slice(1)} · ${h.faites} façonnées</p>`
+    + tuile('cuites', h.cuites, '#E6F4E7', '#1B5E20') + tuile('pas cuites', h.pasCuites, '#FBE9EC', '#A8135E') + ecart;
 }
 
 async function initCartePasCuites(profil) {
@@ -416,6 +434,8 @@ async function initCartePasCuites(profil) {
   if (nom === 'mathieu') {
     installerSignalement('card-signalement');
     carte.style.display = 'block';
+    carte.querySelector('h2').lastChild.nodeValue = 'La Tradition : hier et ce matin';
+    carte.querySelector('h2 + p').textContent = 'En haut, le bilan d\'hier. En bas, note les traditions qui n\'ont pas été cuites ce matin.';
     const { data } = await supabaseClient.from('production_jour').select('quantite')
       .eq('produit', PAS_CUITE).eq('atelier', 'boulangerie').eq('date_production', dateLocale());
     const dejaSaisi = data && data[0] ? parseFloat(data[0].quantite) : '';
@@ -442,10 +462,9 @@ async function initCartePasCuites(profil) {
     (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
     const matin = lu[PAS_CUITE], apm = lu['Tradition pas cuite après-midi'];
     if (matin === undefined && apm === undefined) {
-      zone.innerHTML = '<p class="empty">Rien d\'enregistré hier.</p>';
+      zone.innerHTML = '';
     } else {
-      zone.innerHTML = `<p style="font-size:18px;margin:0;">Hier : <b>${(matin || 0) + (apm || 0)}</b> traditions pas cuites</p>
-        <p style="opacity:.6;font-size:14px;margin:4px 0 0;">Matin (Mathieu) : ${matin || 0} · Aprem (Adel) : ${apm || 0}</p>${lu[MANQUE_TRAD] ? '<p style="color:#A8135E;font-weight:700;margin:6px 0 0;">⚠️ Il a manqué ' + lu[MANQUE_TRAD] + ' Tradition hier matin</p>' : ''}`;
+      zone.innerHTML = `<p style="font-size:14px;color:#6B5B52;margin:0;">Pas cuites du matin (Mathieu) : <b>${matin || 0}</b> · de l'aprem (Adel) : <b>${apm || 0}</b></p>${lu[MANQUE_TRAD] ? '<p style="color:#A8135E;font-weight:700;margin:6px 0 0;">⚠️ Il a manqué ' + lu[MANQUE_TRAD] + ' Tradition hier matin</p>' : ''}`;
     }
   }
 }
