@@ -676,6 +676,10 @@ async function ouvrirCatalogueCommande() {
       <button onclick="fermerCatalogueCommande()" style="border:none; background:#fff; color:#241A14; padding:10px 18px; border-radius:10px; font-weight:600; flex-shrink:0;">✕ Fermer</button>
     </div>
     <input id="recherche-catalogue-commande" placeholder="Rechercher un produit..." oninput="filtrerCatalogueCommande()" style="width:100%; padding:14px; border-radius:12px; border:none; font-size:16px; margin-bottom:14px;">
+    <div id="onglets-catalogue-commande" style="display:flex; gap:4px; background:rgba(255,255,255,.15); border-radius:14px; padding:4px; margin-bottom:14px;">
+      <button data-onglet="patisserie" onclick="ongletCatalogueCommande('patisserie')" style="flex:1; min-height:44px; border:none; border-radius:11px; font-weight:600; font-size:15px;">Pâtisseries</button>
+      <button data-onglet="pain" onclick="ongletCatalogueCommande('pain')" style="flex:1; min-height:44px; border:none; border-radius:11px; font-weight:600; font-size:15px;">Pains</button>
+    </div>
     <div id="grille-catalogue-commande"><p style="color:#fff; opacity:.7;">Chargement...</p></div>
   `;
   document.body.appendChild(overlay);
@@ -689,12 +693,13 @@ async function ouvrirCatalogueCommande() {
   filtrerCatalogueCommande();
 }
 
+let ongletCatCommande = 'patisserie';
+function ongletCatalogueCommande(c) { ongletCatCommande = c; filtrerCatalogueCommande(); }
 function filtrerCatalogueCommande() {
   const recherche = normaliserTexteCatalogue(document.getElementById('recherche-catalogue-commande').value.trim());
   const conteneur = document.getElementById('grille-catalogue-commande');
-  const resultats = recherche
-    ? window.catalogueDonnees.filter(p => normaliserTexteCatalogue(p.nom).includes(recherche))
-    : window.catalogueDonnees;
+  document.querySelectorAll('#onglets-catalogue-commande button').forEach(b => { const on = b.dataset.onglet === ongletCatCommande; b.style.background = on ? '#fff' : 'transparent'; b.style.color = on ? '#241A14' : '#fff'; });
+  const resultats = window.catalogueDonnees.filter(p => (p.categorie || 'patisserie') === ongletCatCommande && (!recherche || normaliserTexteCatalogue(p.nom).includes(recherche)));
 
   if (resultats.length === 0) {
     conteneur.innerHTML = '<p style="color:#fff; opacity:.7;">Aucun produit trouvé dans le catalogue.</p>';

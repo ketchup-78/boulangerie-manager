@@ -38,6 +38,14 @@
   .fiche .contenu{padding:14px 16px;}
   .fiche h3{margin:0 0 6px; font-family:'Fraunces',serif; font-size:17px;}
   .fiche p{margin:0; font-size:14px; opacity:.85; line-height:1.4;}
+  .onglets{display:flex; gap:4px; background:#EDE5DB; border-radius:14px; padding:4px; margin:0 0 14px; position:sticky; top:8px; z-index:5;}
+  .onglets button{flex:1; min-height:44px; border:none; border-radius:11px; background:none; font:600 16px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
+  .onglets button.on{background:#fff; color:#241A14; box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .onglets button small{font-weight:500; opacity:.7; margin-left:4px;}
+  .choix-cat{display:flex; gap:8px; margin:4px 0 6px;}
+  .choix-cat button{flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E2D8CD; background:#fff; font:600 15px 'Inter',sans-serif; color:#241A14; cursor:pointer;}
+  .choix-cat button.on{border-color:#D81B7B; background:#FBE4F0; color:#A8135E;}
+  .deplacer{margin-top:10px; min-height:40px; border:1px solid #E2D8CD; background:#fff; border-radius:10px; padding:0 12px; font:600 13px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
   .fiche .allergenes{margin-top:8px; font-size:13px; font-weight:600; color:var(--danger);}
   .empty{opacity:.5; font-size:14px; padding:10px 0;}
 </style>
@@ -60,6 +68,8 @@
 <main>
   <div class="card" id="card-ajout-produit">
     <h2>➕ Ajouter un produit</h2>
+    <label>Rayon</label>
+    <div class="choix-cat" id="choix-cat"><button type="button" data-cat="patisserie" class="on" onclick="choisirCatAjout('patisserie')">Pâtisseries</button><button type="button" data-cat="pain" onclick="choisirCatAjout('pain')">Pains</button></div>
     <label>Nom</label>
     <input id="nom-produit" placeholder="ex: Tarte aux fraises">
     <label>Description</label>
@@ -86,6 +96,10 @@
     <input id="recherche-catalogue" placeholder="ex: tarte..." oninput="afficherCatalogue()">
   </div>
 
+  <div class="onglets" role="tablist">
+    <button role="tab" data-onglet="patisserie" onclick="changerOnglet('patisserie')">Pâtisseries<small id="nb-patisserie"></small></button>
+    <button role="tab" data-onglet="pain" onclick="changerOnglet('pain')">Pains<small id="nb-pain"></small></button>
+  </div>
   <div id="liste-catalogue"><p class="empty">Chargement...</p></div>
 </main>
 
@@ -93,7 +107,22 @@
 <script src="profil.js?v=20"></script>
 <script>
 
-let tousLesProduits = [];
+let tousLesProduits = [], estChefCatalogue = false, catAjout = 'patisserie';
+let ongletCatalogue = (() => { try { return localStorage.getItem('bm_onglet_catalogue') || 'patisserie'; } catch (e) { return 'patisserie'; } })();
+function changerOnglet(c) { ongletCatalogue = c; try { localStorage.setItem('bm_onglet_catalogue', c); } catch (e) {} afficherCatalogue(); }
+function choisirCatAjout(c) {
+  catAjout = c;
+  document.querySelectorAll('#choix-cat button').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
+  document.getElementById('nom-produit').placeholder = c === 'pain' ? 'ex: Pain au maïs' : 'ex: Tarte aux fraises';
+}
+async function deplacerProduit(id) {
+  const p = tousLesProduits.find(x => x.id === id); if (!p) return;
+  const vers = (p.categorie || 'patisserie') === 'pain' ? 'patisserie' : 'pain';
+  const { error } = await supabaseClient.from('catalogue_produits').update({ categorie: vers }).eq('id', id);
+  if (error) { toastErreur(error.message); return; }
+  p.categorie = vers; afficherCatalogue();
+  toastOk(p.nom + ' déplacé vers ' + (vers === 'pain' ? 'Pains' : 'Pâtisseries'), 'Annuler', () => deplacerProduit(id));
+}
 
 function normaliser(texte) {
   return texte.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -110,12 +139,15 @@ function afficherCatalogue() {
   const recherche = normaliser(document.getElementById('recherche-catalogue').value.trim());
   const conteneur = document.getElementById('liste-catalogue');
 
-  const resultats = recherche
-    ? tousLesProduits.filter(p => normaliser(p.nom).includes(recherche))
-    : tousLesProduits;
+  ['patisserie', 'pain'].forEach(c => {
+    const n = tousLesProduits.filter(p => (p.categorie || 'patisserie') === c && (!recherche || normaliser(p.nom).includes(recherche))).length;
+    document.getElementById('nb-' + c).textContent = '· ' + n;
+  });
+  document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.onglet === ongletCatalogue); b.setAttribute('aria-selected', b.dataset.onglet === ongletCatalogue); });
+  const resultats = tousLesProduits.filter(p => (p.categorie || 'patisserie') === ongletCatalogue && (!recherche || normaliser(p.nom).includes(recherche)));
 
   if (resultats.length === 0) {
-    conteneur.innerHTML = `<p class="empty">${tousLesProduits.length === 0 ? 'Aucun produit dans le catalogue pour l\'instant.' : 'Aucun résultat.'}</p>`;
+    conteneur.innerHTML = `<p class="empty">${recherche ? 'Aucun résultat dans cet onglet.' : (ongletCatalogue === 'pain' ? 'Aucun pain dans le catalogue pour l\'instant.' : 'Aucune pâtisserie dans le catalogue pour l\'instant.')}</p>`;
     return;
   }
 
@@ -126,6 +158,7 @@ function afficherCatalogue() {
         <h3>${p.nom}</h3>
         ${p.description ? `<p>${p.description}</p>` : ''}
         ${p.allergenes ? `<div class="allergenes">⚠️ Allergènes : ${p.allergenes}</div>` : ''}
+        ${estChefCatalogue ? `<button class="deplacer" onclick="deplacerProduit('${p.id}')">Déplacer vers ${(p.categorie || 'patisserie') === 'pain' ? 'Pâtisseries' : 'Pains'}</button>` : ''}
       </div>
     </div>
   `).join('');
@@ -265,7 +298,7 @@ async function ajouterProduit() {
   }
 
   const { error } = await supabaseClient.from('catalogue_produits').insert([
-    { nom, description, allergenes, photo_url }
+    { nom, description, allergenes, photo_url, categorie: catAjout }
   ]);
 
   bouton.disabled = false;
@@ -274,6 +307,7 @@ async function ajouterProduit() {
   if (error) { alert('Erreur : ' + error.message); return; }
 
   document.getElementById('nom-produit').value = '';
+  changerOnglet(catAjout);
   document.getElementById('description-produit').value = '';
   document.getElementById('allergenes-produit').value = '';
   document.getElementById('photo-produit').value = '';
@@ -283,7 +317,8 @@ async function ajouterProduit() {
 
 initProfil((profil) => {
   window.profilActuel = profil;
-  if (profil.role !== 'chef') {
+  estChefCatalogue = profil.role === 'chef';
+  if (!estChefCatalogue) {
     document.getElementById('card-ajout-produit').style.display = 'none';
   }
   chargerCatalogue();
