@@ -1,5 +1,6 @@
 <!-- Prix de revient : prix des matières premières, lecture de factures / fiches recettes, fiches de coût (réservé au chef) -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import { db, nombre, sansAccent } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -53,7 +54,7 @@ const prixUnitaireMatiere = computed(() => {
   return null;
 });
 
-async function ajouterMatiere() {
+const ajouterMatiere = unSeulAppui(async function() {
   const nom = nouvelleMatiere.nom.trim();
   const resultat = prixUnitaireMatiere.value;
   if (!nom || !resultat) { alert('Merci de renseigner le nom, le prix payé et la quantité correspondante.'); return; }
@@ -68,7 +69,7 @@ async function ajouterMatiere() {
   nouvelleMatiere.prixTotal = '';
   nouvelleMatiere.quantite = '';
   chargerMatieres();
-}
+});
 
 async function supprimerMatiere(id) {
   if (!(await demanderConfirmation('Supprimer cette matière première ? Les fiches déjà enregistrées ne seront pas affectées.'))) return;
@@ -206,7 +207,7 @@ function majLigneFacture(i) {
   } else { txt += 'Nouvelle matière.'; }
   info.texte = txt;
 }
-async function enregistrerPrixFacture() {
+const enregistrerPrixFacture = unSeulAppui(async function() {
   let maj = 0, ajout = 0, ignore = 0;
   for (let i = 0; i < lignesFacture.value.length; i++) {
     const v = valeursLigneFacture(i);
@@ -226,7 +227,7 @@ async function enregistrerPrixFacture() {
     couleur: '#2E7D32', icone: '✅',
     texte: `${maj} prix mis à jour, ${ajout} ajouté(s)` + (ignore ? ` — ${ignore} ligne(s) incomplète(s) non enregistrée(s)` : '')
   });
-}
+});
 
 // ---------- Fiche recette (photo ou PDF) ----------
 async function lireRecette(e) {
@@ -370,7 +371,7 @@ function recalculerFiche() {
   return resultat.value;
 }
 
-async function enregistrerFiche() {
+const enregistrerFiche = unSeulAppui(async function() {
   const nom_produit = fiche.nom.trim();
   const atelier = fiche.atelier;
   const marge_pourcentage = num(fiche.marge) || 0;
@@ -402,7 +403,7 @@ async function enregistrerFiche() {
   fiche.poidsTotal = '';
   recalculerFiche();
   chargerFiches();
-}
+});
 
 // ---------- Fiches enregistrées ----------
 const fichesCout = ref([]);

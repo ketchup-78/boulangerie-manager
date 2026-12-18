@@ -1,5 +1,6 @@
 <!-- Page labo d'un atelier (boulangerie ou pâtisserie) : raccourcis, Tradition d'hier, semaine, commandes, tâches, frigo -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, nextTick, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -42,7 +43,7 @@ async function remplirDescriptionTache(texte) {
   window.majSuggestionRecette();
 }
 
-async function ajouterTache() {
+const ajouterTache = unSeulAppui(async function() {
   const d = description.value.trim();
   const assigne_a = assigne.value || null;
   if (!d) { champManquant('Décrire la tâche.'); return; }
@@ -55,7 +56,7 @@ async function ajouterTache() {
   await nextTick();
   window.reinitialiserSuggestionRecette();
   chargerTaches();
-}
+});
 
 // Liste des employés de l'atelier pour l'assignation
 async function remplirListeEmployes() {
@@ -207,7 +208,7 @@ async function initCartePasCuites() {
   }
 }
 
-async function enregistrerPasCuites() {
+const enregistrerPasCuites = unSeulAppui(async function() {
   const f = formMathieu.value;
   const q = parseFloat(texteNombre(f.pasCuites)) || 0;
   const oui = f.manqueChoix === 'oui';
@@ -221,7 +222,7 @@ async function enregistrerPasCuites() {
   if (error) { retourPasCuites.value = { texte: 'Erreur : ' + error.message, couleur: '#B00020', ok: false }; return; }
   retourPasCuites.value = { texte: ' Enregistré', couleur: '#2E7D32', ok: true };
   afficherTuilesTradition();
-}
+});
 
 // ---------- Jours de réception des notifications Casino ----------
 const NOMS_JOURS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [7, 'Dim']];

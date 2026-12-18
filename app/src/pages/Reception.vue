@@ -1,5 +1,6 @@
 <!-- Traçabilité : réception des marchandises (DLC / DDM), lots utilisés, lecture de l'étiquette en photo -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { db, dateLocale, dateFr } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -183,7 +184,7 @@ function choisirMode(m) {
   modeScan.value = m;
   alerteLot.value = null; etatScan.texte = ''; etatScan.icone = '';
 }
-async function enregistrerUtilisation(produit, lot, dateLimite) {
+const enregistrerUtilisation = unSeulAppui(async function(produit, lot, dateLimite) {
   try {
     const { data: deja } = await db().from('utilisations_lot').select('produit').eq('numero_lot', lot).order('created_at', { ascending: false }).limit(1);
     if (deja && deja[0] && deja[0].produit) produit = deja[0].produit;
@@ -191,7 +192,7 @@ async function enregistrerUtilisation(produit, lot, dateLimite) {
   const { error } = await db().from('utilisations_lot').insert([{ produit, numero_lot: lot, date_limite: dateLimite || null, date_utilisation: dateLocale(), utilise_par: props.profil ? props.profil.nom : null }]);
   if (error) { alert('Erreur : ' + error.message); return false; }
   return true;
-}
+});
 async function noterUtilisation() {
   const produit = util.produit.trim(), lot = util.lot.trim();
   if (!produit || !lot) { alert('Il faut le produit et le numéro de lot.'); return; }
@@ -295,7 +296,7 @@ function telechargerCSV() {
 }
 
 const enregistrement = ref(false);
-async function ajouterReception() {
+const ajouterReception = unSeulAppui(async function() {
   const produit = nouvelle.produit.trim();
   const numero_lot = nouvelle.lot.trim();
   const dlc = nouvelle.dlc || null;
@@ -311,7 +312,7 @@ async function ajouterReception() {
   ecrireEtat('✅', 'Réception enregistrée'); etatScan.couleur = '#2E7D32';
   alerteLot.value = null;
   chargerReceptions();
-}
+});
 
 onMounted(() => {
   if (!autorise) return;

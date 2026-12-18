@@ -1,6 +1,7 @@
 <!-- Catalogue produits : fiches avec photo, rangées en onglets Pâtisseries / Viennoiseries / Pains.
      Le chef ajoute, déplace d'un rayon à l'autre, et supprime en glissant une fiche vers la gauche. -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { db, sansAccent } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -183,7 +184,7 @@ function genererImageCadree() {
   });
 }
 
-async function ajouterProduit() {
+const ajouterProduit = unSeulAppui(async function() {
   if (!props.profil || props.profil.role !== 'chef') { alert('Seul le chef peut modifier le catalogue.'); return; }
   const nomProduit = nom.value.trim();
   if (!nomProduit) { alert('Merci de donner un nom au produit.'); return; }
@@ -215,7 +216,7 @@ async function ajouterProduit() {
   champPhoto.value.value = '';
   aUnePhoto.value = false;
   chargerCatalogue();
-}
+});
 
 onMounted(() => {
   chargerCatalogue();

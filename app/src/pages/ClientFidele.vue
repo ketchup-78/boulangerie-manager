@@ -1,6 +1,7 @@
 <!-- Clients réguliers (Casino Shop, L'Escale…) : saisie de la commande du jour, historique et total du mois.
      Deux sortes de clients : « libre » (lignes produit + quantité à taper) ou liste de produits fixes. -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, onMounted } from 'vue';
 import { db, dateLocale, parametre, nombre } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -75,7 +76,7 @@ async function telechargerTotalMois(c) {
 }
 
 // Client « libre » : commande pour aujourd'hui
-async function enregistrerCommandeLibre(c) {
+const enregistrerCommandeLibre = unSeulAppui(async function(c) {
   const auteur = props.profil ? props.profil.nom : null;
   const lignes = [];
   c.lignes.forEach(l => {
@@ -89,10 +90,10 @@ async function enregistrerCommandeLibre(c) {
   if (error) { alert('Erreur : ' + error.message); return; }
   alert('Commande enregistrée (' + lignes.length + ' produit(s)).');
   c.lignes.forEach(l => { l.qte = ''; });
-}
+});
 
 // Client à produits fixes : commande livrée à 8h à la date choisie
-async function enregistrerCommandeDuMatin(c) {
+const enregistrerCommandeDuMatin = unSeulAppui(async function(c) {
   const { client } = c;
   const { data: produits } = await db().from('clients_reguliers_produits').select('*').eq('client_id', client.id);
   const auteur = props.profil ? props.profil.nom : null;
@@ -118,7 +119,7 @@ async function enregistrerCommandeDuMatin(c) {
   (produits || []).forEach(p => { c.qtes[p.id] = ''; });
   c.autres = [];
   c.date = dateLocale();
-}
+});
 
 // ---------- Commandes déjà enregistrées pour la date choisie ----------
 async function basculerCommandesDuJour(c) {

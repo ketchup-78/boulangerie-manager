@@ -1,5 +1,6 @@
 <!-- Congélateur : stock de Maxence (viennoiseries), objectifs des fêtes, bilan des restes, historique -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -54,12 +55,12 @@ async function chargerStock() {
 }
 const totalStock = () => fmt(produits.value.reduce((s, p) => s + p.stock, 0));
 
-async function enregistrer(ligne) {
+const enregistrer = unSeulAppui(async function(ligne) {
   ligne.cree_par = profilNom;
   const { error } = await db().from('congelateur_mouvements').insert([ligne]);
   if (error) { toast('Erreur : ' + error.message, true); return false; }
   return true;
-}
+});
 async function ajouter(i) {
   const n = num(qteStock.value[i]);
   if (!n) { toast('Tape d\'abord un nombre', true); return; }
@@ -149,7 +150,7 @@ async function chargerBilan() {
   restesSaisis.value = Object.fromEntries(noms.map(n => [n, String(reste[n] ?? '')]));
   bilan.value = { jour: j, sem, noms, sorti, reste, total: noms.reduce((t, n) => t + sorti[n], 0) };
 }
-async function enregistrerBilan() {
+const enregistrerBilan = unSeulAppui(async function() {
   const j = jour.value || dateLocale();
   const lignes = bilan.value.noms.filter(n => restesSaisis.value[n] !== '')
     .map(n => ({ date_jour: j, produit: n, quantite: num(restesSaisis.value[n]), cree_par: profilNom }));
@@ -157,7 +158,7 @@ async function enregistrerBilan() {
   const { error } = await db().from('congelateur_restes').upsert(lignes, { onConflict: 'date_jour,produit' });
   if (error) { toast('Erreur : ' + error.message, true); return; }
   toast('✅ Bilan enregistré'); chargerBilan(); chargerParJour();
-}
+});
 
 // ---------- Sorties par jour (14 derniers jours) ----------
 const parJour = ref(null); // { erreur } ou { jours: [{ d, tot, detail }] }

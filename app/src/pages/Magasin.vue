@@ -1,5 +1,6 @@
 <!-- Commande magasin : les vendeuses demandent des produits au labo pâtissier -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
 
@@ -24,7 +25,7 @@ const quantites = ref(viderSaisie());
 const note = ref('');
 const enCours = ref(false);
 
-async function envoyerDemande() {
+const envoyerDemande = unSeulAppui(async function() {
   const demande_par = window.profilActuel ? window.profilActuel.nom : null;
   const aujourdhui = dateLocale();
 
@@ -51,7 +52,7 @@ async function envoyerDemande() {
   window.toastOk('Demande envoyée au labo pâtissier (' + lignes.length + ' produit(s)).');
   quantites.value = viderSaisie();
   note.value = '';
-}
+});
 </script>
 
 <template>

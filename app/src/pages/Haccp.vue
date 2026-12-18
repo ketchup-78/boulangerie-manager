@@ -1,5 +1,6 @@
 <!-- Étiquettes HACCP : bibliothèque de préparations, étiquette avec date limite (DLC) à imprimer -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -32,7 +33,7 @@ const duree = ref('3');
 const allergenes = ref('');
 const enCours = ref(false);
 
-async function ajouterPreparation() {
+const ajouterPreparation = unSeulAppui(async function() {
   const n = nom.value.trim();
   const duree_conservation_jours = parseInt(String(duree.value).replace(/\s/g, '').replace(',', '.')) || 3;
   const all = allergenes.value.trim() || null;
@@ -49,13 +50,13 @@ async function ajouterPreparation() {
   duree.value = '3';
   allergenes.value = '';
   chargerBibliotheque();
-}
+});
 
 // ---------- Étiquette ----------
 const etiquette = ref(null); // { nom, fabrication, dlc, auteur, allergenes }
 const formaterDateAffichage = (date) => date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-async function ouvrirEtiquette(produit) {
+const ouvrirEtiquette = unSeulAppui(async function(produit) {
   // DLC = aujourd'hui + durée de conservation
   const aujourdhui = new Date();
   const dlc = new Date(aujourdhui);
@@ -79,7 +80,7 @@ async function ouvrirEtiquette(produit) {
     dlc: dateLocale(dlc),
     atelier: props.atelier
   }]);
-}
+});
 
 const fermerEtiquette = () => { etiquette.value = null; };
 const imprimer = () => window.print();

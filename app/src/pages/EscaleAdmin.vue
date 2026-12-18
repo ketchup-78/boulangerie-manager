@@ -1,5 +1,6 @@
 <!-- Boutique L'Escale (gestion) : produits proposés au client L'Escale -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -72,7 +73,7 @@ function annulerEdition() {
   champPhoto.value.value = '';
 }
 
-async function enregistrerProduit() {
+const enregistrerProduit = unSeulAppui(async function() {
   const n = nom.value.trim();
   const desc = description.value.trim() || null;
   const at = atelier.value;
@@ -106,7 +107,7 @@ async function enregistrerProduit() {
     alert('Erreur : ' + e.message);
   }
   enCours.value = false;
-}
+});
 
 async function basculerActif(i) {
   const p = produits.value[i];

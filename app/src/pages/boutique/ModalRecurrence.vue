@@ -1,5 +1,6 @@
 <!-- Fenêtre « Nouvelle récurrence » : commandes qui reviennent chaque semaine, et la liste des récurrences existantes -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -24,7 +25,7 @@ async function chargerRecurrences() {
   recurrences.value = data || [];
 }
 
-async function creerRecurrence() {
+const creerRecurrence = unSeulAppui(async function() {
   const jours_semaine = Object.keys(NOMS_JOURS).filter(j => joursCoches.value.includes(j)).map(j => parseInt(j));
   const ligne = {
     client: client.value.trim(), produit: produit.value.trim(), atelier: atelier.value,
@@ -48,7 +49,7 @@ async function creerRecurrence() {
   chargerRecurrences();
   await genererCommandesRecurrentes();
   emit('changement');
-}
+});
 
 async function basculerActifRecurrence(id, nouvelEtat) {
   const { data: recurrence } = await db().from('commandes_recurrentes').select('*').eq('id', id).single();

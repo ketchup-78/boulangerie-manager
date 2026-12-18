@@ -1,5 +1,6 @@
 <!-- Fenêtre « Quel produit modifier ? » : choisir une ligne de la commande, ou en ajouter une -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref } from 'vue';
 import { db } from '@/lib/base.js';
 import { quantiteSaisie } from './recurrences.js';
@@ -11,7 +12,7 @@ const produit = ref('');
 const quantite = ref('1');
 const atelier = ref('patisserie');
 
-async function ajouterProduitACommande() {
+const ajouterProduitACommande = unSeulAppui(async function() {
   const premiere = props.lignes[0];
   const nom = produit.value.trim();
   if (!nom) { alert('Merci d\'indiquer un produit.'); return; }
@@ -24,7 +25,7 @@ async function ajouterProduitACommande() {
   }]);
   if (error) { alert('Erreur : ' + error.message); return; }
   emit('ajoute');
-}
+});
 </script>
 
 <template>

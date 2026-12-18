@@ -2,6 +2,7 @@
      Même fonctionnement que initInfoClients() de info-boutique.js (qui reste utilisé par les autres pages) ;
      les styles .info-admin viennent de info-boutique.js. -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -31,7 +32,7 @@ onMounted(async () => {
   pret.value = true;
 });
 
-async function enregistrer(actif) {
+const enregistrer = unSeulAppui(async function(actif) {
   const texte = message.value.trim();
   if (actif && !texte) { retour.value = { texte: "Écris un message d'abord.", couleur: '#B00020', publie: false }; return; }
   const boutiques = cible.value === 'tous' ? Object.keys(NOMS) : [cible.value];
@@ -42,7 +43,7 @@ async function enregistrer(actif) {
   rows.forEach(r => { lignes.value[r.boutique] = r; });
   const qui = cible.value === 'tous' ? 'chez tous tes clients' : 'chez ' + NOMS[cible.value];
   retour.value = actif ? { texte: ' Publié ' + qui, couleur: '#2E7D32', publie: true } : { texte: 'Bandeau retiré ' + qui, couleur: '#2E7D32', publie: false };
-}
+});
 </script>
 
 <template>

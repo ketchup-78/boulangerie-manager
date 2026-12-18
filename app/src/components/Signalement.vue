@@ -1,6 +1,7 @@
 <!-- Petit bloc facultatif « Un produit a manqué ou été en trop ? » (même chose que signalement.js, en Vue).
      Il écrit dans la fiche de production du jour (colonnes manque, manque_heure, trop) sans toucher aux quantités. -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -37,7 +38,7 @@ async function retirer(l) {
   if (error) dire(' Pas retiré : ' + error.message, false, '⚠'); else lister();
 }
 
-async function noter() {
+const noter = unSeulAppui(async function() {
   if (!type.value) { dire(' Choisis « Ça a manqué » ou « Il y en a eu trop ».', false, '⚠'); return; }
   const p = produit.value;
   const unite = (PRODUITS_SIGNALEMENT.find(x => x[0] === p) || [, 'pièce'])[1];
@@ -53,7 +54,7 @@ async function noter() {
   if (error) { dire(' Pas noté : ' + error.message, false, '⚠'); return; }
   dire(' Noté : ' + p + (type.value === 'manque' ? ' a manqué' : ' en trop'), true, '✅');
   lister();
-}
+});
 
 onMounted(lister);
 </script>

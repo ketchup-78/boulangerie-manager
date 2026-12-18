@@ -1,5 +1,6 @@
 <!-- Relevé des températures : 3 relevés par jour (matin, midi, soir) pour chaque équipement froid -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale, dateFr, jourLong, nombre } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -60,7 +61,7 @@ async function chargerHistorique() {
   historique.value = data || [];
 }
 
-async function enregistrer() {
+const enregistrer = unSeulAppui(async function() {
   const lignes = [];
   equipements.forEach(eq => MOMENTS.forEach(m => {
     const t = nombre(valeurs.value[eq][m.cle]);
@@ -73,7 +74,7 @@ async function enregistrer() {
   if (error) { afficherMessage('Erreur : ' + error.message, false); return; }
   afficherMessage('Relevé enregistré.', true);
   chargerHistorique();
-}
+});
 
 function telechargerPdf() {
   if (!historique.value.length) { afficherMessage('Aucun relevé à télécharger.', false); return; }

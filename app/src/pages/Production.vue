@@ -1,5 +1,6 @@
 <!-- Production du jour (boulangerie) : fiche de production, signalements manqué / trop, documents du jour, du mois, de l'année -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, nextTick, onMounted } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -189,7 +190,7 @@ function messageProduction(texte, bon) {
   messageProduction.t = setTimeout(() => { message.value.visible = false; }, bon ? 4000 : 8000);
 }
 
-async function enregistrerProduction() {
+const enregistrerProduction = unSeulAppui(async function() {
   const date = jourSelectionne.value;
   const enregistre_par = props.profil ? props.profil.nom : null;
   const aEnvoyer = PRODUITS_FORM.map((p, i) => {
@@ -205,7 +206,7 @@ async function enregistrerProduction() {
   if (error) { messageProduction('Erreur : ' + error.message, false); return; }
   messageProduction('Production enregistrée pour le ' + date.split('-').reverse().join('/') + '.', true);
   if (docVisible.value) afficherDocument();
-}
+});
 
 // ---------- Document du jour ----------
 const docVisible = ref(false);
@@ -431,7 +432,7 @@ async function supprimerMessageAdel(id) {
   chargerMessageAuto();
 }
 
-async function envoyerMessageAdel() {
+const envoyerMessageAdel = unSeulAppui(async function() {
   const num = (t) => { const v = nombre(t); return v > 0 ? v : null; };
   const ligne = {
     date_pour: msg.value.date || dateLocale(),
@@ -445,7 +446,7 @@ async function envoyerMessageAdel() {
   msgRetour.value = { texte: 'Message enregistré : Adel est prévenu à 13h30 (tout de suite si c\'est après 13h30)', couleur: '#2E7D32', ok: true };
   Object.assign(msg.value, { tradition: '', graines: '', heritage: '', note: '' });
   chargerMessageAuto();
-}
+});
 
 onMounted(() => {
   if (estChef) {

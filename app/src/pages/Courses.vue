@@ -1,5 +1,6 @@
 <!-- Commandes fournisseurs : on note ce qu'il faut acheter (Métro, Moulin…), on coche quand c'est acheté -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -43,7 +44,7 @@ function messageCourse(t, bon) {
   minuteur = setTimeout(() => { message.value.texte = ''; }, bon ? 3000 : 8000);
 }
 
-async function ajouterArticle() {
+const ajouterArticle = unSeulAppui(async function() {
   const p = produit.value.trim();
   const brut = quantite.value.trim().replace(',', '.');
   const u = unite.value;
@@ -68,7 +69,7 @@ async function ajouterArticle() {
   quantite.value = '';
   messageCourse('✅ Ajouté.', true);
   chargerCourses();
-}
+});
 
 // Coché = acheté (la liste se met à jour par le temps réel)
 async function basculerAchete(id, achete) {

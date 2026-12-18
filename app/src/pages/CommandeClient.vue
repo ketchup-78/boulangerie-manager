@@ -2,6 +2,7 @@
      on entre un code, puis on choisit les produits, le jour et l'heure de retrait.
      Tout passe par des fonctions Supabase protégées par le code (casino_… ou escale_…). -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import Icone from '@/components/Icone.vue';
 
@@ -142,7 +143,7 @@ function majBouton() {
   });
 }
 
-async function validerCommande() {
+const validerCommande = unSeulAppui(async function() {
   if (!dateLivraison.value) { toast('Choisis une date', '#B00020'); return; }
   const lignes = produits.value.map((p, i) => ({ produit: p.nom, quantite: quantites.value[i] })).filter(l => l.quantite > 0);
   if (lignes.length === 0) return;
@@ -159,7 +160,7 @@ async function validerCommande() {
   majBouton();
   toast(estCasino && resultat === 'demande' ? '⏳ Demande envoyée : la boulangerie te confirme le retrait.' : '✅ Commande envoyée, merci !');
   chargerMesCommandes();
-}
+});
 
 // ---------- Mes commandes à venir ----------
 const quand = (d, h) => {

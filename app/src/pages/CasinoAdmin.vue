@@ -1,5 +1,6 @@
 <!-- Boutique Casino (gestion) : demandes de retrait à valider, produits proposés au client Casino -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -73,7 +74,7 @@ function annulerEdition() {
   champPhoto.value.value = '';
 }
 
-async function enregistrerProduit() {
+const enregistrerProduit = unSeulAppui(async function() {
   const n = nom.value.trim();
   const desc = description.value.trim() || null;
   const brut = String(quantiteMax.value).trim();
@@ -109,7 +110,7 @@ async function enregistrerProduit() {
     alert('Erreur : ' + e.message);
   }
   enCours.value = false;
-}
+});
 
 async function basculerActif(i) {
   const p = produits.value[i];
@@ -145,7 +146,7 @@ function quand(d) {
   return new Date(an, mo - 1, jo).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.heure_retrait.slice(0, 5).replace(':', 'h');
 }
 
-async function traiterDemande(i, accepter) {
+const traiterDemande = unSeulAppui(async function(i, accepter) {
   const d = demandes.value[i];
   if (!d) return;
   if (accepter) {
@@ -161,7 +162,7 @@ async function traiterDemande(i, accepter) {
   const { error: e2 } = await db().from('demandes_casino').update({ statut: accepter ? 'acceptee' : 'refusee' }).eq('id', d.id);
   if (e2) { alert('Erreur : ' + e2.message); return; }
   chargerDemandes();
-}
+});
 
 onMounted(() => {
   if (estChef) chargerProduits();

@@ -1,5 +1,6 @@
 <!-- Page d'Adel : production de l'après-midi (en bacs), message de Hugo, commandes 14h–20h, lien Recettes -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -57,7 +58,7 @@ async function enregistrer() {
   try { await enregistrerReel(); } finally { enregistrementEnCours = false; }
 }
 
-async function enregistrerReel() {
+const enregistrerReel = unSeulAppui(async function() {
   const date = jourChoisi();
   const par = window.profilActuel ? window.profilActuel.nom : null;
   const pc = pasCuitePieces();
@@ -81,7 +82,7 @@ async function enregistrerReel() {
   setTimeout(() => { if (ok.value.texte === '✅ Enregistré') ok.value.texte = ''; }, 4000);
   majBandeauRappel(date, lignes.length);
   verrouille.value = true;
-}
+});
 
 // Bandeau rouge pour Adel : rien de noté aujourd'hui
 function majBandeauRappel(date, nbLignes) {

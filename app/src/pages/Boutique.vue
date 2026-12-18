@@ -1,5 +1,6 @@
 <!-- Boutique : les vendeuses prennent les commandes des clients à partir du catalogue -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -46,7 +47,7 @@ function ajouterAuPanier(nomProduit, categorie) {
   catalogueOuvert.value = false;
 }
 
-async function validerCommande() {
+const validerCommande = unSeulAppui(async function() {
   const nomClient = client.value.trim();
   const tel = telephone.value.trim() || null;
   const date_retrait = dateRetrait.value || dateLocale();
@@ -79,7 +80,7 @@ async function validerCommande() {
   commandes.value.charger();
 
   alert('Commande enregistrée (' + lignes.length + ' produit(s)).');
-}
+});
 
 onMounted(async () => {
   await genererCommandesRecurrentes();

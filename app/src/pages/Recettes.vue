@@ -1,5 +1,6 @@
 <!-- Recettes d'un atelier : liste, fiches PDF, moules, et calcul des quantités (lu dans le PDF puis vérifié par le chef) -->
 <script setup>
+import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, nextTick, onMounted } from 'vue';
 import { db, sansAccent } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -264,7 +265,7 @@ const champPhotoMoule = ref(null);
 const photoPrete = ref(false);
 const msgMoule = reactive({ texte: '', couleur: '', sablier: false });
 function messageMoule(texte, couleur, sablier = false) { Object.assign(msgMoule, { texte, couleur, sablier }); }
-async function ajouterMoule() {
+const ajouterMoule = unSeulAppui(async function() {
   const nom = nomMoule.value.trim();
   const f = champPhotoMoule.value.files[0];
   if (!nom) { messageMoule('Donne un nom au moule.', '#B00020'); return; }
@@ -279,7 +280,7 @@ async function ajouterMoule() {
     messageMoule('Moule ajouté.', '#2E7D32');
     chargerMoules();
   } catch (e) { messageMoule(e.message, '#B00020'); }
-}
+});
 function supprimerMoule(id) {
   const m = moules.value.find(x => x.id === id);
   if (!m) return;
@@ -301,7 +302,7 @@ const champPdfRecette = ref(null);
 const ajoutEnCours = ref(false);
 const msgRecette = reactive({ texte: '', couleur: '' });
 function messageRecette(t, bon) { msgRecette.texte = t; msgRecette.couleur = bon ? '#2E7D32' : '#B00020'; }
-async function ajouterRecette() {
+const ajouterRecette = unSeulAppui(async function() {
   if (props.profil.role !== 'chef') {
     messageRecette('Seul le chef peut ajouter une recette.', false);
     return;
@@ -335,7 +336,7 @@ async function ajouterRecette() {
   champPdfRecette.value.value = '';
   mouleAjout.value = null;
   chargerRecettes();
-}
+});
 
 onMounted(() => {
   chargerMoules();
