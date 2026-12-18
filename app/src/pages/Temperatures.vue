@@ -1,7 +1,8 @@
 <!-- Relevé des températures : 3 relevés par jour (matin, midi, soir) pour chaque équipement froid -->
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { db, dateLocale, dateFr, jourLong } from '@/lib/base.js';
+import { db, dateLocale, dateFr, jourLong, nombre } from '@/lib/base.js';
+import Icone from '@/components/Icone.vue';
 
 const props = defineProps({ profil: Object, atelier: String });
 
@@ -62,15 +63,15 @@ async function chargerHistorique() {
 async function enregistrer() {
   const lignes = [];
   equipements.forEach(eq => MOMENTS.forEach(m => {
-    const v = String(valeurs.value[eq][m.cle]).trim().replace(',', '.');
-    if (v !== '') lignes.push({ equipement: eq, moment: m.cle, temperature: parseFloat(v), atelier: props.atelier, date_releve: dateLocale(), enregistre_par: props.profil?.nom || null });
+    const t = nombre(valeurs.value[eq][m.cle]);
+    if (t !== null) lignes.push({ equipement: eq, moment: m.cle, temperature: t, atelier: props.atelier, date_releve: dateLocale(), enregistre_par: props.profil?.nom || null });
   }));
   if (!lignes.length) { afficherMessage('Merci de renseigner au moins une température.', false); return; }
   enCours.value = true;
   const { error } = await db().from('temperatures').upsert(lignes, { onConflict: 'equipement,moment,atelier,date_releve' });
   enCours.value = false;
   if (error) { afficherMessage('Erreur : ' + error.message, false); return; }
-  afficherMessage('✅ Relevé enregistré.', true);
+  afficherMessage('Relevé enregistré.', true);
   chargerHistorique();
 }
 
@@ -123,7 +124,7 @@ onMounted(() => {
         <b>{{ dateFr(j.date) }}<span v-if="j.par" class="par"> · {{ j.par }}</span></b>
         <div v-for="l in j.lignes" :key="l.eq" class="l"><span>{{ l.eq }}</span><span>{{ l.texte }}</span></div>
       </div>
-      <button class="secondaire" @click="telechargerPdf">⬇️ Télécharger la liste (PDF)</button>
+      <button class="secondaire" @click="telechargerPdf"><Icone e="⬇" /> Télécharger la liste (PDF)</button>
     </div>
   </details>
 

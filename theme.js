@@ -115,9 +115,14 @@
   };
   const cle = (t) => (t || '').replace(/️/g, '').trim();
   const iconeDe = (t) => ICONES[cle(t)] || ICONES[[...cle(t)][0]] || null;
+  // Pages en Vue : elles affichent elles-mêmes leurs icônes (window.iconeSvg) ; theme.js n'y touche pas
+  const dansVue = (n) => { const e = n && (n.nodeType === 1 ? n : n.parentElement); return !!(e && e.closest && e.closest('[data-v-app]')); };
   const EMOJI_DEBUT = /^[\s\p{Extended_Pictographic}️‍]+/u;
 
+  window.iconeSvg = (e) => iconeDe(e) || ICONE_GENERIQUE;
+
   function retirerEmojiDebut(el) {
+    if (dansVue(el)) return;
     const n = el.firstChild;
     if (n && n.nodeType === 3 && EMOJI_DEBUT.test(n.nodeValue)) {
       const v = n.nodeValue.replace(EMOJI_DEBUT, '');
@@ -126,7 +131,7 @@
   }
   const ICONE_GENERIQUE = S('<rect x="5" y="5" width="14" height="14" rx="4"/><path d="M9 12h6"/>');
   function iconiser(el) {
-    if (el.querySelector('svg')) return;
+    if (el.querySelector('svg') || dansVue(el)) return;
     const s = iconeDe(el.textContent);
     if (s) el.innerHTML = s;
     else if (/\p{Extended_Pictographic}/u.test(el.textContent) || !el.textContent.trim()) el.innerHTML = ICONE_GENERIQUE; // jamais une pastille vide
@@ -140,7 +145,7 @@
     const v = n.nodeValue;
     if (!v || !RE_TEST.test(v)) return;
     const p = n.parentNode;
-    if (!p || p.closest('script,style,textarea,[data-emoji-ok]')) return;
+    if (!p || p.closest('script,style,textarea,[data-emoji-ok],[data-v-app]')) return;
     if (p.closest('header') && p.closest('button,div[title]')) return; // pastille profil
     const morceaux = v.split(RE_EMO);
     if (p.tagName === 'OPTION' || p.tagName === 'TITLE' || p.closest('svg')) {
@@ -162,7 +167,7 @@
   function balayer(racine) {
     if (!racine) return;
     if (racine.nodeType === 3) { traiterTexte(racine); return; }
-    if (racine.nodeType !== 1) return;
+    if (racine.nodeType !== 1 || dansVue(racine)) return;
     const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: (t) => RE_TEST.test(t.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
     const liste = []; while (w.nextNode()) liste.push(w.currentNode);
     liste.forEach(traiterTexte);
@@ -173,10 +178,10 @@
   // ---- Cases chiffres : clavier avec virgule (0,5) ; la page lit toujours « 0.5 » ----
   const valeurNative = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   function claviersVirgule(racine) {
-    if (!racine || racine.nodeType !== 1) return;
+    if (!racine || racine.nodeType !== 1 || dansVue(racine)) return;
     const liste = racine.matches && racine.matches('input[type=number]') ? [racine] : [...racine.querySelectorAll('input[type=number]')];
     liste.forEach(el => {
-      if (el.dataset.virgule) return;
+      if (el.dataset.virgule || dansVue(el)) return;
       el.dataset.virgule = '1';
       el.type = 'text';
       el.setAttribute('inputmode', 'decimal');

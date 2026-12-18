@@ -27,6 +27,14 @@ export const parametre = (nom) => new URLSearchParams(location.search).get(nom);
 export function demarrerPage(Composant, atelier) {
   window.initProfil((profil) => {
     window.profilActuel = profil;
-    createApp(Composant, { profil, atelier }).mount('#app');
+    const app = createApp(Composant, { profil, atelier });
+    app.config.globalProperties.window = window; // pour <Icone> et les fonctions globales (toastOk, demanderConfirmation…)
+    app.mount('#app');
   }, atelier);
 }
+
+// Texte tapé → nombre (« 4,5 » → 4.5) ; vide ou invalide → null
+export const nombre = (t) => {
+  const v = parseFloat(String(t ?? '').replace(/\s/g, '').replace(',', '.'));
+  return Number.isFinite(v) ? v : null;
+};
