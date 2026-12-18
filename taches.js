@@ -15,14 +15,30 @@ async function chargerRecettesTaches(atelier) {
   recettesTaches = data || [];
 }
 
-// Recettes dont le nom apparaît dans le texte (les noms les plus longs d'abord)
+// Mots d'un texte, sans accents, sans pluriel (« Baguettes » = « baguette »)
+function motsTache(texte) {
+  return sansAccentTache(texte).replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+    .filter(Boolean).map(m => (m.length > 3 && /[sx]$/.test(m)) ? m.slice(0, -1) : m);
+}
+// Mots qu'on n'a pas besoin d'écrire : « Complet » trouve « Pain complet »,
+// « Graines » trouve « Tradition graines », « Pavé avoine » trouve « Pavé d'avoine »
+const MOTS_FACULTATIFS = new Set(['pain', 'tradition', 'de', 'd', 'du', 'des', 'la', 'le', 'l', 'au', 'aux', 'a', 'et', 'en']);
+function motsRecette(nom) {
+  const tous = motsTache(nom);
+  const utiles = tous.filter(m => !MOTS_FACULTATIFS.has(m));
+  return utiles.length ? utiles : tous;
+}
+
+// Recettes dont le nom apparaît dans le texte. Si « Tradition » et « Tradition graines »
+// correspondent toutes les deux, on garde la plus précise.
 function recettesDansTexte(texte) {
-  const t = ' ' + sansAccentTache(texte).replace(/[^a-z0-9]+/g, ' ') + ' ';
-  return recettesTaches
-    .filter(r => {
-      const n = sansAccentTache(r.nom).replace(/[^a-z0-9]+/g, ' ').trim();
-      return n && t.includes(' ' + n + ' ');
-    })
+  const t = new Set(motsTache(texte));
+  const trouvees = recettesTaches
+    .map(r => ({ r, mots: motsRecette(r.nom), tous: motsTache(r.nom) }))
+    .filter(x => x.mots.length && x.mots.every(m => t.has(m)));
+  return trouvees
+    .filter(x => !trouvees.some(y => y !== x && y.tous.length > x.tous.length && x.tous.every(m => y.tous.includes(m))))
+    .map(x => x.r)
     .sort((a, b) => b.nom.length - a.nom.length);
 }
 
@@ -67,6 +83,8 @@ const COCHE_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" s
 
 // options : { atelier, pour: nom de l'apprenti (ses tâches + celles de personne) ou null (toutes), vide }
 async function afficherTaches(conteneur, options) {
+  // Recharge les recettes à chaque fois : une recette ajoutée depuis l'ouverture de la page est connue
+  await chargerRecettesTaches(options.atelier);
   const aujourdhui = dateLocale();
   const debutJour = new Date(); debutJour.setHours(0, 0, 0, 0);
   let req = supabaseClient.from('taches').select('*').eq('atelier', options.atelier)
@@ -114,5 +132,13 @@ function majSuggestionRecette() {
     + `<button type="button" class="${!recetteChoisieTache ? 'on' : ''}" onclick="choisirRecetteTache(null)">Aucune</button>`
     + (qte && recetteChoisieTache ? `<span>· s'ouvrira pour ${qte.q.replace('.', ',')} ${qte.u}</span>` : '');
 }
+// La liste se recharge toute seule quand on rallume l'écran ou revient sur la page,
+// et chaque minute (au cas où la connexion en direct a été coupée par la mise en veille)
+function rechargerSiVisible() { if (!document.hidden && window.rechargerTaches) window.rechargerTaches(); }
+document.addEventListener('visibilitychange', rechargerSiVisible);
+window.addEventListener('pageshow', (e) => { if (e.persisted) rechargerSiVisible(); });
+window.addEventListener('online', rechargerSiVisible);
+setInterval(rechargerSiVisible, 60000);
+
 function choisirRecetteTache(id) { recetteChoisieTache = id; recetteRefuseeTache = !id; majSuggestionRecette(); }
 function reinitialiserSuggestionRecette() { recetteChoisieTache = null; recetteRefuseeTache = false; majSuggestionRecette(); }
