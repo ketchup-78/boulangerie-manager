@@ -1,0 +1,398 @@
+<!-- Page de commande d'un client professionnel (Casino Shop ou L'Escale), sans profil employé :
+     on entre un code, puis on choisit les produits, le jour et l'heure de retrait.
+     Tout passe par des fonctions Supabase protégées par le code (casino_… ou escale_…). -->
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import Icone from '@/components/Icone.vue';
+
+// boutique : 'casino' | 'escale'
+const props = defineProps({ boutique: String });
+const estCasino = props.boutique === 'casino';
+// Même client que db() de base.js, mais sans importer base.js (ses styles communs changeraient cette page)
+// eslint-disable-next-line no-undef
+const db = () => supabaseClient;
+const rpc = (nom, args) => db().rpc(props.boutique + '_' + nom, args);
+
+// Casino : créneaux à la demi-heure ; après 8h c'est une demande à valider et seuls certains pains sont proposés
+const CRENEAUX = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30'];
+const dispoApres8h = (p) => /baguette|tradition|graine/i.test(p.nom);
+
+const ecran = ref('');           // '' (vérification du code) | 'acces' | 'boutique'
+const saisieCode = ref('');
+const erreurCode = ref('');
+let code = null;
+
+const info = ref(null);          // bandeau d'information de la boulangerie
+const produits = ref([]);
+const etatProduits = ref('chargement');
+const quantites = ref([]);
+const champsQte = [];
+const dateLivraison = ref('');
+const dateMin = ref('');
+const heure = ref('08:00');
+const envoi = ref(false);
+const message = ref(null);       // petit message en haut { texte, icone, couleur }
+
+const commandes = ref({ etat: 'chargement' });
+const mois = ref('');
+const facture = ref({ etat: 'chargement' });
+
+const echapper = (t) => String(t == null ? '' : t);
+const dateLocaleCasino = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const lireCode = () => { try { return localStorage.getItem(props.boutique + '_code'); } catch (e) { return null; } };
+const ecrireCode = (v) => { try { v ? localStorage.setItem(props.boutique + '_code', v) : localStorage.removeItem(props.boutique + '_code'); } catch (e) {} };
+
+function toast(texte, couleur) {
+  // un emoji au début devient une icône
+  const m = texte.match(/^(⏳|✅)\s*(.*)$/u);
+  message.value = { icone: m ? m[1] : null, texte: m ? ' ' + m[2] : texte, couleur: couleur || '' };
+  setTimeout(() => { message.value = null; }, 3500);
+}
+
+// ---------- Code d'accès ----------
+async function demarrer() {
+  code = lireCode();
+  if (code) {
+    const { data } = await rpc('verifier', { p_code: code });
+    if (data === true) { ouvrirBoutique(); return; }
+    ecrireCode(null);
+  }
+  ecran.value = 'acces';
+}
+
+async function validerCode() {
+  const saisi = saisieCode.value.trim();
+  erreurCode.value = '';
+  if (!saisi) return;
+  const { data, error } = await rpc('verifier', { p_code: saisi });
+  if (error) { erreurCode.value = 'Problème de connexion, réessaie.'; return; }
+  if (data !== true) { erreurCode.value = 'Code incorrect.'; return; }
+  code = saisi; ecrireCode(code);
+  ouvrirBoutique();
+}
+const toucheEntree = (e) => { if (e.key === 'Enter' && ecran.value === 'acces') validerCode(); };
+
+function deconnecter() { ecrireCode(null); location.reload(); }
+
+async function ouvrirBoutique() {
+  afficherInfoClient();
+  ecran.value = 'boutique';
+  const demain = new Date(); demain.setDate(demain.getDate() + 1);
+  dateMin.value = dateLocaleCasino();
+  dateLivraison.value = dateLocaleCasino(demain);
+  await chargerProduits();
+  chargerMesCommandes();
+  if (!mois.value) mois.value = dateLocaleCasino().slice(0, 7);
+  chargerFacture();
+}
+
+// Bandeau d'information (même règle que info-boutique.js : actif, avec un message, pas dépassé)
+async function afficherInfoClient() {
+  try {
+    const { data } = await db().from('infos_boutique').select('*').eq('boutique', props.boutique);
+    const r = (data || [])[0];
+    const visible = r && r.actif && (r.message || '').trim() && (!r.jusqu_au || r.jusqu_au >= dateLocaleCasino());
+    info.value = visible ? { type: ['info', 'ouvert', 'ferme'].includes(r.type) ? r.type : 'info', lignes: String(r.message).split('\n') } : null;
+  } catch (e) {}
+}
+const ICONES_INFO = { info: 'ℹ️', ouvert: '✅' }; // « fermé » n'a pas d'icône (comme avant)
+
+// ---------- Produits et quantités ----------
+async function chargerProduits() {
+  const { data, error } = await db().from('produits_' + props.boutique).select('*')
+    .eq('actif', true).order('ordre', { ascending: true }).order('nom', { ascending: true });
+  if (error) { etatProduits.value = 'erreur'; return; }
+  produits.value = data || [];
+  quantites.value = produits.value.map(() => 0);
+  etatProduits.value = 'pret';
+}
+
+const limiteProduit = (i) => produits.value[i].quantite_max || 999;
+const apres8h = computed(() => estCasino && heure.value > '08:00');
+const cache = (p) => apres8h.value && !dispoApres8h(p);
+const total = computed(() => quantites.value.reduce((a, b) => a + b, 0));
+const texteBouton = computed(() => {
+  if (envoi.value) return 'Envoi…';
+  if (total.value === 0) return 'Choisis tes produits';
+  return (apres8h.value ? 'Envoyer la demande' : 'Valider la commande') + ' (' + total.value + ' pièce' + (total.value > 1 ? 's' : '') + ')';
+});
+
+// La case montre toujours la quantité retenue (sauf pendant la frappe)
+const afficherQte = (i) => { champsQte[i].value = quantites.value[i]; };
+
+function saisirQte(i, valeur) {
+  const n = parseInt(String(valeur).replace(/\s/g, '').replace(',', '.'), 10);
+  quantites.value[i] = isNaN(n) ? 0 : Math.max(0, Math.min(limiteProduit(i), n));
+  if (!isNaN(n) && n > limiteProduit(i)) { afficherQte(i); toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E'); }
+  majBouton();
+}
+
+function changerQte(i, delta) {
+  const voulu = quantites.value[i] + delta;
+  if (voulu > limiteProduit(i)) toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E');
+  quantites.value[i] = Math.max(0, Math.min(limiteProduit(i), voulu));
+  afficherQte(i);
+  majBouton();
+}
+
+// Après 8h (Casino) : les produits non disponibles sont cachés et remis à 0
+function majBouton() {
+  produits.value.forEach((p, i) => {
+    if (cache(p) && quantites.value[i] > 0) { quantites.value[i] = 0; afficherQte(i); }
+  });
+}
+
+async function validerCommande() {
+  if (!dateLivraison.value) { toast('Choisis une date', '#B00020'); return; }
+  const lignes = produits.value.map((p, i) => ({ produit: p.nom, quantite: quantites.value[i] })).filter(l => l.quantite > 0);
+  if (lignes.length === 0) return;
+  envoi.value = true;
+  const h = estCasino ? heure.value : (heure.value || '08:00');
+  const { data: resultat, error } = await rpc('commander', { p_code: code, p_date: dateLivraison.value, p_heure: h, p_lignes: lignes });
+  envoi.value = false;
+  if (error) {
+    if ((error.message || '').includes('Code invalide')) { ecrireCode(null); location.reload(); return; }
+    toast(error.message, '#B00020'); majBouton(); return;
+  }
+  quantites.value = produits.value.map(() => 0);
+  produits.value.forEach((p, i) => afficherQte(i));
+  majBouton();
+  toast(estCasino && resultat === 'demande' ? '⏳ Demande envoyée : la boulangerie te confirme le retrait.' : '✅ Commande envoyée, merci !');
+  chargerMesCommandes();
+}
+
+// ---------- Mes commandes à venir ----------
+const quand = (d, h) => {
+  const [an, mo, jo] = d.split('-').map(Number);
+  return new Date(an, mo - 1, jo).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + h.replace(':', 'h');
+};
+
+async function chargerMesCommandes() {
+  const { data, error } = await rpc('mes_commandes', { p_code: code });
+  if (error) { commandes.value = { etat: 'erreur' }; return; }
+  // Casino seulement : les demandes après 8h, en attente ou refusées
+  const demandes = estCasino ? (await rpc('mes_demandes', { p_code: code })).data : [];
+  if ((!data || data.length === 0) && (!demandes || demandes.length === 0)) { commandes.value = { etat: 'vide' }; return; }
+  const groupes = {};
+  (data || []).forEach(l => { (groupes[l.date_retrait + '|' + l.heure_retrait] ??= []).push(l); });
+  commandes.value = {
+    etat: 'pret',
+    demandes: demandes || [],
+    groupes: Object.keys(groupes).sort().map(cle => {
+      const [d, h] = cle.split('|');
+      const lignes = groupes[cle];
+      return { cle, d, h, titre: quand(d, h), lignes, annulable: lignes.every(l => l.statut === 'a_faire'), pret: lignes.some(l => l.statut === 'pret') };
+    })
+  };
+}
+
+async function annulerDemande(id) {
+  if (!(await window.demanderConfirmation('Annuler cette demande ?'))) return;
+  const { error } = await rpc('annuler_demande', { p_code: code, p_id: id });
+  if (error) { toast('Erreur : ' + error.message, '#B00020'); return; }
+  chargerMesCommandes();
+}
+
+async function annulerJour(date, h) {
+  if (!(await window.demanderConfirmation('Annuler cette commande ?'))) return;
+  const { error } = await rpc('annuler', { p_code: code, p_date: date, p_heure: h });
+  if (error) { toast('Erreur : ' + error.message, '#B00020'); return; }
+  toast('Commande annulée');
+  chargerMesCommandes();
+}
+
+// ---------- Facture du mois ----------
+async function chargerFacture() {
+  if (!mois.value) { facture.value = { etat: '' }; return; }
+  facture.value = { etat: 'chargement' };
+  const { data, error } = await rpc('ma_facture', { p_code: code, p_mois: mois.value });
+  if (error) { facture.value = { etat: 'erreur' }; return; }
+  const lignes = data || [];
+  if (lignes.length === 0) { facture.value = { etat: 'vide' }; return; }
+  const totaux = {}, parJour = {};
+  lignes.forEach(l => {
+    totaux[l.produit] = (totaux[l.produit] || 0) + Number(l.quantite);
+    (parJour[l.date_retrait] ??= []).push(l);
+  });
+  const totalPieces = Object.values(totaux).reduce((a, b) => a + b, 0);
+  facture.value = {
+    etat: 'pret', lignes, totalPieces,
+    totaux: Object.keys(totaux).sort().map(p => echapper(p) + ' × ' + totaux[p]),
+    jours: Object.keys(parJour).sort().map(d => ({
+      d,
+      jour: new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
+      lignes: parJour[d].map(l => echapper(l.produit) + ' × ' + Number(l.quantite))
+    }))
+  };
+}
+
+function telechargerFacture() {
+  const lignes = facture.value.lignes.map(l => [l.date_retrait.split('-').reverse().join('/'), l.produit, Number(l.quantite)]);
+  window.telechargerPDF('facture_' + props.boutique + '_' + mois.value, estCasino ? 'Facture Casino' : "Facture L'Escale",
+    ['Date', 'Produit', 'Quantité'], lignes, ['Mois : ' + mois.value.split('-').reverse().join('/')]);
+}
+
+onMounted(() => { document.addEventListener('keydown', toucheEntree); demarrer(); });
+onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
+</script>
+
+<template>
+  <div v-show="ecran === 'acces'" id="acces">
+    <h2 style="margin-top:0;">Bienvenue <Icone e="👋" /></h2>
+    <p>Entre ton code pour passer commande.</p>
+    <input v-model="saisieCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Code">
+    <div id="erreur-code">{{ erreurCode }}</div>
+    <button class="btn" @click="validerCode">Entrer</button>
+  </div>
+
+  <main v-show="ecran === 'boutique'">
+    <div>
+      <div v-if="info" class="bandeau-info" :class="info.type">
+        <span class="pic"><Icone v-if="ICONES_INFO[info.type]" :e="ICONES_INFO[info.type]" /></span>
+        <span><template v-for="(l, i) in info.lignes" :key="i"><br v-if="i">{{ l }}</template></span>
+      </div>
+    </div>
+    <h2 style="margin-top:0;">Nos produits</h2>
+    <div class="grille">
+      <p v-if="etatProduits === 'chargement'" class="vide">Chargement…</p>
+      <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
+      <p v-else-if="!produits.length" class="vide">Aucun produit pour le moment.</p>
+      <div v-for="(p, i) in produits" v-show="!cache(p)" :key="p.id ?? i" class="carte" :class="{ choisi: quantites[i] > 0 }">
+        <div class="photo">
+          <img v-if="p.photo_url" :src="p.photo_url" :alt="p.nom" loading="lazy" :style="{ objectPosition: (p.photo_x ?? 50) + '% ' + (p.photo_y ?? 50) + '%' }">
+          <Icone v-else e="🥖" />
+        </div>
+        <div class="corps">
+          <div class="titre">{{ p.nom }}</div>
+          <div class="desc">{{ p.description || '' }}<template v-if="p.quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ p.quantite_max }} par créneau</small></template></div>
+          <div class="qte">
+            <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
+            <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
+                   @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
+            <button class="plus" aria-label="Plus" @click="changerQte(i, 1)">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2>Mes commandes à venir</h2>
+    <div>
+      <p v-if="commandes.etat === 'chargement'" class="vide">Chargement…</p>
+      <p v-else-if="commandes.etat === 'erreur'" class="vide">Impossible de charger tes commandes.</p>
+      <p v-else-if="commandes.etat === 'vide'" class="vide">Aucune commande à venir.</p>
+      <template v-else>
+        <div v-for="dm in commandes.demandes" :key="dm.id" class="cmd" :style="dm.statut === 'refusee' ? 'opacity:.85;' : ''">
+          <b v-if="dm.statut === 'refusee'">{{ quand(dm.date_retrait, dm.heure_retrait) }} — <Icone e="❌" /> refusée</b>
+          <b v-else>{{ quand(dm.date_retrait, dm.heure_retrait) }} — <Icone e="⏳" /> en attente de validation</b>
+          <div class="detail"><template v-for="(l, j) in dm.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}</template></div>
+          <div v-if="dm.statut === 'refusee'" class="detail" style="margin-top:6px;">La boulangerie ne peut pas à cette heure : choisis un autre créneau.</div>
+          <button @click="annulerDemande(dm.id)">{{ dm.statut === 'refusee' ? 'Supprimer' : 'Annuler la demande' }}</button>
+        </div>
+        <div v-for="g in commandes.groupes" :key="g.cle" class="cmd">
+          <b>{{ g.titre }}<template v-if="g.pret"> — <Icone e="✅" /> prête</template></b>
+          <div class="detail"><template v-for="(l, j) in g.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}</template></div>
+          <button v-if="g.annulable" @click="annulerJour(g.d, g.h)">Annuler cette commande</button>
+        </div>
+      </template>
+    </div>
+
+    <h2>Mes factures</h2>
+    <div class="cmd">
+      <label for="mois-facture" style="font-size:13px;opacity:.7;">Choisis un mois</label>
+      <input id="mois-facture" v-model="mois" type="month" class="champ-mois" @change="chargerFacture">
+      <div>
+        <p v-if="facture.etat === 'chargement'" class="vide">Chargement…</p>
+        <p v-else-if="facture.etat === 'erreur'" class="vide">Impossible de charger la facture.</p>
+        <p v-else-if="facture.etat === 'vide'" class="vide">Rien à facturer sur ce mois.</p>
+        <template v-else-if="facture.etat === 'pret'">
+          <b>Total du mois : {{ facture.totalPieces }} pièce{{ facture.totalPieces > 1 ? 's' : '' }}</b>
+          <div class="detail"><template v-for="(t, j) in facture.totaux" :key="j"><br v-if="j">{{ t }}</template></div>
+          <details style="margin-top:10px;">
+            <summary style="font-weight:600;cursor:pointer;">Détail jour par jour</summary>
+            <div v-for="j in facture.jours" :key="j.d" class="detail" style="margin-top:8px;">
+              <b style="margin:0;">{{ j.jour }}</b><template v-for="(l, k) in j.lignes" :key="k"><br v-if="k">{{ l }}</template>
+            </div>
+          </details>
+          <button style="background:#f3ead9;color:var(--ink);" @click="telechargerFacture"><Icone e="⬇️" /> Télécharger</button>
+        </template>
+      </div>
+    </div>
+    <button class="deco" @click="deconnecter">Se déconnecter</button>
+  </main>
+
+  <div v-show="ecran === 'boutique'" class="panier">
+    <div class="ligne">
+      <label for="date-livraison">Pour le</label>
+      <input id="date-livraison" v-model="dateLivraison" type="date" :min="dateMin">
+      <label for="heure-livraison">à</label>
+      <select v-if="estCasino" id="heure-livraison" v-model="heure" @change="majBouton">
+        <option v-for="h in CRENEAUX" :key="h" :value="h">{{ h.replace(':', 'h') }}</option>
+      </select>
+      <input v-else id="heure-livraison" v-model="heure" type="time" @change="majBouton">
+    </div>
+    <p v-if="estCasino" v-show="apres8h" class="info-creneau">Après 8h, ta demande doit être validée par la boulangerie. Seuls les baguettes, traditions et graines sont disponibles.</p>
+    <button class="btn" :disabled="envoi || total === 0" @click="validerCommande">{{ texteBouton }}</button>
+  </div>
+  <div v-if="message" class="toast" :style="{ display: 'block', background: message.couleur }"><Icone v-if="message.icone" :e="message.icone" />{{ message.texte }}</div>
+</template>
+
+<style>
+html, body, button, input, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { -webkit-user-select: none; user-select: none; }
+:root { --bg: #FAF7F2; --surface: #fff; --ink: #241A14; --accent: #D81B7B; --accent-dark: #A8135E; --danger: #B00020; --success: #16803C; --radius: 18px; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Inter', Arial, sans-serif; margin: 0; background: var(--bg); color: var(--ink); padding-bottom: 200px; }
+header { background: var(--ink); color: #fff; padding: 26px 20px 22px; text-align: center; }
+header .sous { opacity: .7; font-size: 14px; margin: 6px 0 0; }
+main { padding: 20px; max-width: 760px; margin: auto; }
+h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
+
+/* Produits */
+.grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 640px) { .grille { grid-template-columns: repeat(3, 1fr); } }
+.carte { background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.07); display: flex; flex-direction: column; }
+.carte .photo { aspect-ratio: 4/3; background: #efe7d9; display: flex; align-items: center; justify-content: center; font-size: 42px; overflow: hidden; }
+.carte .photo img { width: 100%; height: 100%; object-fit: cover; }
+.carte .corps { padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.carte .titre { font-weight: 600; font-size: 16px; }
+.carte .desc { font-size: 13px; opacity: .65; line-height: 1.35; flex: 1; }
+.carte.choisi { outline: 3px solid var(--accent); }
+.qte { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.qte button { width: 44px; height: 44px; border-radius: 50%; border: none; background: #f1e9da; font-size: 24px; font-weight: 600; color: var(--ink); }
+.qte button.plus { background: var(--accent); }
+.qte button:active { transform: scale(.92); }
+.qte .n { font-size: 20px; font-weight: 700; width: 64px; height: 44px; text-align: center; border: 1px solid #e3dac8; border-radius: 12px; background: #fff; color: var(--ink); font-family: inherit; padding: 0; -moz-appearance: textfield; appearance: textfield; }
+
+/* Panier en bas de l'écran */
+.panier { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); box-shadow: 0 -4px 18px rgba(0,0,0,.12); padding: 14px 16px 18px; z-index: 50; }
+.panier .ligne { display: flex; gap: 10px; align-items: center; max-width: 760px; margin: auto; }
+.panier label { font-size: 13px; opacity: .7; }
+.panier select, .panier input[type=time] { padding: 12px 8px; font-size: 16px; border-radius: 12px; border: 1px solid #ddd; font-family: inherit; background: #fff; color: var(--ink); }
+.panier input[type=date] { flex: 1; min-width: 0; padding: 12px; font-size: 16px; border-radius: 12px; border: 1px solid #ddd; font-family: inherit; }
+.info-creneau { max-width: 760px; margin: 8px auto 0; font-size: 13px; color: var(--accent-dark); font-weight: 600; }
+.btn { width: 100%; max-width: 760px; display: block; margin: 10px auto 0; border: none; background: var(--accent); color: var(--ink); padding: 16px; border-radius: 14px; font-size: 18px; font-weight: 700; font-family: inherit; }
+.btn:disabled { opacity: .4; }
+
+/* Commandes et factures */
+.cmd { background: var(--surface); border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.cmd b { display: block; margin-bottom: 4px; }
+.cmd b::first-letter { text-transform: uppercase; }
+.cmd .detail { font-size: 14px; opacity: .75; }
+.cmd button { margin-top: 10px; border: none; background: #fbe9ec; color: var(--danger); padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+.champ-mois { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; margin: 4px 0 10px; box-sizing: border-box; }
+.vide { opacity: .55; }
+
+/* Écran du code */
+#acces { max-width: 380px; margin: 60px auto; padding: 0 24px; text-align: center; }
+#acces input { width: 100%; padding: 16px; font-size: 22px; text-align: center; border-radius: 14px; border: 1px solid #ddd; margin: 14px 0; letter-spacing: 3px; }
+#erreur-code { color: var(--danger); min-height: 22px; font-size: 14px; }
+.toast { position: fixed; top: 16px; left: 16px; right: 16px; background: var(--success); color: #fff; padding: 16px; border-radius: 14px; text-align: center; font-weight: 600; z-index: 100; display: none; }
+.deco { background: none; border: none; color: var(--ink); opacity: .5; font-size: 13px; text-decoration: underline; margin: 30px auto 0; display: block; }
+
+/* Bandeau d'information (repris de info-boutique.js) */
+.bandeau-info { display: flex; gap: 12px; align-items: flex-start; border-radius: 14px; padding: 14px 16px; margin: 0 0 16px; font-size: 16px; line-height: 1.35; font-weight: 600; }
+.bandeau-info .pic { flex: 0 0 auto; font-size: 20px; line-height: 1.2; }
+.bandeau-info.info { background: #FBE4F0; color: #8C1250; }
+.bandeau-info.ouvert { background: #DFF3E4; color: #14602F; }
+.bandeau-info.ferme { background: #FDE3E3; color: #9B1C1C; }
+</style>

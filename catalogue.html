@@ -1,391 +1,44 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
 <script src="notif.js?v=1"></script>
-<title>Catalogue — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  :root{
-    --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#D81B7B; --accent-dark:#A8135E; --danger:#B00020; --radius:18px;
-  }
-  *{box-sizing:border-box;}
-  body{font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);}
-  header{background:var(--ink); color:#fff; padding:22px 20px;}
-  header h1{margin:0; font-family:'Fraunces',serif; font-size:22px;}
-  main{padding:20px; max-width:700px; margin:auto;}
-  .card{background:var(--surface); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.06);}
-  .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
-  label{display:block; font-size:13px; opacity:.7; margin:10px 0 4px;}
-  input, textarea{width:100%; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit;}
-  textarea{min-height:70px; resize:vertical;}
-  button.primary{
-    margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14;
-    padding:14px; border-radius:12px; font-size:16px; font-weight:600;
-  }
-  button.primary:active{transform:scale(0.98);}
-  button.primary:disabled{opacity:.5;}
-  .fiche{background:#fff; border-radius:16px; margin-bottom:14px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.06);}
-  .fiche img{width:100%; height:180px; object-fit:cover; display:block;}
-  .fiche .contenu{padding:14px 16px;}
-  .fiche h3{margin:0 0 6px; font-family:'Fraunces',serif; font-size:17px;}
-  .fiche p{margin:0; font-size:14px; opacity:.85; line-height:1.4;}
-  .onglets{display:flex; gap:4px; background:#EDE5DB; border-radius:14px; padding:4px; margin:0 0 14px; position:sticky; top:8px; z-index:5;}
-  .onglets button{flex:1; min-height:44px; border:none; border-radius:11px; background:none; font:600 16px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
-  .onglets button.on{background:#fff; color:#241A14; box-shadow:0 1px 3px rgba(0,0,0,.1);}
-  .onglets button small{font-weight:500; opacity:.7; margin-left:4px;}
-  .onglets button{white-space:nowrap; padding:0 4px;}
-  @media (max-width:430px){.onglets button{font-size:13.5px;} .onglets button small{margin-left:2px;}}
-  .choix-cat{display:flex; gap:8px; margin:4px 0 6px;}
-  .choix-cat button{flex:1; min-height:44px; border-radius:12px; border:1.5px solid #E2D8CD; background:#fff; font:600 15px 'Inter',sans-serif; color:#241A14; cursor:pointer;}
-  .choix-cat button.on{border-color:#D81B7B; background:#FBE4F0; color:#A8135E;}
-  .deplacer{margin-top:10px; min-height:40px; border:1px solid #E2D8CD; background:#fff; border-radius:10px; padding:0 12px; font:600 13px 'Inter',sans-serif; color:#6B5B52; cursor:pointer;}
-  .glisse{position:relative; margin-bottom:14px; border-radius:16px; overflow:hidden; background:#C62828;}
-  .glisse .sup-fiche{position:absolute; right:0; top:0; bottom:0; width:110px; border:none; background:#C62828; color:#fff; font:700 15px 'Inter',sans-serif; cursor:pointer;}
-  .glisse > .fiche img{-webkit-user-drag:none; user-select:none; pointer-events:none;}
-  .glisse > .fiche{position:relative; margin-bottom:0; touch-action:pan-y; user-select:none; -webkit-user-select:none; transition:transform .25s cubic-bezier(.2,.8,.2,1);}
-  .glisse > .fiche.tire{transition:none;}
-  @media (prefers-reduced-motion:reduce){.glisse > .fiche{transition:none;}}
-  .aide-glisse{font-size:13px; color:#6B5B52; margin:-4px 4px 10px;}
-  .fiche .allergenes{margin-top:8px; font-size:13px; font-weight:600; color:var(--danger);}
-  .empty{opacity:.5; font-size:14px; padding:10px 0;}
-</style>
-<link rel="stylesheet" href="responsive.css?v=1">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+
+<title>Catalogue — Boulangerie Manager</title>
+  <script type="module" crossorigin src="./app-assets/catalogue-DCOzc7Ip.js"></script>
+  <link rel="modulepreload" crossorigin href="./app-assets/runtime-dom.esm-bundler-VUrjSgWF.js">
+  <link rel="modulepreload" crossorigin href="./app-assets/base-wA9ca5YM.js">
+  <link rel="modulepreload" crossorigin href="./app-assets/Icone-mm7lVjKz.js">
+  <link rel="stylesheet" crossorigin href="./app-assets/base-xj5acZNf.css">
+  <link rel="stylesheet" crossorigin href="./app-assets/catalogue-C_y5KPKD.css">
+<link rel="stylesheet" href="responsive.css?v=1">
 <link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
-
 <header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-  <a href="index.html" title="Accueil" style="display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#241A14; text-decoration:none; font-size:24px;">🏠</a>
-  <h1 style="margin:0; text-align:center; flex:1;">🖼️ Catalogue produits</h1>
+  <a href="index.html" title="Accueil">🏠</a>
+  <h1>🖼️ Catalogue produits</h1>
   <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
-    <button onclick="effacerProfil()" title="Changer de profil" style="width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#241A14; font-size:26px; cursor:pointer; padding:0;">👨‍🍳</button>
-    <span id="bandeau-profil" style="font-size:10px; opacity:.8; margin-top:3px; text-align:center;"></span>
+    <button onclick="effacerProfil()" title="Changer de profil">👨‍🍳</button>
+    <span id="bandeau-profil"></span>
   </div>
 </header>
-
-<main>
-  <div class="card" id="card-ajout-produit">
-    <h2>➕ Ajouter un produit</h2>
-    <label>Rayon</label>
-    <div class="choix-cat" id="choix-cat"><button type="button" data-cat="patisserie" class="on" onclick="choisirCatAjout('patisserie')">Pâtisseries</button><button type="button" data-cat="viennoiserie" onclick="choisirCatAjout('viennoiserie')">Viennoiseries</button><button type="button" data-cat="pain" onclick="choisirCatAjout('pain')">Pains</button></div>
-    <label>Nom</label>
-    <input id="nom-produit" placeholder="ex: Tarte aux fraises">
-    <label>Description</label>
-    <textarea id="description-produit" placeholder="ex: Pâte sablée, crème pâtissière vanille, fraises fraîches"></textarea>
-    <label>Allergènes</label>
-    <input id="allergenes-produit" placeholder="ex: Lait, Œufs, Gluten">
-    <label>Photo</label>
-    <input id="photo-produit" type="file" accept="image/*" onchange="chargerPhotoPourCadrage(this)" style="display:none;">
-    <button type="button" onclick="document.getElementById('photo-produit').click()" style="width:100%; border:1px solid #ddd; background:#fff; color:var(--ink); padding:12px; border-radius:10px; font-size:15px;">📷 Choisir une photo</button>
-
-    <div id="zone-cadrage" style="display:none; margin-top:14px;">
-      <div id="cadre-photo" style="position:relative; width:100%; aspect-ratio:1/1; overflow:hidden; border-radius:14px; background:#eee; touch-action:none; cursor:grab;">
-        <img id="image-a-cadrer" style="position:absolute; max-width:none; user-select:none; -webkit-user-drag:none;">
-      </div>
-      <label style="margin-top:10px;">Zoom</label>
-      <input id="zoom-cadrage" type="range" min="100" max="300" value="100" oninput="appliquerCadrage()" style="width:100%;">
-      <p style="font-size:13px; opacity:.6; margin:6px 0 0;">Glisse la photo avec le doigt pour la repositionner.</p>
-    </div>
-    <button class="primary" id="btn-ajouter-produit" onclick="ajouterProduit()">Ajouter au catalogue</button>
-  </div>
-
-  <div class="card">
-    <label>🔍 Rechercher un produit</label>
-    <input id="recherche-catalogue" placeholder="ex: tarte..." oninput="afficherCatalogue()">
-  </div>
-
-  <div class="onglets" role="tablist">
-    <button role="tab" data-onglet="patisserie" onclick="changerOnglet('patisserie')">Pâtisseries<small id="nb-patisserie"></small></button>
-    <button role="tab" data-onglet="viennoiserie" onclick="changerOnglet('viennoiserie')">Viennoiseries<small id="nb-viennoiserie"></small></button>
-    <button role="tab" data-onglet="pain" onclick="changerOnglet('pain')">Pains<small id="nb-pain"></small></button>
-  </div>
-  <div id="liste-catalogue"><p class="empty">Chargement...</p></div>
-</main>
-
+<main id="app"></main>
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=20"></script>
-<script>
-
-let tousLesProduits = [], estChefCatalogue = false, catAjout = 'patisserie';
-let ongletCatalogue = (() => { try { return localStorage.getItem('bm_onglet_catalogue') || 'patisserie'; } catch (e) { return 'patisserie'; } })();
-function changerOnglet(c) { ongletCatalogue = c; try { localStorage.setItem('bm_onglet_catalogue', c); } catch (e) {} afficherCatalogue(); }
-function choisirCatAjout(c) {
-  catAjout = c;
-  document.querySelectorAll('#choix-cat button').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
-  document.getElementById('nom-produit').placeholder = c === 'pain' ? 'ex: Pain au maïs' : 'ex: Tarte aux fraises';
-}
-async function supprimerProduit(id) {
-  const p = tousLesProduits.find(x => x.id === id); if (!p) return;
-  if (!(await demanderConfirmation('Supprimer « ' + p.nom + ' » du catalogue ?', { detail: 'Il ne sera plus proposé en boutique. Les commandes déjà passées ne changent pas.', bouton: 'Supprimer' }))) return;
-  const { error } = await supabaseClient.from('catalogue_produits').delete().eq('id', id);
-  if (error) { toastErreur(error.message); return; }
-  // la photo est retirée du stockage
-  if (p.photo_url) {
-    const i = p.photo_url.indexOf('/Catalogue/');
-    if (i !== -1) await supabaseClient.storage.from('Catalogue').remove([decodeURIComponent(p.photo_url.slice(i + 11).split('?')[0])]);
-  }
-  tousLesProduits = tousLesProduits.filter(x => x.id !== id);
-  afficherCatalogue();
-  toastOk(p.nom + ' supprimé du catalogue');
-}
-// ---------- Glisser vers la gauche pour supprimer ----------
-let tuileOuverte = null;
-const LARGEUR_SUP = 110;
-function fermerTuile(t) { if (t) { t.style.transform = ''; t.dataset.ouvert = ''; } if (tuileOuverte === t) tuileOuverte = null; }
-function activerGlisse(tuile) {
-  let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false;
-  tuile.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; base = tuile.dataset.ouvert ? -LARGEUR_SUP : 0; dx = 0; actif = true; decide = false; glisse = false; });
-  tuile.addEventListener('pointermove', e => {
-    if (!actif) return;
-    const mx = e.clientX - x0, my = e.clientY - y0;
-    if (!decide && Math.abs(mx) + Math.abs(my) > 10) { decide = true; glisse = Math.abs(mx) > Math.abs(my); if (glisse) { tuile.setPointerCapture(e.pointerId); tuile.classList.add('tire'); if (tuileOuverte && tuileOuverte !== tuile) fermerTuile(tuileOuverte); } }
-    if (!glisse) return;
-    dx = mx;
-    let pos = base + dx;
-    if (pos > 0) pos *= 0.25;
-    if (pos < -LARGEUR_SUP) pos = -LARGEUR_SUP + (pos + LARGEUR_SUP) * 0.25;
-    tuile.style.transform = `translateX(${pos}px)`;
-  });
-  const fin = () => {
-    if (!actif) return; actif = false; tuile.classList.remove('tire');
-    if (!glisse) return;
-    const ouvrir = base + dx < -LARGEUR_SUP / 2;
-    tuile.style.transform = ouvrir ? `translateX(${-LARGEUR_SUP}px)` : '';
-    tuile.dataset.ouvert = ouvrir ? '1' : '';
-    tuileOuverte = ouvrir ? tuile : (tuileOuverte === tuile ? null : tuileOuverte);
-  };
-  tuile.addEventListener('pointerup', fin);
-  tuile.addEventListener('pointercancel', fin);
-  tuile.addEventListener('click', e => {
-    if (glisse) { glisse = false; e.stopPropagation(); return; }
-    if (tuile.dataset.ouvert) { fermerTuile(tuile); e.stopPropagation(); }
-  }, true);
-}
-const NOMS_RAYONS = { patisserie: 'Pâtisseries', viennoiserie: 'Viennoiseries', pain: 'Pains' };
-async function deplacerProduit(id, vers) {
-  const p = tousLesProduits.find(x => x.id === id); if (!p) return;
-  const avant = p.categorie || 'patisserie';
-  const { error } = await supabaseClient.from('catalogue_produits').update({ categorie: vers }).eq('id', id);
-  if (error) { toastErreur(error.message); return; }
-  p.categorie = vers; afficherCatalogue();
-  toastOk(p.nom + ' → ' + NOMS_RAYONS[vers], 'Annuler', () => deplacerProduit(id, avant));
-}
-
-function normaliser(texte) {
-  return texte.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-async function chargerCatalogue() {
-  const { data, error } = await supabaseClient.from('catalogue_produits').select('*').order('nom');
-  if (error) { document.getElementById('liste-catalogue').innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-  tousLesProduits = data || [];
-  afficherCatalogue();
-}
-
-function afficherCatalogue() {
-  const recherche = normaliser(document.getElementById('recherche-catalogue').value.trim());
-  const conteneur = document.getElementById('liste-catalogue');
-
-  ['patisserie', 'viennoiserie', 'pain'].forEach(c => {
-    const n = tousLesProduits.filter(p => (p.categorie || 'patisserie') === c && (!recherche || normaliser(p.nom).includes(recherche))).length;
-    document.getElementById('nb-' + c).textContent = ' ' + n;
-  });
-  document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.onglet === ongletCatalogue); b.setAttribute('aria-selected', b.dataset.onglet === ongletCatalogue); });
-  const resultats = tousLesProduits.filter(p => (p.categorie || 'patisserie') === ongletCatalogue && (!recherche || normaliser(p.nom).includes(recherche)));
-
-  if (resultats.length === 0) {
-    conteneur.innerHTML = `<p class="empty">${recherche ? 'Aucun résultat dans cet onglet.' : ('Rien dans « ' + NOMS_RAYONS[ongletCatalogue] + ' » pour l\'instant.')}</p>`;
-    return;
-  }
-
-  conteneur.innerHTML = (estChefCatalogue ? '<p class="aide-glisse">Glisse un produit vers la gauche pour le supprimer.</p>' : '') + resultats.map(p => `
-    ${estChefCatalogue ? `<div class="glisse"><button class="sup-fiche" onclick="supprimerProduit('${p.id}')" tabindex="-1">Supprimer</button>` : ''}
-    <div class="fiche" data-id="${p.id}">
-      ${p.photo_url ? `<img loading="lazy" decoding="async" draggable="false" src="${p.photo_url}" alt="${p.nom}">` : ''}
-      <div class="contenu">
-        <h3>${p.nom}</h3>
-        ${p.description ? `<p>${p.description}</p>` : ''}
-        ${p.allergenes ? `<div class="allergenes">⚠️ Allergènes : ${p.allergenes}</div>` : ''}
-        ${estChefCatalogue ? Object.keys(NOMS_RAYONS).filter(c => c !== (p.categorie || 'patisserie')).map(c => `<button class="deplacer" onclick="deplacerProduit('${p.id}', '${c}')">Vers ${NOMS_RAYONS[c]}</button>`).join(' ') : ''}
-      </div>
-    </div>
-    ${estChefCatalogue ? '</div>' : ''}
-  `).join('');
-  if (estChefCatalogue) conteneur.querySelectorAll('.glisse > .fiche').forEach(activerGlisse);
-}
-
-let cadragePosition = { x: 0, y: 0 };
-let cadrageEchelle = 1;
-let cadrageImageNaturelle = { largeur: 0, hauteur: 0 };
-let cadrageEnCours = false;
-let cadrageDepart = { x: 0, y: 0 };
-let photoCadreeBlob = null;
-
-function chargerPhotoPourCadrage(input) {
-  const fichier = input.files[0];
-  if (!fichier) return;
-
-  const lecteur = new FileReader();
-  lecteur.onload = (e) => {
-    const img = document.getElementById('image-a-cadrer');
-    img.onload = () => {
-      cadrageImageNaturelle = { largeur: img.naturalWidth, hauteur: img.naturalHeight };
-      document.getElementById('zoom-cadrage').value = 100;
-      cadrageEchelle = 1;
-      cadragePosition = { x: 0, y: 0 };
-      positionnerImageCadrage();
-      document.getElementById('zone-cadrage').style.display = 'block';
-    };
-    img.src = e.target.result;
-  };
-  lecteur.readAsDataURL(fichier);
-}
-
-function positionnerImageCadrage() {
-  const cadre = document.getElementById('cadre-photo');
-  const img = document.getElementById('image-a-cadrer');
-  const cote = cadre.clientWidth;
-
-  // Redimensionne pour que le petit côté remplisse le cadre carré, puis applique le zoom
-  const ratio = Math.max(cote / cadrageImageNaturelle.largeur, cote / cadrageImageNaturelle.hauteur) * cadrageEchelle;
-  const largeurAffichee = cadrageImageNaturelle.largeur * ratio;
-  const hauteurAffichee = cadrageImageNaturelle.hauteur * ratio;
-
-  img.style.width = largeurAffichee + 'px';
-  img.style.height = hauteurAffichee + 'px';
-
-  // Contraint la position pour ne jamais laisser de vide dans le cadre
-  const minX = cote - largeurAffichee;
-  const minY = cote - hauteurAffichee;
-  cadragePosition.x = Math.min(0, Math.max(minX, cadragePosition.x));
-  cadragePosition.y = Math.min(0, Math.max(minY, cadragePosition.y));
-
-  img.style.left = cadragePosition.x + 'px';
-  img.style.top = cadragePosition.y + 'px';
-}
-
-function appliquerCadrage() {
-  cadrageEchelle = document.getElementById('zoom-cadrage').value / 100;
-  positionnerImageCadrage();
-}
-
-function initGlisserCadrage() {
-  const cadre = document.getElementById('cadre-photo');
-
-  const debut = (x, y) => { cadrageEnCours = true; cadrageDepart = { x: x - cadragePosition.x, y: y - cadragePosition.y }; };
-  const bouge = (x, y) => {
-    if (!cadrageEnCours) return;
-    cadragePosition.x = x - cadrageDepart.x;
-    cadragePosition.y = y - cadrageDepart.y;
-    positionnerImageCadrage();
-  };
-  const fin = () => { cadrageEnCours = false; };
-
-  cadre.addEventListener('mousedown', (e) => debut(e.clientX, e.clientY));
-  window.addEventListener('mousemove', (e) => bouge(e.clientX, e.clientY));
-  window.addEventListener('mouseup', fin);
-
-  cadre.addEventListener('touchstart', (e) => { const t = e.touches[0]; debut(t.clientX, t.clientY); });
-  cadre.addEventListener('touchmove', (e) => { const t = e.touches[0]; bouge(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
-  cadre.addEventListener('touchend', fin);
-}
-initGlisserCadrage();
-
-// Produit le fichier final (cadré, carré) à partir de ce qui est visible dans le cadre
-function genererImageCadree() {
-  return new Promise((resolve) => {
-    const cadre = document.getElementById('cadre-photo');
-    const img = document.getElementById('image-a-cadrer');
-    const cote = cadre.clientWidth;
-    const tailleSortie = 800;
-
-    const ratioAffichage = parseFloat(img.style.width) / cadrageImageNaturelle.largeur;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = tailleSortie;
-    canvas.height = tailleSortie;
-    const ctx = canvas.getContext('2d');
-
-    const sourceX = -cadragePosition.x / ratioAffichage;
-    const sourceY = -cadragePosition.y / ratioAffichage;
-    const sourceTaille = cote / ratioAffichage;
-
-    ctx.drawImage(img, sourceX, sourceY, sourceTaille, sourceTaille, 0, 0, tailleSortie, tailleSortie);
-    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9);
-  });
-}
-
-async function ajouterProduit() {
-  if (!window.profilActuel || window.profilActuel.role !== 'chef') {
-    alert('Seul le chef peut modifier le catalogue.');
-    return;
-  }
-
-  const bouton = document.getElementById('btn-ajouter-produit');
-  const nom = document.getElementById('nom-produit').value.trim();
-  const description = document.getElementById('description-produit').value.trim() || null;
-  const allergenes = document.getElementById('allergenes-produit').value.trim() || null;
-  const aUnePhoto = document.getElementById('zone-cadrage').style.display === 'block';
-
-  if (!nom) { alert('Merci de donner un nom au produit.'); return; }
-
-  bouton.disabled = true;
-  bouton.textContent = 'Enregistrement...';
-
-  let photo_url = null;
-  if (aUnePhoto) {
-    const blobCadre = await genererImageCadree();
-    const nomFichier = Date.now() + '-photo.jpg';
-    const { error: erreurUpload } = await supabaseClient.storage.from('Catalogue').upload(nomFichier, blobCadre, { contentType: 'image/jpeg' });
-    if (erreurUpload) {
-      alert("Erreur lors de l'envoi de la photo : " + erreurUpload.message);
-      bouton.disabled = false;
-      bouton.textContent = 'Ajouter au catalogue';
-      return;
-    }
-    const { data: urlData } = supabaseClient.storage.from('Catalogue').getPublicUrl(nomFichier);
-    photo_url = urlData.publicUrl;
-  }
-
-  const { error } = await supabaseClient.from('catalogue_produits').insert([
-    { nom, description, allergenes, photo_url, categorie: catAjout }
-  ]);
-
-  bouton.disabled = false;
-  bouton.textContent = 'Ajouter au catalogue';
-
-  if (error) { alert('Erreur : ' + error.message); return; }
-
-  document.getElementById('nom-produit').value = '';
-  changerOnglet(catAjout);
-  document.getElementById('description-produit').value = '';
-  document.getElementById('allergenes-produit').value = '';
-  document.getElementById('photo-produit').value = '';
-  document.getElementById('zone-cadrage').style.display = 'none';
-  chargerCatalogue();
-}
-
-initProfil((profil) => {
-  window.profilActuel = profil;
-  estChefCatalogue = profil.role === 'chef';
-  if (!estChefCatalogue) {
-    document.getElementById('card-ajout-produit').style.display = 'none';
-  }
-  chargerCatalogue();
-});
-
-</script>
 <script src="theme.js?v=5"></script>
+
 </body>
 </html>

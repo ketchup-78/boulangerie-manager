@@ -1,1 +1,0 @@
-import{e as o,c as r}from"./base-DvTfpLvf.js";const c=["innerHTML"],s={__name:"Icone",props:{e:String},setup(n){return(e,i)=>(o(),r("span",{class:"ico-txt","aria-hidden":"true",innerHTML:e.window.iconeSvg?e.window.iconeSvg(n.e):""},null,8,c))}};export{s as _};

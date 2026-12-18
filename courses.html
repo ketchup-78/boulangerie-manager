@@ -1,255 +1,46 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
 <script src="notif.js?v=1"></script>
-<title>Commandes fournisseurs — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-  :root{
-    --bg:#FAF7F2; --surface:#FFFFFF; --ink:#241A14;
-    --accent:#D81B7B; --accent-dark:#A8135E; --danger:#B00020; --radius:18px;
-  }
-  *{box-sizing:border-box;}
-  body{font-family:'Inter',Arial,sans-serif; margin:0; background:var(--bg); color:var(--ink);}
-  header{background:var(--ink); color:#fff; padding:22px 20px; display:flex; align-items:center; justify-content:space-between;}
-  header h1{margin:0; font-family:'Fraunces',serif; font-size:22px;}
-  header a{color:#fff; opacity:.7; text-decoration:none; font-size:13px;}
-  main{padding:20px; max-width:700px; margin:auto;}
-  .card{background:var(--surface); border-radius:var(--radius); padding:20px; margin-bottom:16px; box-shadow:0 2px 8px rgba(0,0,0,.06);}
-  .card h2{margin-top:0; font-family:'Fraunces',serif; font-size:19px;}
-  label{display:block; font-size:13px; opacity:.7; margin:10px 0 4px;}
-  input, select{width:100%; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit;}
-  .row{display:flex; gap:10px;}
-  .row > div{flex:1;}
-  button.primary{
-    margin-top:16px; width:100%; border:none; background:var(--accent); color:#241A14;
-    padding:14px; border-radius:12px; font-size:16px; font-weight:600;
-  }
-  button.primary:active{transform:scale(0.98);}
-  .fournisseur-titre{font-family:'Fraunces',serif; font-size:18px; font-weight:700; margin:0 0 8px;}
-  .article{display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #eee;}
-  .article:last-child{border-bottom:none;}
-  .article input[type="checkbox"]{width:auto; margin-top:4px;}
-  .badge{font-size:12px; font-weight:600; padding:3px 9px; border-radius:20px; display:inline-block; margin-top:4px;}
-  .badge.vente{background:#FBE4F0; color:#8C1250;}
-  .badge.boulangerie{background:#ead9c4; color:#7a4a1a;}
-  .badge.patisserie{background:#f3ddea; color:#8a3a68;}
-  .empty{opacity:.5; font-size:14px; padding:10px 0;}
-  label.case{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; opacity:.8;}
-  label.case input{width:auto;}
-</style>
-<link rel="stylesheet" href="responsive.css?v=1">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icone-192.png">
+
+<title>Commandes fournisseurs — Boulangerie Manager</title>
+  <script type="module" crossorigin src="./app-assets/courses-Bh_w1vRB.js"></script>
+  <link rel="modulepreload" crossorigin href="./app-assets/runtime-dom.esm-bundler-VUrjSgWF.js">
+  <link rel="modulepreload" crossorigin href="./app-assets/base-wA9ca5YM.js">
+  <link rel="modulepreload" crossorigin href="./app-assets/Icone-mm7lVjKz.js">
+  <link rel="stylesheet" crossorigin href="./app-assets/base-xj5acZNf.css">
+  <link rel="stylesheet" crossorigin href="./app-assets/courses-DJW1zVdw.css">
+<link rel="stylesheet" href="responsive.css?v=1">
 <link rel="stylesheet" href="theme.css?v=4">
 </head>
 <body>
 
 <header style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-  <a href="index.html" title="Accueil" style="display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:52px; height:52px; border-radius:50%; background:var(--accent); color:#241A14; text-decoration:none; font-size:24px;">🏠</a>
-  <h1 style="margin:0; text-align:center; flex:1;">🛒 Commandes fournisseurs</h1>
+  <a href="index.html" title="Accueil">🏠</a>
+  <h1>🛒 Commandes fournisseurs</h1>
   <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;">
-    <button onclick="effacerProfil()" title="Changer de profil" style="width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#241A14; font-size:26px; cursor:pointer; padding:0;">👨‍🍳</button>
-    <span id="bandeau-profil" style="font-size:10px; opacity:.8; margin-top:3px; text-align:center;"></span>
+    <button onclick="effacerProfil()" title="Changer de profil">👨‍🍳</button>
+    <span id="bandeau-profil"></span>
   </div>
 </header>
 
-<main>
-  <div class="card">
-    <h2>Ajouter un article</h2>
-    <label>Produit</label>
-    <input id="produit-course" placeholder="ex: Farine T65">
-
-    <label>Quantité (optionnel)</label>
-    <div style="display:flex; gap:10px;">
-      <input id="quantite-course" type="text" inputmode="decimal" placeholder="ex: 2" aria-label="Quantité" style="flex:1; min-width:0;">
-      <select id="unite-course" aria-label="Unité" style="width:140px; padding:12px; border-radius:10px; border:1px solid #ddd; font-size:15px; font-family:inherit; background:#fff;">
-        <option value="sac">sacs</option>
-        <option value="kg">kg</option>
-        <option value="carton">cartons</option>
-        <option value="boîte">boîtes</option>
-        <option value="pièce">pièces</option>
-        <option value="L">L</option>
-        <option value="">sans unité</option>
-      </select>
-    </div>
-
-    <div class="row">
-      <div>
-        <label>Fournisseur</label>
-        <select id="fournisseur-course">
-          <option value="metro">Métro</option>
-          <option value="moulin">Moulin</option>
-          <option value="esnault">Esnault</option>
-          <option value="le_fort">Le Fort</option>
-        </select>
-      </div>
-      <div>
-        <label>Pour</label>
-        <select id="departement-course">
-          <option value="vente">🛎️ Vente</option>
-          <option value="boulangerie">🍞 Boulangerie</option>
-          <option value="patisserie">🧁 Pâtisserie</option>
-        </select>
-      </div>
-    </div>
-
-    <button class="primary" onclick="ajouterArticle()">Ajouter à la liste</button>
-    <div id="msg-course" role="alert" style="text-align:center; font-weight:600; margin-top:10px; min-height:22px;"></div>
-  </div>
-
-  <div class="card">
-    <h2>Liste par fournisseur</h2>
-    <label class="case">
-      <input type="checkbox" id="toggle-achetes" onchange="chargerCourses()">
-      Voir aussi les articles déjà achetés
-    </label>
-    <div id="liste-courses" style="margin-top:14px;"><p class="empty">Chargement...</p></div>
-  </div>
-</main>
-
+<main id="app"></main>
+<script src="export-pdf.js?v=1"></script>
 <script src="supabase-config.js?v=6"></script>
 <script src="profil.js?v=20"></script>
-<script>
-
-const NOMS_FOURNISSEURS = { metro: 'Métro', moulin: 'Moulin', esnault: 'Esnault', le_fort: 'Le Fort' };
-const NOMS_DEPARTEMENTS = { vente: '🛎️ Vente', boulangerie: '🍞 Boulangerie', patisserie: '🧁 Pâtisserie' };
-
-let derniereListeCourses = [];
-let fournisseurOuvert = null;
-
-async function chargerCourses() {
-  const afficherAchetes = document.getElementById('toggle-achetes').checked;
-
-  let requete = supabaseClient.from('besoins_fournisseurs').select('*').order('created_at', { ascending: true });
-  if (!afficherAchetes) requete = requete.eq('achete', false);
-
-  const { data, error } = await requete;
-  const conteneur = document.getElementById('liste-courses');
-
-  if (error) { conteneur.innerHTML = `<p class="empty">Erreur : ${error.message}</p>`; return; }
-
-  derniereListeCourses = data || [];
-  afficherCourses();
-}
-
-function afficherCourses() {
-  const conteneur = document.getElementById('liste-courses');
-
-  const tuiles = Object.keys(NOMS_FOURNISSEURS).map(cle => {
-    const nb = derniereListeCourses.filter(a => a.fournisseur === cle).length;
-    const actif = fournisseurOuvert === cle;
-    return `
-      <div onclick="ouvrirFournisseur('${cle}')" style="cursor:pointer; text-align:center; padding:16px 8px; border-radius:14px; background:${actif ? '#FBE4F0' : '#f7f4ee'}; flex:1; min-width:100px;">
-        <div style="font-family:'Fraunces',serif; font-weight:700; font-size:15px;">${NOMS_FOURNISSEURS[cle]}</div>
-        <div style="font-size:20px; font-weight:700; color:var(--accent-dark); margin-top:6px;">${nb}</div>
-      </div>`;
-  }).join('');
-
-  let html = `<div style="display:flex; gap:10px; flex-wrap:wrap;">${tuiles}</div>`;
-
-  if (fournisseurOuvert) {
-    const articles = derniereListeCourses.filter(a => a.fournisseur === fournisseurOuvert);
-    html += `<div style="margin-top:16px;">`;
-    if (articles.length > 0) {
-      html += `<button onclick="supprimerListeFournisseur('${fournisseurOuvert}')" style="border:none; background:none; color:var(--danger); font-size:13px; text-decoration:underline; cursor:pointer; margin-bottom:10px; padding:0;">Vider toute la liste ${NOMS_FOURNISSEURS[fournisseurOuvert]}</button>`;
-    }
-    html += articles.length === 0
-      ? `<p class="empty">Rien pour ${NOMS_FOURNISSEURS[fournisseurOuvert]} pour l'instant.</p>`
-      : articles.map(a => `
-        <div class="article">
-          <input type="checkbox" ${a.achete ? 'checked' : ''} onchange="basculerAchete('${a.id}', this.checked)">
-          <div style="flex:1; ${a.achete ? 'opacity:.4; text-decoration:line-through;' : ''}">
-            <strong>${a.produit}</strong>${a.quantite ? ' — ' + a.quantite : ''}<br>
-            <span class="badge ${a.departement}">${NOMS_DEPARTEMENTS[a.departement]}</span>
-          </div>
-          <button onclick="supprimerArticle('${a.id}')" style="border:none; background:none; font-size:18px; cursor:pointer; opacity:.4; padding:4px;">🗑️</button>
-        </div>
-      `).join('');
-    html += `</div>`;
-  }
-
-  conteneur.innerHTML = html;
-}
-
-function ouvrirFournisseur(cle) {
-  fournisseurOuvert = (fournisseurOuvert === cle) ? null : cle;
-  afficherCourses();
-}
-
-function messageCourse(t, bon) { const z = document.getElementById('msg-course'); z.textContent = t; z.style.color = bon ? '#2E7D32' : '#B00020'; clearTimeout(messageCourse.t); messageCourse.t = setTimeout(() => { z.textContent = ''; }, bon ? 3000 : 8000); }
-
-async function ajouterArticle() {
-  const produit = document.getElementById('produit-course').value.trim();
-  const brut = document.getElementById('quantite-course').value.trim().replace(',', '.');
-  const unite = document.getElementById('unite-course').value;
-  let quantite = null;
-  if (brut) {
-    const n = parseFloat(brut);
-    if (!isFinite(n) || n <= 0) { messageCourse('Mets un nombre dans la quantité, par exemple 2.'); return; }
-    const nTxt = String(n).replace('.', ',');
-    const plur = n > 1 && ['sac', 'carton', 'boîte', 'pièce'].includes(unite) ? 's' : '';
-    quantite = nTxt + (unite ? ' ' + unite + plur : '');
-  }
-  const fournisseur = document.getElementById('fournisseur-course').value;
-  const departement = document.getElementById('departement-course').value;
-  const ajoute_par = window.profilActuel ? window.profilActuel.nom : null;
-
-  if (!produit) {
-    messageCourse('Merci de préciser le produit.');
-    return;
-  }
-
-  const { error } = await supabaseClient.from('besoins_fournisseurs').insert([
-    { produit, quantite, fournisseur, departement, ajoute_par }
-  ]);
-
-  if (error) { messageCourse('Erreur : ' + error.message); return; }
-
-  document.getElementById('produit-course').value = '';
-  document.getElementById('quantite-course').value = '';
-  messageCourse('✅ Ajouté.', true);
-  chargerCourses();
-}
-
-async function basculerAchete(id, achete) {
-  const { error } = await supabaseClient.from('besoins_fournisseurs').update({ achete }).eq('id', id);
-  if (error) messageCourse('Erreur : ' + error.message);
-}
-
-async function supprimerArticle(id) {
-  if (!(await demanderConfirmation('Supprimer définitivement cet article de la liste ?'))) return;
-  const { error } = await supabaseClient.from('besoins_fournisseurs').delete().eq('id', id);
-  if (error) { messageCourse('Erreur : ' + error.message); return; }
-  chargerCourses();
-}
-
-async function supprimerListeFournisseur(fournisseur) {
-  if (!(await demanderConfirmation(`Supprimer TOUS les articles de la liste ${NOMS_FOURNISSEURS[fournisseur]} ? Cette action est irréversible.`))) return;
-  const { error } = await supabaseClient.from('besoins_fournisseurs').delete().eq('fournisseur', fournisseur);
-  if (error) { messageCourse('Erreur : ' + error.message); return; }
-  chargerCourses();
-}
-
-initProfil((profil) => {
-  window.profilActuel = profil;
-  chargerCourses();
-
-  supabaseClient
-    .channel('courses')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'besoins_fournisseurs' }, chargerCourses)
-    .subscribe();
-});
-
-</script>
 <script src="theme.js?v=5"></script>
+
 </body>
 </html>

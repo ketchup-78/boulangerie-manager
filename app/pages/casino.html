@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<!-- sans-responsive -->
+<!-- Page client (sans profil employé) : en-tête propre, comme avant (pas de profil.js ni manifest ; theme.css est ajouté par vite.config.js) -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
+<meta name="robots" content="noindex, nofollow">
+<title>Commande — Casino Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+</head>
+<body>
+<header class="entete-client">
+  <img class="logo-client" src="logo-blanc.png" alt="Pâtisserie Desauw">
+  <p class="sous">Commande Casino Shop</p>
+</header>
+<div id="app"></div>
+<script src="export-pdf.js?v=1"></script>
+<script src="supabase-config.js?v=6"></script>
+<script src="theme.js?v=5"></script>
+<script type="module" src="../src/pages/casino.js"></script>
+</body>
+</html>

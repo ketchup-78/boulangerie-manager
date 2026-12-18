@@ -1,0 +1,216 @@
+<!-- Boutique L'Escale (gestion) : produits proposés au client L'Escale -->
+<script setup>
+import { ref, onMounted } from 'vue';
+import { db } from '@/lib/base.js';
+import Icone from '@/components/Icone.vue';
+
+defineProps({ profil: Object });
+
+const lienClient = new URL('escale.html', location.href).href;
+
+function nettoyerNomFichier(nom) {
+  return nom.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+// Réduit la photo pour qu'elle reste légère sur le téléphone du client
+function reduireImage(fichier, max = 900) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * ratio); c.height = Math.round(img.height * ratio);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('Photo illisible')), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => reject(new Error('Photo illisible'));
+    img.src = URL.createObjectURL(fichier);
+  });
+}
+
+// ---------- Produits ----------
+const produits = ref([]);
+const etatListe = ref('chargement'); // chargement | ok | erreur
+const erreurListe = ref('');
+async function chargerProduits() {
+  const { data, error } = await db().from('produits_escale').select('*')
+    .order('ordre', { ascending: true }).order('nom', { ascending: true });
+  if (error) { erreurListe.value = error.message; etatListe.value = 'erreur'; return; }
+  produits.value = data || [];
+  etatListe.value = 'ok';
+}
+
+// Formulaire (ajout ou modification)
+const enEdition = ref(null);
+const nom = ref('');
+const description = ref('');
+const atelier = ref('boulangerie');
+const champPhoto = ref(null);
+const photoX = ref(50);
+const photoY = ref(50);
+const apercu = ref('');
+const enCours = ref(false);
+
+function modifier(i) {
+  const p = produits.value[i];
+  enEdition.value = p;
+  nom.value = p.nom;
+  description.value = p.description || '';
+  atelier.value = p.atelier || 'boulangerie';
+  champPhoto.value.value = '';
+  photoX.value = p.photo_x ?? 50;
+  photoY.value = p.photo_y ?? 50;
+  if (p.photo_url) apercu.value = p.photo_url;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function annulerEdition() {
+  enEdition.value = null;
+  nom.value = '';
+  description.value = '';
+  atelier.value = 'boulangerie';
+  champPhoto.value.value = '';
+}
+
+async function enregistrerProduit() {
+  const n = nom.value.trim();
+  const desc = description.value.trim() || null;
+  const at = atelier.value;
+  const fichier = champPhoto.value.files[0];
+  if (!n) { alert('Donne un nom au produit.'); return; }
+  const edite = enEdition.value;
+  enCours.value = true;
+  try {
+    let photo_url = edite ? edite.photo_url : null;
+    // Le centrage de la photo n'est gardé que si on modifie sans changer de photo
+    const photo_x = edite && !fichier ? parseInt(photoX.value, 10) : 50;
+    const photo_y = edite && !fichier ? parseInt(photoY.value, 10) : 50;
+    if (fichier) {
+      const blob = await reduireImage(fichier);
+      const chemin = 'escale/' + Date.now() + '-' + nettoyerNomFichier(n) + '.jpg';
+      const { error: errUp } = await db().storage.from('Catalogue').upload(chemin, blob, { contentType: 'image/jpeg' });
+      if (errUp) throw new Error('Photo : ' + errUp.message);
+      photo_url = db().storage.from('Catalogue').getPublicUrl(chemin).data.publicUrl;
+    }
+    if (edite) {
+      const { error } = await db().from('produits_escale').update({ nom: n, description: desc, photo_url, atelier: at, photo_x, photo_y }).eq('id', edite.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
+      const { error } = await db().from('produits_escale').insert([{ nom: n, description: desc, photo_url, atelier: at, ordre, photo_x, photo_y }]);
+      if (error) throw new Error(error.message.includes('duplicate') ? 'Ce produit existe déjà.' : error.message);
+    }
+    annulerEdition();
+    await chargerProduits();
+  } catch (e) {
+    alert('Erreur : ' + e.message);
+  }
+  enCours.value = false;
+}
+
+async function basculerActif(i) {
+  const p = produits.value[i];
+  const { error } = await db().from('produits_escale').update({ actif: !p.actif }).eq('id', p.id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  chargerProduits();
+}
+
+async function supprimer(i) {
+  const p = produits.value[i];
+  if (!(await window.demanderConfirmation('Supprimer « ' + p.nom + ' » de la boutique ? (Ses anciennes commandes restent sur la facture.)'))) return;
+  const { error } = await db().from('produits_escale').delete().eq('id', p.id);
+  if (error) { alert('Erreur : ' + error.message); return; }
+  chargerProduits();
+}
+
+onMounted(chargerProduits);
+</script>
+
+<template>
+  <div class="card reserve-chef">
+    <h2>Adresse à donner à ton client</h2>
+    <p style="margin:0 0 6px;font-size:14px;">Il l'ouvre une seule fois et tape son code :</p>
+    <input id="lien-client" type="text" readonly :value="lienClient" @click="$event.target.select()">
+    <a href="escale.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;min-height:46px;margin-top:10px;border-radius:14px;background:#FBE4F0;color:#A8135E;font-weight:700;text-decoration:none;font-size:15px;"><Icone e="👁️" /> Ouvrir la page de L'Escale</a>
+    <p style="font-size:13px;opacity:.6;margin:8px 0 0;">Le code se change dans Supabase (voir le fichier escale.sql).</p>
+  </div>
+
+  <div class="card reserve-chef">
+    <h2 id="titre-form">{{ enEdition ? 'Modifier « ' + enEdition.nom + ' »' : 'Ajouter un produit' }}</h2>
+    <label>Nom du produit</label>
+    <input id="nom" v-model="nom" type="text" placeholder="Ex : Chaussons aux pommes">
+    <label>Petit descriptif (facultatif)</label>
+    <textarea id="description" v-model="description" placeholder="Ex : Pâte feuilletée pur beurre, compote maison"></textarea>
+    <label>Où est-il fabriqué ?</label>
+    <select id="atelier" v-model="atelier" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:15px;"><option value="boulangerie">Boulangerie</option><option value="patisserie">Pâtisserie</option></select>
+    <label>Photo (facultatif)</label>
+    <input id="photo" ref="champPhoto" type="file" accept="image/*">
+    <!-- Centrage de la photo : seulement en modification d'un produit qui a déjà une photo -->
+    <div v-show="enEdition && enEdition.photo_url" id="bloc-centrage" style="margin-top:10px;">
+      <label>Centrer la photo (comme chez le client)</label>
+      <div style="aspect-ratio:4/3;max-width:320px;border-radius:12px;overflow:hidden;background:#efe7d9;"><img id="apercu-photo" :src="apercu || undefined" alt="" style="width:100%;height:100%;object-fit:cover;" :style="{ objectPosition: photoX + '% ' + photoY + '%' }"></div>
+      <label>← Gauche / Droite →</label>
+      <input id="photo-x" v-model="photoX" type="range" min="0" max="100" style="width:100%;max-width:320px;">
+      <label>↑ Haut / Bas ↓</label>
+      <input id="photo-y" v-model="photoY" type="range" min="0" max="100" style="width:100%;max-width:320px;">
+    </div>
+    <button id="btn-enregistrer" class="primary" :disabled="enCours" @click="enregistrerProduit">{{ enEdition ? 'Enregistrer les modifications' : 'Ajouter' }}</button>
+    <button id="btn-annuler" class="primary" style="background:#eee;" :style="{ display: enEdition ? 'block' : 'none' }" @click="annulerEdition">Annuler la modification</button>
+  </div>
+
+  <div class="card reserve-chef">
+    <h2>Produits de sa boutique</h2>
+    <div id="liste">
+      <p v-if="etatListe === 'chargement'" class="empty">Chargement…</p>
+      <p v-else-if="etatListe === 'erreur'" class="empty">Erreur : {{ erreurListe }}</p>
+      <p v-else-if="!produits.length" class="empty">Aucun produit pour l'instant.</p>
+      <template v-else>
+        <div v-for="(p, i) in produits" :key="p.id" class="prod" :class="{ cache: !p.actif }">
+          <div class="vignette">
+            <img v-if="p.photo_url" loading="lazy" decoding="async" :src="p.photo_url" alt="" :style="{ objectPosition: (p.photo_x ?? 50) + '% ' + (p.photo_y ?? 50) + '%' }">
+            <Icone v-else e="🥖" />
+          </div>
+          <div class="infos">
+            <div class="nom">{{ p.nom }}<template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
+            <div class="desc">{{ p.description || 'Pas de descriptif' }}{{ ' · ' }}<template v-if="p.atelier === 'patisserie'"><Icone e="🧁" /> Pâtisserie</template><template v-else><Icone e="🍞" /> Boulangerie</template></div>
+            <div class="actions">
+              <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
+              <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
+              <button class="danger" @click="supprimer(i)"><Icone e="🗑️" /></button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+
+<style>
+header { padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
+header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 21px; flex: 1; text-align: center; }
+header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #241A14; text-decoration: none; font-size: 24px; }
+main { padding: 20px; max-width: 700px; margin: auto; }
+.card { background: var(--surface); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.card h2 { margin-top: 0; font-family: 'Fraunces', serif; font-size: 19px; }
+label { display: block; font-size: 13px; opacity: .7; margin: 10px 0 4px; }
+input[type=text], textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 15px; font-family: inherit; }
+textarea { min-height: 70px; resize: vertical; }
+button.primary { margin-top: 14px; width: 100%; border: none; background: var(--accent); color: #241A14; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; }
+button.primary:disabled { opacity: .5; }
+.prod { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid #f0ebe3; }
+.prod:first-of-type { border-top: none; }
+.prod .vignette { width: 84px; height: 84px; border-radius: 12px; background: #efe7d9; flex: 0 0 84px; display: flex; align-items: center; justify-content: center; font-size: 30px; overflow: hidden; }
+.prod .vignette img { width: 100%; height: 100%; object-fit: cover; }
+.prod .infos { flex: 1; min-width: 0; }
+.prod .nom { font-weight: 600; }
+.prod .desc { font-size: 13px; opacity: .65; margin: 2px 0 8px; }
+.prod .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.prod .actions button { border: none; background: #f1e9da; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.prod .actions button.danger { background: #fbe9ec; color: var(--danger); }
+.prod.cache { opacity: .5; }
+.empty { opacity: .5; }
+/* Photo et curseurs : style d'origine du navigateur (pas celui des cases texte de base.css) */
+select { font-family: revert; }
+input[type=file], input[type=range] { padding: revert; border: revert; border-radius: revert; font-size: revert; font-family: revert; width: revert; }
+#verrou { max-width: 380px; margin: 60px auto; text-align: center; padding: 0 24px; }
+</style>
