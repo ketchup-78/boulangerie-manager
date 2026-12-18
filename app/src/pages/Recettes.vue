@@ -1,7 +1,8 @@
 <!-- Recettes d'un atelier : liste, fiches PDF, moules, et calcul des quantités (lu dans le PDF puis vérifié par le chef) -->
 <script setup>
+import { creerGlisse } from '@/lib/glisse.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
-import { ref, reactive, computed, nextTick, onMounted } from 'vue';
+import { ref, reactive, computed, nextTick, onMounted, watch } from 'vue';
 import { db, sansAccent } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
 import { nombreSaisi, nettoyerNomFichier } from './recettes/calcul.js';
@@ -35,6 +36,10 @@ function afficherRecettes() { listePrete.value = true; erreurListe.value = ''; }
 const filtre = computed(() => sansAccent(recherche.value.trim()));
 const liste = computed(() => toutesRecettes.value.filter(r => !filtre.value || sansAccent(r.nom).includes(filtre.value)).sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom))));
 // Une lettre au-dessus de chaque groupe (A, B, C…)
+// Glisser pour supprimer : toute mise à jour de la liste referme la ligne ouverte
+const { vGlisse, fermerOuverte } = creerGlisse();
+watch(liste, fermerOuverte);
+
 const listeAvecLettres = computed(() => {
   let lettre = '';
   return liste.value.map(r => {
@@ -398,6 +403,7 @@ onMounted(() => {
 
   <div class="recherche"><input id="recherche" v-model="recherche" type="search" placeholder="Chercher une recette" aria-label="Chercher une recette"></div>
   <div class="compte" id="compte">{{ compte }}</div>
+  <p v-if="estChef && liste.length" class="aide-glisse">Glisse une recette vers la gauche pour la supprimer.</p>
   <div id="liste-recettes">
     <p v-if="erreurListe" class="empty">Erreur de chargement : {{ erreurListe }}</p>
     <p v-else-if="!listePrete" class="empty">Chargement...</p>
@@ -405,15 +411,17 @@ onMounted(() => {
     <p v-else-if="!liste.length" class="empty">Aucune recette ne correspond.</p>
     <template v-else v-for="{ r, titre } in listeAvecLettres" :key="r.id">
       <div v-if="titre" class="lettre">{{ titre }}</div>
-      <div v-if="r.pdf_url || r.calcul" class="recette" role="button" tabindex="0" @click="ouvrirLigne(r.id)" @keydown="$event.key === 'Enter' && ouvrirLigne(r.id)">
-        <div class="nom">{{ r.nom }}<span v-if="mouleDe(r)" class="moule-txt">Moule : {{ mouleDe(r).nom }}</span></div>
-        <span v-if="r.calcul" class="pdf calc">Calculer</span><span v-else class="pdf">Ouvrir</span>
-        <button v-if="estChef" class="sup" @click.stop="supprimerRecette(r.id, r.nom, r.pdf_url || '')" title="Supprimer cette recette" aria-label="Supprimer"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-      </div>
-      <div v-else class="recette">
-        <div class="nom">{{ r.nom }}<span v-if="mouleDe(r)" class="moule-txt">Moule : {{ mouleDe(r).nom }}</span></div>
-        <span class="pdf aucun">Pas de PDF</span>
-        <button v-if="estChef" class="sup" @click.stop="supprimerRecette(r.id, r.nom, r.pdf_url || '')" title="Supprimer cette recette" aria-label="Supprimer"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      <!-- Chef : la ligne glisse vers la gauche au-dessus du bouton rouge « Supprimer » -->
+      <div class="ligne-recette" :class="{ glisse: estChef }">
+        <button v-if="estChef" class="sup-ligne" tabindex="-1" @click="supprimerRecette(r.id, r.nom, r.pdf_url || '')">Supprimer</button>
+        <div v-if="r.pdf_url || r.calcul" v-glisse="estChef" class="recette" role="button" tabindex="0" @click="ouvrirLigne(r.id)" @keydown="$event.key === 'Enter' && ouvrirLigne(r.id)">
+          <div class="nom">{{ r.nom }}<span v-if="mouleDe(r)" class="moule-txt">Moule : {{ mouleDe(r).nom }}</span></div>
+          <span v-if="r.calcul" class="pdf calc">Calculer</span><span v-else class="pdf">Ouvrir</span>
+        </div>
+        <div v-else v-glisse="estChef" class="recette">
+          <div class="nom">{{ r.nom }}<span v-if="mouleDe(r)" class="moule-txt">Moule : {{ mouleDe(r).nom }}</span></div>
+          <span class="pdf aucun">Pas de PDF</span>
+        </div>
       </div>
     </template>
   </div>
@@ -474,7 +482,18 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: r
 .recette .pdf { font-size: 13px; font-weight: 600; color: var(--accent-dark); background: #FBE4F0; border-radius: 99px; padding: 7px 12px; white-space: nowrap; }
 .recette .pdf.aucun { color: #8a7d74; background: #F0E9E0; font-weight: 500; }
 .recette .pdf.calc { color: #fff; background: var(--accent); }
-.recette .sup { width: 44px; height: 44px; border: none; background: none; font-size: 18px; opacity: .55; padding: 0; margin-left: 14px; }
+/* Glisser une recette vers la gauche pour la supprimer (chef) */
+.ligne-recette { position: relative; margin-bottom: 8px; border-radius: 16px; }
+.ligne-recette > .recette { position: relative; margin-bottom: 0; }
+.ligne-recette.glisse { overflow: hidden; }
+/* le rouge n'apparaît que pendant le glissé (sinon il dépasse en fin liseré sur les coins arrondis) */
+.ligne-recette .sup-ligne { visibility: visible; }
+.ligne-recette:not(:has(> .recette.tire, > .recette[data-ouvert="1"])) .sup-ligne { visibility: hidden; transition: visibility 0s .25s; }
+.ligne-recette.glisse > .recette { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.ligne-recette.glisse > .recette.tire { transition: none; }
+.sup-ligne { position: absolute; right: 0; top: 0; bottom: 0; width: 110px; border: none; background: #C62828; color: #fff; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .ligne-recette.glisse > .recette { transition: none; } }
+.aide-glisse { font-size: 13px; color: #6B5B52; margin: -4px 4px 10px; }
 .recette .moule-txt { display: block; font-size: 13px; font-weight: 500; color: #6B5B52; margin-top: 2px; }
 
 /* Blocs repliables */

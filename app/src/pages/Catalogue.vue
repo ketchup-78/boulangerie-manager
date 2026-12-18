@@ -1,6 +1,7 @@
 <!-- Catalogue produits : fiches avec photo, rangées en onglets Pâtisseries / Viennoiseries / Pains.
      Le chef ajoute, déplace d'un rayon à l'autre, et supprime en glissant une fiche vers la gauche. -->
 <script setup>
+import { creerGlisse } from '@/lib/glisse.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { db, sansAccent } from '@/lib/base.js';
@@ -61,42 +62,9 @@ async function deplacerProduit(id, vers) {
 }
 
 // ---------- Glisser une fiche vers la gauche pour faire apparaître « Supprimer » (chef) ----------
-let tuileOuverte = null;
-const LARGEUR_SUP = 110;
-function fermerTuile(t) { if (t) { t.style.transform = ''; t.dataset.ouvert = ''; } if (tuileOuverte === t) tuileOuverte = null; }
-function activerGlisse(tuile) {
-  let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false;
-  tuile.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; y0 = e.clientY; base = tuile.dataset.ouvert ? -LARGEUR_SUP : 0; dx = 0; actif = true; decide = false; glisse = false; });
-  tuile.addEventListener('pointermove', e => {
-    if (!actif) return;
-    const mx = e.clientX - x0, my = e.clientY - y0;
-    if (!decide && Math.abs(mx) + Math.abs(my) > 10) { decide = true; glisse = Math.abs(mx) > Math.abs(my); if (glisse) { tuile.setPointerCapture(e.pointerId); tuile.classList.add('tire'); if (tuileOuverte && tuileOuverte !== tuile) fermerTuile(tuileOuverte); } }
-    if (!glisse) return;
-    dx = mx;
-    let pos = base + dx;
-    if (pos > 0) pos *= 0.25;                                                   // résistance vers la droite
-    if (pos < -LARGEUR_SUP) pos = -LARGEUR_SUP + (pos + LARGEUR_SUP) * 0.25;    // et au-delà du bouton
-    tuile.style.transform = `translateX(${pos}px)`;
-  });
-  const fin = () => {
-    if (!actif) return; actif = false; tuile.classList.remove('tire');
-    if (!glisse) return;
-    const ouvrir = base + dx < -LARGEUR_SUP / 2;
-    tuile.style.transform = ouvrir ? `translateX(${-LARGEUR_SUP}px)` : '';
-    tuile.dataset.ouvert = ouvrir ? '1' : '';
-    tuileOuverte = ouvrir ? tuile : (tuileOuverte === tuile ? null : tuileOuverte);
-  };
-  tuile.addEventListener('pointerup', fin);
-  tuile.addEventListener('pointercancel', fin);
-  // un glissé n'est pas un clic ; toucher une fiche ouverte la referme
-  tuile.addEventListener('click', e => {
-    if (glisse) { glisse = false; e.stopPropagation(); return; }
-    if (tuile.dataset.ouvert) { fermerTuile(tuile); e.stopPropagation(); }
-  }, true);
-}
-const vGlisse = { mounted: activerGlisse };
+const { vGlisse, fermerOuverte } = creerGlisse();
 // Comme avant (la liste était redessinée) : toute mise à jour de la liste referme la fiche ouverte
-watch(resultats, () => fermerTuile(tuileOuverte));
+watch(resultats, fermerOuverte);
 
 // ---------- Ajout d'un produit (chef) ----------
 const catAjout = ref('patisserie');
@@ -336,7 +304,9 @@ button.primary:disabled { opacity: .5; }
 .deplacer { margin-top: 10px; min-height: 40px; border: 1px solid #E2D8CD; background: #fff; border-radius: 10px; padding: 0 12px; font: 600 13px 'Inter', sans-serif; color: #6B5B52; cursor: pointer; }
 
 /* Glisser pour supprimer */
-.glisse { position: relative; margin-bottom: 14px; border-radius: 16px; overflow: hidden; background: #C62828; }
+.glisse { position: relative; margin-bottom: 14px; border-radius: 16px; overflow: hidden; }
+/* le rouge n'apparaît que pendant le glissé (sinon il dépasse en fin liseré sur les coins arrondis) */
+.glisse:not(:has(> .fiche.tire, > .fiche[data-ouvert="1"])) .sup-fiche { visibility: hidden; transition: visibility 0s .25s; }
 .glisse .sup-fiche { position: absolute; right: 0; top: 0; bottom: 0; width: 110px; border: none; background: #C62828; color: #fff; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
 .glisse > .fiche img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
 .glisse > .fiche { position: relative; margin-bottom: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
