@@ -2,7 +2,7 @@
 // (même adresse qu'avant : temperatures.html, labo.html…). GitHub Pages sert ensuite la racine.
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const dossierPages = resolve(__dirname, 'pages');
@@ -21,8 +21,8 @@ const partiesCommunes = {
   }
 };
 
-// Vide l'ancien dossier app-assets avant chaque construction (sinon les vieux fichiers s'accumulent)
-const nettoyerAssets = { name: 'nettoyer-assets', buildStart: () => rmSync(resolve(__dirname, '../app-assets'), { recursive: true, force: true }) };
+// On ne supprime JAMAIS les anciens fichiers de app-assets : un téléphone qui a encore l'ancienne page
+// en mémoire (cache de quelques minutes) doit pouvoir charger les fichiers qu'elle demande.
 
 // responsive.css et theme.css doivent passer APRÈS le CSS des pages (comme avant) : ajoutés à la fin de <head>
 const stylesSite = {
@@ -36,7 +36,7 @@ const stylesSite = {
 export default defineConfig({
   root: dossierPages,
   base: './',
-  plugins: [vue(), partiesCommunes, stylesSite, nettoyerAssets],
+  plugins: [vue(), partiesCommunes, stylesSite],
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
   build: {
     outDir: resolve(__dirname, '..'),
