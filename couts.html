@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
 <title>Prix de revient — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -276,7 +277,7 @@ async function ajouterMatiere() {
 }
 
 async function supprimerMatiere(id) {
-  if (!confirm('Supprimer cette matière première ? Les fiches déjà enregistrées ne seront pas affectées.')) return;
+  if (!(await demanderConfirmation('Supprimer cette matière première ? Les fiches déjà enregistrées ne seront pas affectées.'))) return;
   const { error } = await supabaseClient.from('prix_matieres').delete().eq('id', id);
   if (error) { alert('Erreur : ' + error.message); return; }
   chargerMatieres();

@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
 <title>Congélateur</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -296,7 +297,7 @@ async function chargerHistorique() {
   }).join('') || '<p class="vide">Rien pour l\'instant.</p>';
 }
 async function annuler(id) {
-  if (!confirm('Annuler ce mouvement ? Le stock sera remis comme avant.')) return;
+  if (!(await demanderConfirmation('Annuler ce mouvement ? Le stock sera remis comme avant.'))) return;
   const { error } = await supabaseClient.from('congelateur_mouvements').delete().eq('id', id);
   if (error) { toast('Erreur : ' + error.message, true); return; }
   toast('Mouvement annulé'); toutRecharger();

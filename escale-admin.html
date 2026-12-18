@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
 <title>Boutique L'Escale — gestion</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -228,7 +229,7 @@ async function basculerActif(i) {
 
 async function supprimer(i) {
   const p = produits[i];
-  if (!confirm('Supprimer « ' + p.nom + ' » de la boutique ? (Ses anciennes commandes restent sur la facture.)')) return;
+  if (!(await demanderConfirmation('Supprimer « ' + p.nom + ' » de la boutique ? (Ses anciennes commandes restent sur la facture.)'))) return;
   const { error } = await supabaseClient.from('produits_escale').delete().eq('id', p.id);
   if (error) { alert('Erreur : ' + error.message); return; }
   chargerProduits();

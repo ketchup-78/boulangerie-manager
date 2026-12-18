@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
 <title>Boutique — Boulangerie Manager</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -565,7 +566,7 @@ async function basculerActifRecurrence(id, nouvelEtat) {
 }
 
 async function supprimerRecurrence(id) {
-  if (!confirm('Supprimer définitivement cette récurrence ? Les commandes à venir qu\'elle a créées seront aussi annulées.')) return;
+  if (!(await demanderConfirmation('Supprimer définitivement cette récurrence ? Les commandes à venir qu\'elle a créées seront aussi annulées.'))) return;
   const { data: recurrence } = await supabaseClient.from('commandes_recurrentes').select('*').eq('id', id).single();
   const { error } = await supabaseClient.from('commandes_recurrentes').delete().eq('id', id);
   if (error) { alert('Erreur : ' + error.message); return; }
@@ -904,7 +905,7 @@ function fermerModalEdition() {
 }
 
 async function supprimerLigneCommande(id) {
-  if (!confirm('Supprimer définitivement ce produit de la commande ?')) return;
+  if (!(await demanderConfirmation('Supprimer définitivement ce produit de la commande ?'))) return;
 
   const { error } = await supabaseClient.from('commandes').delete().eq('id', id);
   if (error) { alert('Erreur : ' + error.message); return; }
@@ -949,12 +950,15 @@ async function changerStatutGroupe(ids, statut) {
 }
 
 async function recupererCommande(ids) {
-  if (!confirm('Confirmer que le client a bien récupéré sa commande ?')) return;
-
+  // Fait tout de suite, avec « Annuler » pendant 5 secondes
   const { error } = await supabaseClient.from('commandes').update({ recupere: true }).in('id', ids);
-  if (error) { alert('Erreur : ' + error.message); return; }
-
+  if (error) { toastErreur(error.message); return; }
   chargerCommandes();
+  toastOk('Commande récupérée', 'Annuler', async () => {
+    const { error: e2 } = await supabaseClient.from('commandes').update({ recupere: false }).in('id', ids);
+    if (e2) { toastErreur(e2.message); return; }
+    chargerCommandes();
+  });
 }
 
 function mettreAJourExempleMessage() {

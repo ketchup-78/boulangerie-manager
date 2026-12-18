@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="sans-zoom.js?v=2"></script>
+<script src="notif.js?v=1"></script>
 <meta name="robots" content="noindex, nofollow">
 <title>Commande — L'Escale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,7 +312,7 @@ async function chargerMesCommandes() {
 }
 
 async function annulerJour(date, heure) {
-  if (!confirm('Annuler cette commande ?')) return;
+  if (!(await demanderConfirmation('Annuler cette commande ?'))) return;
   const { error } = await supabaseClient.rpc('escale_annuler', { p_code: code, p_date: date, p_heure: heure });
   if (error) { toast('Erreur : ' + error.message, '#B00020'); return; }
   toast('Commande annulée');
