@@ -9,6 +9,7 @@ import { nombreSaisi, nettoyerNomFichier } from './recettes/calcul.js';
 import ChoixMoules from './recettes/ChoixMoules.vue';
 import Calculateur from './recettes/Calculateur.vue';
 import Editeur from './recettes/Editeur.vue';
+import Roulette from './recettes/Roulette.vue';
 
 const props = defineProps({ profil: Object, atelier: String });
 const atelier = props.atelier;
@@ -400,6 +401,9 @@ onMounted(() => {
       <button v-show="reste" class="primary" id="btn-lire-tout" style="display:block;" @click="demarrerFile">{{ 'Lire les ' + reste + ' recette' + (reste > 1 ? 's' : '') + ' restante' + (reste > 1 ? 's' : '') }}</button>
     </div>
   </details>
+
+  <!-- Roulette : seulement pour le chef, en boulangerie -->
+  <Roulette v-if="estChef && atelier === 'boulangerie' && listePrete" :recettes="toutesRecettes.slice().sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom)))" @voir="ouvrirLigne" />
 
   <div class="recherche"><input id="recherche" v-model="recherche" type="search" placeholder="Chercher une recette" aria-label="Chercher une recette"></div>
   <div class="compte" id="compte">{{ compte }}</div>
