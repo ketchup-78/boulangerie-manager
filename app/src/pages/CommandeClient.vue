@@ -92,7 +92,7 @@ async function ouvrirBoutique() {
 const datesLimites = ref([]);           // [{ date_retrait, limite }]
 const maintenant = ref(Date.now());
 let horloge = null;
-const popupLimite = ref(null);          // date limite affichée en pop-up (une fois par jour et par appareil)
+const popupLimite = ref(null);          // date limite affichée en pop-up à chaque visite
 
 async function chargerDatesLimites() {
   const { data } = await db().from('dates_limites').select('date_retrait, limite, produits_jour_meme')
@@ -101,11 +101,8 @@ async function chargerDatesLimites() {
   if (!datesLimites.value.length) return;
   clearInterval(horloge);
   horloge = setInterval(() => { maintenant.value = Date.now(); }, 1000);
-  const prochaine = limitesOuvertes.value[0];
-  const cle = 'limite_vue_' + props.boutique + '_' + (prochaine && prochaine.date_retrait);
-  try {
-    if (prochaine && localStorage.getItem(cle) !== dateLocaleCasino()) { popupLimite.value = prochaine; localStorage.setItem(cle, dateLocaleCasino()); }
-  } catch (e) { if (prochaine) popupLimite.value = prochaine; }
+  // Le pop-up s'affiche à chaque ouverture de la page, tant que la date limite n'est pas passée
+  popupLimite.value = limitesOuvertes.value[0] || null;
 }
 // Jours encore ouverts à la commande (date limite pas encore passée), le plus proche d'abord
 const limitesOuvertes = computed(() => datesLimites.value.filter(d => new Date(d.limite).getTime() > maintenant.value));
