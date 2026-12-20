@@ -1,7 +1,7 @@
 <!-- Page d'Adel : production de l'après-midi (en bacs), message de Hugo, commandes 14h–20h, lien Recettes -->
 <script setup>
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
-import { ref, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
 
@@ -9,13 +9,58 @@ const props = defineProps({ profil: Object });
 const autorise = props.profil.nom.trim().toLowerCase() === 'adel' || props.profil.role === 'chef';
 if (!autorise) location.href = 'index.html';
 
+// ---------- Langue : français ou tunisien (lettres arabes), choisie sur l'appareil ----------
+const langue = ref((() => { try { return localStorage.getItem('adel_langue') || 'fr'; } catch (e) { return 'fr'; } })());
+const TEXTES = {
+  fr: {
+    titre: 'Production', rappel: "Tes quantités d'aujourd'hui ne sont pas encore notées", rappelSous: 'Touche ici pour les remplir',
+    messageHugo: 'Message de Hugo', sept: 'Il y a 7 jours', chargement: 'Chargement...', erreur: 'Erreur : ',
+    rienSept: "Rien d'enregistré ce jour-là.", bacs: 'bacs', pieces: 'pièces', dontPasCuit: (b) => ', dont ' + b + ' bac pas cuit',
+    commandes: 'Commandes de la journée', aucuneCommande: 'Aucune commande entre 14h et 20h.',
+    dejaEnregistre: 'Déjà enregistré pour ce jour', modifier: 'Modifier', jour: 'Jour',
+    libelles: { Tradition: 'Tradition refaçonnée', Graines: 'Graines', 'Héritage': 'Héritage' },
+    aprem: '(aprem)', enBacs: '(bacs)', pasCuite: 'Tradition pas cuite',
+    calcul: (p, pc, c) => '= ' + p + ' pièces' + (pc ? ' − ' + pc + ' pas cuites = ' + c + ' cuites' : ''),
+    manque: 'Il aurait fallu plus de baguettes ?', non: 'Non', oui: 'Oui',
+    combien: 'Combien de baguettes en plus ?', enPieces: '(en pièces)', exemple: 'ex : 10',
+    recettes: 'Recettes', enregistrer: 'Enregistrer', enregistre: 'Enregistré',
+    manqueNb: 'Pas enregistré : dis combien de baguettes il aurait fallu en plus (ex : 10).', reessaie: 'Pas enregistré, réessaie : ',
+    bac: (n) => n + ' bac' + (parseFloat(n) > 1 ? 's' : ''), locale: 'fr-FR'
+  },
+  tn: {
+    titre: 'الإنتاج', rappel: 'ما كتبتش الكميات متاع اليوم', rappelSous: 'انزل هوني باش تعمّرهم',
+    messageHugo: 'ميساج من Hugo', sept: 'نفس النهار الجمعة اللي فاتت', chargement: 'قاعد يتحمّل...', erreur: 'مشكل: ',
+    rienSept: 'ما تسجّل شي النهار هاذاكا.', bacs: 'باك', pieces: 'حبّة', dontPasCuit: (b) => '، منهم ' + b + ' باك ما طابش',
+    commandes: 'كوموندات اليوم', aucuneCommande: 'ما فماش كوموندات بين 14h و 20h.',
+    dejaEnregistre: 'تسجّل من قبل للنهار هاذا', modifier: 'بدّل', jour: 'النهار',
+    libelles: { Tradition: 'Tradition اللي عاودت شكّلتها', Graines: 'Graines', 'Héritage': 'Héritage' },
+    aprem: '(العشية)', enBacs: '(باك)', pasCuite: 'Tradition ما طابتش',
+    calcul: (p, pc, c) => '= ' + p + ' حبّة' + (pc ? ' − ' + pc + ' ما طابوش = ' + c + ' طابوا' : ''),
+    manque: 'كان لازم baguettes أكثر؟', non: 'لا', oui: 'إيه',
+    combien: 'قدّاش من baguette زايدة؟', enPieces: '(بالحبّة)', exemple: 'مثلاً 10',
+    recettes: 'الوصفات (Recettes)', enregistrer: 'سجّل', enregistre: 'تسجّل',
+    manqueNb: 'ما تسجّلش: قول قدّاش من baguette كان لازم زايدة (مثلاً 10).', reessaie: 'ما تسجّلش، عاود جرّب: ',
+    bac: (n) => n + ' باك', locale: 'ar-TN'
+  }
+};
+const t = computed(() => TEXTES[langue.value] || TEXTES.fr);
+function choisirLangue(l) {
+  langue.value = l;
+  try { localStorage.setItem('adel_langue', l); } catch (e) { /* pas grave */ }
+}
+// Le titre du haut de page est en dehors de Vue : on le met à jour ici
+function majTitre() {
+  const h1 = document.querySelector('.barre-titre h1, header h1');
+  if (h1) { h1.textContent = t.value.titre; h1.dir = langue.value === 'tn' ? 'rtl' : 'ltr'; }
+}
+watch(langue, () => { majTitre(); charger7Jours(); });
+
 const PRODUITS = ['Tradition', 'Graines', 'Héritage'];
 const PAS_CUITE = 'Tradition pas cuite après-midi';
 const CLE = { 'Tradition': 'Tradition après-midi', 'Graines': 'Graines', 'Héritage': 'Héritage' };
 const BAG_MANQUE = 'Baguettes manquantes après-midi';
 const TOUTES_CLES = Object.values(CLE).concat([PAS_CUITE, BAG_MANQUE]);
 const PIECES_PAR_BAC = 20;
-const LIBELLES = { 'Tradition': 'Tradition refaçonnée', 'Graines': 'Graines', 'Héritage': 'Héritage' };
 
 // Texte tapé → nombre (la virgule marche) ; parseFloat / parseInt comme avant
 const enPoint = (v) => String(v ?? '').replace(/\s/g, '').replace(',', '.');
@@ -39,14 +84,11 @@ function pasCuitePieces() { const b = parseFloat(String(pasCuite.value).replace(
 // « = 60 pièces − 10 pas cuites = 50 cuites » sous chaque produit
 function textePieces(nom) {
   const bacs = bacsDe(nom);
-  let txt = bacs > 0 ? '= ' + (bacs * PIECES_PAR_BAC) + ' pièces' : '';
-  if (nom === 'Tradition' && bacs > 0) {
-    const pc = pasCuitePieces();
-    if (pc > 0) txt += ' − ' + pc + ' pas cuites = ' + (bacs * PIECES_PAR_BAC - pc) + ' cuites';
-  }
-  return txt;
+  if (bacs <= 0) return '';
+  const p = bacs * PIECES_PAR_BAC;
+  const pc = nom === 'Tradition' ? pasCuitePieces() : 0;
+  return t.value.calcul(p, pc, p - pc);
 }
-
 function remplirManqueBag(n) { manqueChoix.value = n > 0 ? 'oui' : 'non'; manqueNb.value = n > 0 ? String(n) : ''; }
 
 function deverrouiller() { verrouille.value = false; ok.value.texte = ''; }
@@ -71,15 +113,16 @@ const enregistrerReel = unSeulAppui(async function() {
   const oui = manqueChoix.value === 'oui';
   const manqueBag = oui ? (parseInt(enPoint(manqueNb.value), 10) || 0) : 0;
   if (oui && !manqueBag) {
-    ok.value = { couleur: '#B00020', texte: '⚠️ Pas enregistré : dis combien de baguettes il aurait fallu en plus (ex : 10).' };
+    ok.value = { couleur: '#B00020', texte: '⚠️ ' + t.value.manqueNb };
     champManque.value.scrollIntoView({ block: 'center', behavior: 'smooth' });
     return;
   }
   lignes.push({ produit: BAG_MANQUE, unite: 'pièce', quantite: manqueBag, date_production: date, atelier: 'boulangerie', enregistre_par: par });
   const { error } = await db().from('production_jour').upsert(lignes, { onConflict: 'produit,atelier,date_production' });
-  if (error) { ok.value = { couleur: '#B00020', texte: '⚠️ Pas enregistré, réessaie : ' + error.message }; return; }
-  ok.value = { couleur: '#2E7D32', texte: '✅ Enregistré' };
-  setTimeout(() => { if (ok.value.texte === '✅ Enregistré') ok.value.texte = ''; }, 4000);
+  if (error) { ok.value = { couleur: '#B00020', texte: '⚠️ ' + t.value.reessaie + error.message }; return; }
+  const fait = '✅ ' + t.value.enregistre;
+  ok.value = { couleur: '#2E7D32', texte: fait };
+  setTimeout(() => { if (ok.value.texte === fait) ok.value.texte = ''; }, 4000);
   majBandeauRappel(date, lignes.length);
   verrouille.value = true;
 });
@@ -92,7 +135,7 @@ function majBandeauRappel(date, nbLignes) {
 
 // ---------- Message de Hugo ----------
 const messages = ref([]);
-const bac = (n) => String(n).replace('.', ',') + ' bac' + (n > 1 ? 's' : '');
+const bac = (n) => t.value.bac(String(n).replace('.', ','));
 async function chargerMessage() {
   const { data } = await db().from('messages_adel').select('*')
     .eq('date_pour', jourChoisi()).eq('envoye', true).order('created_at', { ascending: false });
@@ -105,7 +148,7 @@ const sept = ref(null); // { erreur } | { vide } | { lignes }
 async function charger7Jours() {
   const [an, mo, jo] = jourChoisi().split('-').map(Number);
   const d = new Date(an, mo - 1, jo - 7);
-  date7j.value = '(' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
+  date7j.value = '(' + d.toLocaleDateString(t.value.locale, { weekday: 'long', day: 'numeric', month: 'long' }) + ')';
   const { data, error } = await db().from('production_jour').select('*')
     .eq('date_production', dateLocale(d)).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
   if (error) { sept.value = { erreur: error.message }; return; }
@@ -116,7 +159,7 @@ async function charger7Jours() {
   sept.value = {
     lignes: PRODUITS.map(nom => {
       const total = lu[CLE[nom]] || 0;
-      return { nom, bacs: Math.round(total / PIECES_PAR_BAC * 10) / 10, detail: total + ' pièces' + (nom === 'Tradition' && pc ? ', dont ' + String(Math.round(pc / PIECES_PAR_BAC * 10) / 10).replace('.', ',') + ' bac pas cuit' : '') };
+      return { nom, bacs: Math.round(total / PIECES_PAR_BAC * 10) / 10, detail: total + ' ' + t.value.pieces + (nom === 'Tradition' && pc ? t.value.dontPasCuit(String(Math.round(pc / PIECES_PAR_BAC * 10) / 10).replace('.', ',')) : '') };
     })
   };
 }
@@ -167,6 +210,7 @@ async function chargerJour() {
 
 onMounted(() => {
   if (!autorise) return;
+  if (langue.value !== 'fr') majTitre();
   chargerJour();
   chargerCommandes();
   db().channel('commandes-adel')
@@ -176,67 +220,72 @@ onMounted(() => {
 </script>
 
 <template>
-  <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> Tes quantités d'aujourd'hui ne sont pas encore notées<br><small style="font-weight:500;opacity:.9;">Touche ici pour les remplir</small></a>
+  <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="langue === 'tn' ? 'ar-TN' : 'fr'" :class="{ tunisien: langue === 'tn' }">
+  <div class="choix-langue" role="radiogroup" aria-label="Langue">
+    <button role="radio" :aria-checked="langue === 'fr'" :class="{ on: langue === 'fr' }" lang="fr" @click="choisirLangue('fr')">Français</button>
+    <button role="radio" :aria-checked="langue === 'tn'" :class="{ on: langue === 'tn' }" lang="ar-TN" @click="choisirLangue('tn')">تونسي</button>
+  </div>
+  <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> {{ t.rappel }}<br><small style="font-weight:500;opacity:.9;">{{ t.rappelSous }}</small></a>
   <div v-if="messages.length" id="card-message" class="card" style="background:var(--jaune-clair, #FFF6DD);">
-    <h2>Message de Hugo <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
+    <h2>{{ t.messageHugo }} <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
     <div id="contenu-message">
       <div v-for="m in messages" :key="m.id" class="cmd">
-        <div v-if="m.tradition"><b>Tradition</b> : {{ bac(m.tradition) }}</div>
-        <div v-if="m.graines"><b>Graines</b> : {{ bac(m.graines) }}</div>
-        <div v-if="m.heritage"><b>Héritage</b> : {{ bac(m.heritage) }}</div>
+        <div v-if="m.tradition"><b><bdi>Tradition</bdi></b> : <bdi>{{ bac(m.tradition) }}</bdi></div>
+        <div v-if="m.graines"><b><bdi>Graines</bdi></b> : <bdi>{{ bac(m.graines) }}</bdi></div>
+        <div v-if="m.heritage"><b><bdi>Héritage</bdi></b> : <bdi>{{ bac(m.heritage) }}</bdi></div>
         <div v-if="m.note" style="margin-top:6px;">{{ m.note }}</div>
       </div>
     </div>
   </div>
   <div class="card">
-    <h2>Il y a 7 jours <small id="date-7j" style="font-weight:400;opacity:.6;font-size:14px;">{{ date7j }}</small></h2>
+    <h2>{{ t.sept }} <small id="date-7j" style="font-weight:400;opacity:.6;font-size:14px;">{{ date7j }}</small></h2>
     <div id="produit-7j">
-      <p v-if="!sept" class="vide">Chargement...</p>
-      <p v-else-if="sept.erreur" class="vide">Erreur : {{ sept.erreur }}</p>
-      <p v-else-if="sept.vide" class="vide">Rien d'enregistré ce jour-là.</p>
-      <template v-else><div v-for="l in sept.lignes" :key="l.nom" class="cmd"><b>{{ l.nom }}</b> : {{ l.bacs }} bacs <span style="opacity:.6;">({{ l.detail }})</span></div></template>
+      <p v-if="!sept" class="vide">{{ t.chargement }}</p>
+      <p v-else-if="sept.erreur" class="vide">{{ t.erreur }}{{ sept.erreur }}</p>
+      <p v-else-if="sept.vide" class="vide">{{ t.rienSept }}</p>
+      <template v-else><div v-for="l in sept.lignes" :key="l.nom" class="cmd"><b><bdi>{{ l.nom }}</bdi></b> : <bdi>{{ l.bacs }} {{ t.bacs }}</bdi> <span style="opacity:.6;">(<bdi>{{ l.detail }}</bdi>)</span></div></template>
     </div>
   </div>
   <div class="card">
-    <h2>Commandes de la journée <small style="font-weight:400;opacity:.6;font-size:14px;">(14h – 20h)</small></h2>
+    <h2>{{ t.commandes }} <small style="font-weight:400;opacity:.6;font-size:14px;">(14h – 20h)</small></h2>
     <div id="commandes-jour">
-      <p v-if="!commandes" class="vide">Chargement...</p>
-      <p v-else-if="commandes.erreur" class="vide">Erreur : {{ commandes.erreur }}</p>
-      <p v-else-if="!commandes.groupes.length" class="vide">Aucune commande entre 14h et 20h.</p>
+      <p v-if="!commandes" class="vide">{{ t.chargement }}</p>
+      <p v-else-if="commandes.erreur" class="vide">{{ t.erreur }}{{ commandes.erreur }}</p>
+      <p v-else-if="!commandes.groupes.length" class="vide">{{ t.aucuneCommande }}</p>
       <template v-else>
         <div v-for="g in commandes.groupes" :key="g.cle" class="cmd">
           <b>{{ g.client }}</b><span class="heure">{{ g.heure ? g.heure.slice(0, 5) : '' }}</span>
-          <div v-for="l in g.lignes" :key="l.id">{{ l.quantite }} × {{ l.produit }}<template v-if="l.notes">{{ ' ' }}<small style="opacity:.6;">({{ l.notes }})</small></template></div>
+          <div v-for="l in g.lignes" :key="l.id"><bdi>{{ l.quantite }} × {{ l.produit }}</bdi><template v-if="l.notes">{{ ' ' }}<small style="opacity:.6;">({{ l.notes }})</small></template></div>
         </div>
       </template>
     </div>
   </div>
   <div class="card">
     <div v-if="verrouille" id="bandeau-verrou" style="background:var(--vert-clair, #E8F5E9);color:var(--vert-texte, #1B5E20);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600;">
-      <Icone e="✅" /> Déjà enregistré pour ce jour
-      <button type="button" style="float:right;border:none;background:var(--surface, #fff);border-radius:8px;padding:6px 12px;font-weight:700;" @click="deverrouiller">Modifier</button>
+      <Icone e="✅" /> {{ t.dejaEnregistre }}
+      <button type="button" class="btn-modifier" style="border:none;background:var(--surface, #fff);border-radius:8px;padding:6px 12px;font-weight:700;" @click="deverrouiller">{{ t.modifier }}</button>
     </div>
-    <label style="display:block;font-size:14px;opacity:.7;margin-bottom:6px;">Jour</label>
+    <label style="display:block;font-size:14px;opacity:.7;margin-bottom:6px;">{{ t.jour }}</label>
     <input id="date-choisie" v-model="jour" type="date" style="width:100%;padding:14px;font-size:18px;border-radius:12px;border:1px solid var(--bordure, #ddd);margin-bottom:20px;" @change="chargerJour">
     <template v-for="nom in PRODUITS" :key="nom">
       <div class="ligne">
-        <span>{{ LIBELLES[nom] }}<template v-if="nom === 'Tradition'">{{ ' ' }}<b>(aprem)</b></template> <small style="font-weight:400;opacity:.6;">(bacs)</small></span>
+        <span>{{ t.libelles[nom] }}<template v-if="nom === 'Tradition'">{{ ' ' }}<b>{{ t.aprem }}</b></template> <small style="font-weight:400;opacity:.6;">{{ t.enBacs }}</small></span>
         <input :id="'prod-' + nom" v-model="saisie[nom]" type="text" inputmode="decimal" placeholder="0" :disabled="verrouille">
       </div>
       <div :id="'pieces-' + nom" class="pieces">{{ textePieces(nom) }}</div>
       <!-- Pas cuites : tapées en bacs, enregistrées en pièces (×20) -->
-      <div v-if="nom === 'Tradition'" class="ligne"><span>Tradition pas cuite <b>(aprem)</b> <small style="font-weight:400;opacity:.6;">(bacs)</small></span><input id="prod-pas-cuite" v-model="pasCuite" type="text" inputmode="decimal" placeholder="0" :disabled="verrouille"></div>
+      <div v-if="nom === 'Tradition'" class="ligne"><span>{{ t.pasCuite }} <b>{{ t.aprem }}</b> <small style="font-weight:400;opacity:.6;">{{ t.enBacs }}</small></span><input id="prod-pas-cuite" v-model="pasCuite" type="text" inputmode="decimal" placeholder="0" :disabled="verrouille"></div>
     </template>
-    <div class="ligne"><span>Il aurait fallu plus de baguettes ?</span><select id="manque-bag-choix" v-model="manqueChoix" style="padding:10px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;" :disabled="verrouille"><option value="non">Non</option><option value="oui">Oui</option></select></div>
-    <div v-show="manqueChoix === 'oui'" id="ligne-manque-bag" class="ligne"><span>Combien de baguettes en plus ? <small style="font-weight:400;opacity:.6;">(en pièces)</small></span><input id="manque-bag-nb" ref="champManque" v-model="manqueNb" type="text" inputmode="decimal" placeholder="ex : 10" :disabled="verrouille"></div>
+    <div class="ligne"><span>{{ t.manque }}</span><select id="manque-bag-choix" v-model="manqueChoix" style="padding:10px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:16px;" :disabled="verrouille"><option value="non">{{ t.non }}</option><option value="oui">{{ t.oui }}</option></select></div>
+    <div v-show="manqueChoix === 'oui'" id="ligne-manque-bag" class="ligne"><span>{{ t.combien }} <small style="font-weight:400;opacity:.6;">{{ t.enPieces }}</small></span><input id="manque-bag-nb" ref="champManque" v-model="manqueNb" type="text" inputmode="decimal" :placeholder="t.exemple" :disabled="verrouille"></div>
   </div>
   <a href="recettes.html?atelier=boulangerie" class="card" style="display:flex; align-items:center; gap:14px; min-height:64px; text-decoration:none; color:inherit; font-size:18px; font-weight:600;">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-dark,#A8135E);"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z" /><path d="M8 9h7" /></svg><span style="flex:1;">Recettes</span><span style="font-size:22px; color:var(--texte-2, #6B5B52);">›</span>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-dark,#A8135E);"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z" /><path d="M8 9h7" /></svg><span style="flex:1;">{{ t.recettes }}</span><span class="fleche-lien" style="font-size:22px; color:var(--texte-2, #6B5B52);">›</span>
   </a>
-
+  </div>
   <Teleport to="body">
-    <button v-show="!verrouille" class="primary bouton-enregistrer" @click="enregistrer">Enregistrer</button>
-    <div id="ok" :style="{ color: ok.couleur }"><template v-if="ok.texte"><template v-if="/^(✅|⚠️)/.test(ok.texte)"><Icone :e="ok.texte.startsWith('✅') ? '✅' : '⚠️'" />{{ ok.texte.replace(/^(✅|⚠️)/, '') }}</template><template v-else>{{ ok.texte }}</template></template></div>
+    <button v-show="!verrouille" class="primary bouton-enregistrer" :dir="langue === 'tn' ? 'rtl' : 'ltr'" @click="enregistrer">{{ t.enregistrer }}</button>
+    <div id="ok" :dir="langue === 'tn' ? 'rtl' : 'ltr'" :style="{ color: ok.couleur }"><template v-if="ok.texte"><template v-if="/^(✅|⚠️)/.test(ok.texte)"><Icone :e="ok.texte.startsWith('✅') ? '✅' : '⚠️'" />{{ ok.texte.replace(/^(✅|⚠️)/, '') }}</template><template v-else>{{ ok.texte }}</template></template></div>
   </Teleport>
 </template>
 
@@ -263,4 +312,17 @@ button.primary { width: 100%; border: none; background: var(--accent); color: va
 #ok { position: fixed; left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 460px; text-align: center; font-weight: 700; font-size: 17px; background: var(--surface, #fff); border-radius: 14px; padding: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.2); z-index: 21; }
 #ok:empty { display: none; }
 button.primary.bouton-enregistrer { position: fixed; left: 20px; right: 20px; bottom: calc(14px + env(safe-area-inset-bottom)); width: auto; max-width: 460px; margin: 0 auto; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+/* Choix de la langue */
+.choix-langue { display: flex; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 14px; background: var(--surface-2, #EFE7D9); }
+.choix-langue button { flex: 1; min-height: 48px; border: none; border-radius: 11px; background: none; color: var(--texte-2, #6B5B52); font: 600 17px 'Inter', sans-serif; cursor: pointer; }
+.choix-langue button.on { background: var(--surface, #fff); color: var(--texte, #241A14); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* Tunisien : écriture arabe, de droite à gauche ; les chiffres restent dans le bon sens */
+.tunisien, #ok[dir="rtl"], .bouton-enregistrer[dir="rtl"] { font-family: 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Inter', sans-serif; }
+.tunisien .card h2 { font-family: 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif; font-weight: 700; }
+.tunisien .pieces { text-align: left; }
+.tunisien input { direction: ltr; }
+.btn-modifier { float: right; }
+.tunisien .btn-modifier { float: left; }
+.tunisien .cmd .heure { float: left; }
+.tunisien .fleche-lien { transform: scaleX(-1); }
 </style>

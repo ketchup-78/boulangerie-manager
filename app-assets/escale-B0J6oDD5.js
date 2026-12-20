@@ -1,0 +1,1 @@
+import{q as p}from"./runtime-dom.esm-bundler-H_SF93ZP.js";import{_ as i}from"./CommandeClient-ByRw1JkJ.js";import"./unSeulAppui-jB0uASE8.js";import"./Icone-CRoLbBUB.js";const o=p(i,{boutique:"escale"});o.config.globalProperties.window=window;o.mount("#app");

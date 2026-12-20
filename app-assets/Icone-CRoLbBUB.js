@@ -1,0 +1,1 @@
+import{a as o,c as r}from"./runtime-dom.esm-bundler-H_SF93ZP.js";const c=["innerHTML"],a={__name:"Icone",props:{e:String},setup(n){return(e,i)=>(o(),r("span",{class:"ico-txt","aria-hidden":"true",innerHTML:e.window.iconeSvg?e.window.iconeSvg(n.e):""},null,8,c))}};export{a as _};
