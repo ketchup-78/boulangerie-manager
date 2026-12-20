@@ -76,11 +76,22 @@ const enFaireUneTache = unSeulAppui(async function () {
 });
 
 // Cocher / décocher une recette dans la roulette
-async function basculer(r) {
-  const avant = r.roulette;
-  r.roulette = !avant;
-  const { error } = await db().from('recettes').update({ roulette: r.roulette }).eq('id', r.id);
-  if (error) { r.roulette = avant; toastErreur('Pas enregistré : ' + error.message); return; }
+async function basculer(r, voulu = !r.roulette) {
+  r.roulette = voulu;
+  const { error } = await db().from('recettes').update({ roulette: voulu }).eq('id', r.id);
+  if (error) {
+    // Avec un réseau faible, l'enregistrement peut avoir réussi même si la réponse s'est perdue :
+    // on relit la vraie valeur avant d'annuler la coche
+    await new Promise(ok => setTimeout(ok, 1500));
+    const { data } = await db().from('recettes').select('roulette').eq('id', r.id).maybeSingle();
+    if (data && data.roulette === voulu) { apresBascule(r); return; }
+    r.roulette = data ? data.roulette : !voulu;
+    toastErreur('Pas enregistré : ' + error.message, () => basculer(r, voulu));
+    return;
+  }
+  apresBascule(r);
+}
+function apresBascule(r) {
   if (r.roulette) chargerDernieresFois();
   if (tiree.value && !r.roulette && tiree.value.id === r.id) tiree.value = null;
 }
@@ -117,7 +128,7 @@ onMounted(chargerDernieresFois);
       </button>
       <div v-if="reglages" class="choix">
         <label v-for="r in recettes" :key="r.id" class="choix-ligne">
-          <input type="checkbox" :checked="r.roulette" @change="basculer(r)">
+          <input type="checkbox" :checked="r.roulette" @change="basculer(r, $event.target.checked)">
           <span>{{ r.nom }}</span>
         </label>
       </div>
