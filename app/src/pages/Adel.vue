@@ -237,11 +237,6 @@ onMounted(() => {
 
 <template>
   <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="{ fr: 'fr', it: 'it', tn: 'ar-TN' }[langue]" :class="{ tunisien: langue === 'tn' }">
-  <div class="choix-langue" role="radiogroup" aria-label="Langue">
-    <button role="radio" :aria-checked="langue === 'fr'" :class="{ on: langue === 'fr' }" lang="fr" @click="choisirLangue('fr')">Français</button>
-    <button role="radio" :aria-checked="langue === 'it'" :class="{ on: langue === 'it' }" lang="it" @click="choisirLangue('it')">Italiano</button>
-    <button role="radio" :aria-checked="langue === 'tn'" :class="{ on: langue === 'tn' }" lang="ar-TN" @click="choisirLangue('tn')">تونسي</button>
-  </div>
   <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> {{ t.rappel }}<br><small style="font-weight:500;opacity:.9;">{{ t.rappelSous }}</small></a>
   <div v-if="messages.length" id="card-message" class="card" style="background:var(--jaune-clair, #FFF6DD);">
     <h2>{{ t.messageHugo }} <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
@@ -299,6 +294,14 @@ onMounted(() => {
   <a href="recettes.html?atelier=boulangerie" class="card" style="display:flex; align-items:center; gap:14px; min-height:64px; text-decoration:none; color:inherit; font-size:18px; font-weight:600;">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent-dark,#A8135E);"><path d="M4 5h11a4 4 0 0 1 4 4v10H8a4 4 0 0 1-4-4z" /><path d="M8 9h7" /></svg><span style="flex:1;">{{ t.recettes }}</span><span class="fleche-lien" style="font-size:22px; color:var(--texte-2, #6B5B52);">›</span>
   </a>
+  <!-- Choix de la langue : discret, en bas de page -->
+  <nav class="choix-langue" aria-label="Langue">
+    <button :aria-pressed="langue === 'fr'" :class="{ on: langue === 'fr' }" lang="fr" @click="choisirLangue('fr')">Français</button>
+    <span aria-hidden="true">·</span>
+    <button :aria-pressed="langue === 'it'" :class="{ on: langue === 'it' }" lang="it" @click="choisirLangue('it')">Italiano</button>
+    <span aria-hidden="true">·</span>
+    <button :aria-pressed="langue === 'tn'" :class="{ on: langue === 'tn' }" lang="ar-TN" @click="choisirLangue('tn')">تونسي</button>
+  </nav>
   </div>
   <Teleport to="body">
     <button v-show="!verrouille" class="primary bouton-enregistrer" :dir="langue === 'tn' ? 'rtl' : 'ltr'" @click="enregistrer">{{ t.enregistrer }}</button>
@@ -329,10 +332,10 @@ button.primary { width: 100%; border: none; background: var(--accent); color: va
 #ok { position: fixed; left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 460px; text-align: center; font-weight: 700; font-size: 17px; background: var(--surface, #fff); border-radius: 14px; padding: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.2); z-index: 21; }
 #ok:empty { display: none; }
 button.primary.bouton-enregistrer { position: fixed; left: 20px; right: 20px; bottom: calc(14px + env(safe-area-inset-bottom)); width: auto; max-width: 460px; margin: 0 auto; z-index: 20; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
-/* Choix de la langue */
-.choix-langue { display: flex; gap: 4px; padding: 4px; margin-bottom: 16px; border-radius: 14px; background: var(--surface-2, #EFE7D9); }
-.choix-langue button { flex: 1; min-height: 48px; border: none; border-radius: 11px; background: none; color: var(--texte-2, #6B5B52); font: 600 17px 'Inter', sans-serif; cursor: pointer; }
-.choix-langue button.on { background: var(--surface, #fff); color: var(--texte, #241A14); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* Choix de la langue : petite ligne discrète en bas de page */
+.choix-langue { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 8px 0 0; color: var(--texte-2, #6B5B52); font-size: 14px; }
+.choix-langue button { min-height: 44px; padding: 0 8px; border: none; background: none; color: inherit; font: 500 14px 'Inter', sans-serif; opacity: .7; cursor: pointer; }
+.choix-langue button.on { opacity: 1; font-weight: 700; color: var(--texte, #241A14); }
 /* Tunisien : écriture arabe, de droite à gauche ; les chiffres restent dans le bon sens */
 .tunisien, #ok[dir="rtl"], .bouton-enregistrer[dir="rtl"] { font-family: 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Inter', sans-serif; }
 .tunisien .card h2 { font-family: 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif; font-weight: 700; }
