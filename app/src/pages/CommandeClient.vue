@@ -121,6 +121,8 @@ const sections = computed(() => {
   const reste = idx.filter(i => !ORDRE_SECTIONS.includes(produits.value[i].section));
   return [...saisons, { cle: 'tous', titre: saisons.length ? 'Tous les jours' : 'Nos produits', indices: reste }];
 });
+// Nombre de produits choisis dans une section (affiché sur la ligne repliée)
+const choisisDans = (sec) => sec.indices.filter(i => quantites.value[i] > 0).length;
 const limiteProduit = (i) => produits.value[i].quantite_max || 999;
 const apres8h = computed(() => estCasino && heure.value > '08:00');
 const cache = (p) => apres8h.value && !dispoApres8h(p);
@@ -266,9 +268,13 @@ onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
         <span><template v-for="(l, i) in info.lignes" :key="i"><br v-if="i">{{ l }}</template></span>
       </div>
     </div>
-    <template v-for="(sec, k) in sections" :key="sec.cle">
-      <h2 :class="{ 'titre-saison': sec.cle !== 'tous', ['titre-' + sec.cle]: true }" :style="k === 0 ? 'margin-top:0;' : ''">{{ sec.titre }}</h2>
-      <div class="grille" :class="{ 'grille-saison': sec.cle !== 'tous' }">
+    <!-- Chaque section est une ligne qui se déplie ; les produits du quotidien sont ouverts d'office -->
+    <details v-for="(sec, k) in sections" :key="sec.cle" class="section-produits" :open="sec.cle === 'tous'" :style="k === 0 ? 'margin-top:0;' : ''">
+      <summary :class="{ 'titre-saison': sec.cle !== 'tous', ['titre-' + sec.cle]: true }">
+        <span class="nom-section">{{ sec.titre }}</span>
+        <span class="compte-section">{{ choisisDans(sec) ? choisisDans(sec) + ' choisi' + (choisisDans(sec) > 1 ? 's' : '') : sec.indices.length + ' produit' + (sec.indices.length > 1 ? 's' : '') }}</span>
+      </summary>
+      <div class="grille">
         <template v-if="sec.cle === 'tous'">
           <p v-if="etatProduits === 'chargement'" class="vide">Chargement…</p>
           <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
@@ -291,7 +297,7 @@ onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
           </div>
         </div>
       </div>
-    </template>
+    </details>
 
     <h2>Mes commandes à venir</h2>
     <div>
@@ -414,9 +420,18 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-info.ouvert { background: var(--vert-clair, #DFF3E4); color: var(--vert-texte, #14602F); }
 .bandeau-info.ferme { background: var(--rouge-clair, #FDE3E3); color: var(--rouge-texte, #9B1C1C); }
 /* Sections saisonnières : fin d'année (flocon), Épiphanie (couronne) */
-.titre-saison { display: flex; align-items: center; gap: 10px; color: var(--accent-texte, #A8135E); }
+.titre-saison { color: var(--accent-texte, #A8135E); }
 .titre-saison::before { content: ''; width: 22px; height: 22px; flex: none; background: currentColor; }
 .titre-fetes::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 .titre-epiphanie::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z'/%3E%3C/svg%3E") center / contain no-repeat; }
-.grille-saison .carte { box-shadow: 0 0 0 2px var(--accent), 0 2px 10px rgba(0,0,0,.07); }
+/* Lignes qui se déplient */
+.section-produits { margin: 14px 0; border-radius: var(--radius); background: var(--surface, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+.section-produits > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 18px; cursor: pointer; font-family: 'Fraunces', serif; font-size: 20px; font-weight: 600; }
+.section-produits > summary::-webkit-details-marker { display: none; }
+.section-produits > summary .nom-section { flex: 1; }
+.section-produits > summary .compte-section { font: 600 13px 'Inter', sans-serif; color: var(--texte-2, #6B5B52); }
+.section-produits > summary::after { content: '⌄'; font: 400 22px 'Inter', sans-serif; color: var(--texte-2, #6B5B52); transition: transform .2s; }
+.section-produits[open] > summary::after { transform: rotate(180deg); }
+.section-produits > .grille { padding: 0 14px 14px; }
+@media (prefers-reduced-motion: reduce) { .section-produits > summary::after { transition: none; } }
 </style>
