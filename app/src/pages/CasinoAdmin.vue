@@ -47,6 +47,8 @@ const enEdition = ref(null);
 const nom = ref('');
 const description = ref('');
 const quantiteMax = ref('');
+const section = ref('');   // '' (tous les jours), 'fetes' ou 'epiphanie' : section à part sur la page du client
+const SECTIONS = { fetes: 'Fin d\'année', epiphanie: 'Épiphanie' };
 const champPhoto = ref(null);
 const photoX = ref(50);
 const photoY = ref(50);
@@ -59,6 +61,7 @@ function modifier(i) {
   nom.value = p.nom;
   description.value = p.description || '';
   quantiteMax.value = p.quantite_max || '';
+  section.value = p.section || '';
   champPhoto.value.value = '';
   photoX.value = p.photo_x ?? 50;
   photoY.value = p.photo_y ?? 50;
@@ -71,6 +74,7 @@ function annulerEdition() {
   nom.value = '';
   description.value = '';
   quantiteMax.value = '';
+  section.value = '';
   champPhoto.value.value = '';
 }
 
@@ -97,11 +101,11 @@ const enregistrerProduit = unSeulAppui(async function() {
       photo_url = db().storage.from('Catalogue').getPublicUrl(chemin).data.publicUrl;
     }
     if (edite) {
-      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, photo_x, photo_y }).eq('id', edite.id);
+      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
       if (error) throw new Error(error.message);
     } else {
       const ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
-      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, ordre, photo_x, photo_y }]);
+      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, ordre, photo_x, photo_y, section: section.value || null }]);
       if (error) throw new Error(error.message.includes('duplicate') ? 'Ce produit existe déjà.' : error.message);
     }
     annulerEdition();
@@ -201,6 +205,10 @@ onMounted(() => {
       <textarea id="description" v-model="description" placeholder="Ex : Pâte feuilletée pur beurre, compote maison"></textarea>
       <label>Limite par créneau horaire (facultatif)</label>
       <input id="quantite-max" v-model="quantiteMax" type="text" inputmode="numeric" placeholder="Ex : 50 — laisse vide pour aucune limite">
+      <label>Section chez le client</label>
+      <div class="choix-section" role="radiogroup" aria-label="Section">
+        <button v-for="o in [['', 'Tous les jours'], ['fetes', 'Fin d\'année'], ['epiphanie', 'Épiphanie']]" :key="o[0]" type="button" role="radio" :aria-checked="section === o[0]" :class="{ on: section === o[0] }" @click="section = o[0]">{{ o[1] }}</button>
+      </div>
       <label>Photo (facultatif)</label>
       <input id="photo" ref="champPhoto" type="file" accept="image/*">
       <!-- Centrage de la photo : seulement en modification d'un produit qui a déjà une photo -->
@@ -229,7 +237,7 @@ onMounted(() => {
               <Icone v-else e="🥖" />
             </div>
             <div class="infos">
-              <div class="nom">{{ p.nom }}<template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
+              <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
               <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template></div>
               <div class="actions">
                 <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
@@ -279,4 +287,9 @@ button.primary:disabled { opacity: .5; }
 /* Photo et curseurs : style d'origine du navigateur (pas celui des cases texte de base.css) */
 input[type=file], input[type=range] { padding: revert; border: revert; border-radius: revert; font-size: revert; font-family: revert; width: revert; }
 #verrou { max-width: 380px; margin: 60px auto; text-align: center; padding: 0 24px; }
+/* Sections saisonnières (fin d'année, Épiphanie) */
+.choix-section { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2, #EFE7D9); }
+.choix-section button { flex: 1; min-height: 44px; border: none; border-radius: 11px; background: none; color: var(--texte-2, #6B5B52); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+.choix-section button.on { background: var(--surface, #fff); color: var(--texte, #241A14); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.badge-fetes { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #A8135E); font-size: 12px; font-weight: 700; vertical-align: middle; }
 </style>

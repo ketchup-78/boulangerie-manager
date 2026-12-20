@@ -103,11 +103,24 @@ async function chargerProduits() {
   const { data, error } = await db().from('produits_' + props.boutique).select('*')
     .eq('actif', true).order('ordre', { ascending: true }).order('nom', { ascending: true });
   if (error) { etatProduits.value = 'erreur'; return; }
-  produits.value = data || [];
+  // Les produits saisonniers passent en premier, dans l'ordre des sections
+  const rang = (p) => { const r = ORDRE_SECTIONS.indexOf(p.section); return r < 0 ? 99 : r; };
+  produits.value = (data || []).slice().sort((a, b) => rang(a) - rang(b));
   quantites.value = produits.value.map(() => 0);
   etatProduits.value = 'pret';
 }
 
+// Sections affichées : les saisons (s'il y a des produits), puis le reste
+const ORDRE_SECTIONS = ['fetes', 'epiphanie'];
+const TITRES_SECTIONS = { fetes: 'Fêtes de fin d\'année', epiphanie: 'Épiphanie' };
+const sections = computed(() => {
+  const idx = produits.value.map((p, i) => i);
+  const saisons = ORDRE_SECTIONS
+    .map(cle => ({ cle, titre: TITRES_SECTIONS[cle], indices: idx.filter(i => produits.value[i].section === cle) }))
+    .filter(sec => sec.indices.length);
+  const reste = idx.filter(i => !ORDRE_SECTIONS.includes(produits.value[i].section));
+  return [...saisons, { cle: 'tous', titre: saisons.length ? 'Tous les jours' : 'Nos produits', indices: reste }];
+});
 const limiteProduit = (i) => produits.value[i].quantite_max || 999;
 const apres8h = computed(() => estCasino && heure.value > '08:00');
 const cache = (p) => apres8h.value && !dispoApres8h(p);
@@ -253,28 +266,32 @@ onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
         <span><template v-for="(l, i) in info.lignes" :key="i"><br v-if="i">{{ l }}</template></span>
       </div>
     </div>
-    <h2 style="margin-top:0;">Nos produits</h2>
-    <div class="grille">
-      <p v-if="etatProduits === 'chargement'" class="vide">Chargement…</p>
-      <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
-      <p v-else-if="!produits.length" class="vide">Aucun produit pour le moment.</p>
-      <div v-for="(p, i) in produits" v-show="!cache(p)" :key="p.id ?? i" class="carte" :class="{ choisi: quantites[i] > 0 }">
-        <div class="photo">
-          <img v-if="p.photo_url" :src="p.photo_url" :alt="p.nom" loading="lazy" :style="{ objectPosition: (p.photo_x ?? 50) + '% ' + (p.photo_y ?? 50) + '%' }">
-          <Icone v-else e="🥖" />
-        </div>
-        <div class="corps">
-          <div class="titre">{{ p.nom }}</div>
-          <div class="desc">{{ p.description || '' }}<template v-if="p.quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ p.quantite_max }} par créneau</small></template></div>
-          <div class="qte">
-            <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
-            <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
-                   @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
-            <button class="plus" aria-label="Plus" @click="changerQte(i, 1)">+</button>
+    <template v-for="(sec, k) in sections" :key="sec.cle">
+      <h2 :class="{ 'titre-saison': sec.cle !== 'tous', ['titre-' + sec.cle]: true }" :style="k === 0 ? 'margin-top:0;' : ''">{{ sec.titre }}</h2>
+      <div class="grille" :class="{ 'grille-saison': sec.cle !== 'tous' }">
+        <template v-if="sec.cle === 'tous'">
+          <p v-if="etatProduits === 'chargement'" class="vide">Chargement…</p>
+          <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
+          <p v-else-if="!produits.length" class="vide">Aucun produit pour le moment.</p>
+        </template>
+        <div v-for="i in sec.indices" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="carte" :class="{ choisi: quantites[i] > 0 }">
+          <div class="photo">
+            <img v-if="produits[i].photo_url" :src="produits[i].photo_url" :alt="produits[i].nom" loading="lazy" :style="{ objectPosition: (produits[i].photo_x ?? 50) + '% ' + (produits[i].photo_y ?? 50) + '%' }">
+            <Icone v-else e="🥖" />
+          </div>
+          <div class="corps">
+            <div class="titre">{{ produits[i].nom }}</div>
+            <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template></div>
+            <div class="qte">
+              <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
+              <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
+                     @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
+              <button class="plus" aria-label="Plus" @click="changerQte(i, 1)">+</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </template>
 
     <h2>Mes commandes à venir</h2>
     <div>
@@ -396,4 +413,10 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-info.info { background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #8C1250); }
 .bandeau-info.ouvert { background: var(--vert-clair, #DFF3E4); color: var(--vert-texte, #14602F); }
 .bandeau-info.ferme { background: var(--rouge-clair, #FDE3E3); color: var(--rouge-texte, #9B1C1C); }
+/* Sections saisonnières : fin d'année (flocon), Épiphanie (couronne) */
+.titre-saison { display: flex; align-items: center; gap: 10px; color: var(--accent-texte, #A8135E); }
+.titre-saison::before { content: ''; width: 22px; height: 22px; flex: none; background: currentColor; }
+.titre-fetes::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.titre-epiphanie::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.grille-saison .carte { box-shadow: 0 0 0 2px var(--accent), 0 2px 10px rgba(0,0,0,.07); }
 </style>
