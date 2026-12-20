@@ -77,6 +77,7 @@ function deconnecter() { ecrireCode(null); location.reload(); }
 
 async function ouvrirBoutique() {
   afficherInfoClient();
+  chargerDatesLimites();
   ecran.value = 'boutique';
   const demain = new Date(); demain.setDate(demain.getDate() + 1);
   dateMin.value = dateLocaleCasino();
@@ -86,6 +87,48 @@ async function ouvrirBoutique() {
   if (!mois.value) mois.value = dateLocaleCasino().slice(0, 7);
   chargerFacture();
 }
+
+// ---------- Jours particuliers (ex. 24 décembre) : commande avant une date limite ----------
+const datesLimites = ref([]);           // [{ date_retrait, limite }]
+const maintenant = ref(Date.now());
+let horloge = null;
+const popupLimite = ref(null);          // date limite affichée en pop-up (une fois par jour et par appareil)
+
+async function chargerDatesLimites() {
+  const { data } = await db().from('dates_limites').select('date_retrait, limite')
+    .eq('boutique', props.boutique).gte('date_retrait', dateLocaleCasino()).order('date_retrait');
+  datesLimites.value = data || [];
+  if (!datesLimites.value.length) return;
+  clearInterval(horloge);
+  horloge = setInterval(() => { maintenant.value = Date.now(); }, 1000);
+  const prochaine = limitesOuvertes.value[0];
+  const cle = 'limite_vue_' + props.boutique + '_' + (prochaine && prochaine.date_retrait);
+  try {
+    if (prochaine && localStorage.getItem(cle) !== dateLocaleCasino()) { popupLimite.value = prochaine; localStorage.setItem(cle, dateLocaleCasino()); }
+  } catch (e) { if (prochaine) popupLimite.value = prochaine; }
+}
+// Jours encore ouverts à la commande (date limite pas encore passée), le plus proche d'abord
+const limitesOuvertes = computed(() => datesLimites.value.filter(d => new Date(d.limite).getTime() > maintenant.value));
+// Le jour choisi dans le panier est-il clos ?
+const jourClos = computed(() => datesLimites.value.find(d => d.date_retrait === dateLivraison.value && new Date(d.limite).getTime() <= maintenant.value));
+
+const jourLongTexte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const limiteTexte = (iso) => {
+  const d = new Date(iso);
+  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', 'h').replace('h00', 'h');
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) + ' à ' + h;
+};
+// Compte à rebours : « 1 j 22 h 15 min », puis les secondes dans la dernière heure
+function compteARebours(iso) {
+  let s = Math.max(0, Math.floor((new Date(iso).getTime() - maintenant.value) / 1000));
+  const j = Math.floor(s / 86400); s -= j * 86400;
+  const h = Math.floor(s / 3600); s -= h * 3600;
+  const m = Math.floor(s / 60); s -= m * 60;
+  if (j) return `${j} j ${h} h ${String(m).padStart(2, '0')} min`;
+  if (h) return `${h} h ${String(m).padStart(2, '0')} min`;
+  return `${m} min ${String(s).padStart(2, '0')} s`;
+}
+function commanderPourCeJour(d) { dateLivraison.value = d.date_retrait; popupLimite.value = null; }
 
 // Bandeau d'information (même règle que info-boutique.js : actif, avec un message, pas dépassé)
 async function afficherInfoClient() {
@@ -129,6 +172,7 @@ const cache = (p) => apres8h.value && !dispoApres8h(p);
 const total = computed(() => quantites.value.reduce((a, b) => a + b, 0));
 const texteBouton = computed(() => {
   if (envoi.value) return 'Envoi…';
+  if (jourClos.value) return 'Commandes closes pour ce jour';
   if (total.value === 0) return 'Choisis tes produits';
   return (apres8h.value ? 'Envoyer la demande' : 'Valider la commande') + ' (' + total.value + ' pièce' + (total.value > 1 ? 's' : '') + ')';
 });
@@ -160,6 +204,7 @@ function majBouton() {
 
 const validerCommande = unSeulAppui(async function() {
   if (!dateLivraison.value) { toast('Choisis une date', '#B00020'); return; }
+  if (jourClos.value) { toast('Les commandes pour le ' + jourLongTexte(jourClos.value.date_retrait) + ' sont closes.', '#B00020'); return; }
   const lignes = produits.value.map((p, i) => ({ produit: p.nom, quantite: quantites.value[i] })).filter(l => l.quantite > 0);
   if (lignes.length === 0) return;
   envoi.value = true;
@@ -249,7 +294,7 @@ function telechargerFacture() {
 }
 
 onMounted(() => { document.addEventListener('keydown', toucheEntree); demarrer(); });
-onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
+onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clearInterval(horloge); });
 </script>
 
 <template>
@@ -268,6 +313,15 @@ onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
         <span><template v-for="(l, i) in info.lignes" :key="i"><br v-if="i">{{ l }}</template></span>
       </div>
     </div>
+    <!-- Jours particuliers : date limite et compte à rebours -->
+    <div v-for="d in limitesOuvertes" :key="d.date_retrait" class="bandeau-limite">
+      <div class="bl-texte">
+        <b>Commandes du {{ jourLongTexte(d.date_retrait) }}</b>
+        <span>À passer avant le {{ limiteTexte(d.limite) }}</span>
+      </div>
+      <div class="bl-compte" aria-live="off"><small>Il reste</small>{{ compteARebours(d.limite) }}</div>
+    </div>
+
     <!-- Chaque section est une ligne qui se déplie ; les produits du quotidien sont ouverts d'office -->
     <details v-for="(sec, k) in sections" :key="sec.cle" class="section-produits" :open="sec.cle === 'tous'" :style="k === 0 ? 'margin-top:0;' : ''">
       <summary :class="{ 'titre-saison': sec.cle !== 'tous', ['titre-' + sec.cle]: true }">
@@ -354,9 +408,21 @@ onUnmounted(() => document.removeEventListener('keydown', toucheEntree));
       </select>
       <input v-else id="heure-livraison" v-model="heure" type="time" @change="majBouton">
     </div>
+    <p v-if="jourClos" class="info-clos">Les commandes pour le {{ jourLongTexte(jourClos.date_retrait) }} sont closes depuis le {{ limiteTexte(jourClos.limite) }}. Choisis un autre jour.</p>
     <p v-if="estCasino" v-show="apres8h" class="info-creneau">Après 8h, ta demande doit être validée par la boulangerie. Seuls les baguettes, traditions et graines sont disponibles.</p>
-    <button class="btn" :disabled="envoi || total === 0" @click="validerCommande">{{ texteBouton }}</button>
+    <button class="btn" :disabled="envoi || total === 0 || !!jourClos" @click="validerCommande">{{ texteBouton }}</button>
   </div>
+  <Teleport to="body">
+    <div v-if="popupLimite && ecran === 'boutique'" class="fond-popup" @click.self="popupLimite = null">
+      <div class="popup-limite" role="dialog" aria-modal="true" aria-labelledby="titre-popup-limite">
+        <h3 id="titre-popup-limite">Commandes du {{ jourLongTexte(popupLimite.date_retrait) }}</h3>
+        <p>C'est un jour particulier à la boulangerie : passe ta commande <b>avant le {{ limiteTexte(popupLimite.limite) }}</b>. Après, on ne pourra plus la prendre.</p>
+        <div class="popup-compte"><small>Il reste</small>{{ compteARebours(popupLimite.limite) }}</div>
+        <button class="btn" @click="commanderPourCeJour(popupLimite)">Commander pour le {{ popupLimite.date_retrait.slice(8, 10) }}/{{ popupLimite.date_retrait.slice(5, 7) }}</button>
+        <button class="plus-tard" @click="popupLimite = null">Plus tard</button>
+      </div>
+    </div>
+  </Teleport>
   <div v-if="message" class="toast" :style="{ display: 'block', background: message.couleur }"><Icone v-if="message.icone" :e="message.icone" />{{ message.texte }}</div>
 </template>
 
@@ -434,4 +500,23 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .section-produits[open] > summary::after { transform: rotate(180deg); }
 .section-produits > .grille { padding: 0 14px 14px; }
 @media (prefers-reduced-motion: reduce) { .section-produits > summary::after { transition: none; } }
+/* Jours particuliers : bandeau avec compte à rebours, message « clos », pop-up */
+.bandeau-limite { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border-radius: var(--radius); background: var(--sombre, #241A14); color: #F7F2EC; }
+.bandeau-limite .bl-texte { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.bandeau-limite .bl-texte b { font-size: 16px; }
+.bandeau-limite .bl-texte b::first-letter, .popup-limite h3::first-letter { text-transform: uppercase; }
+.bandeau-limite .bl-compte { text-align: right; font: 700 17px 'Inter', sans-serif; color: #FF8AC4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bandeau-limite .bl-compte small, .popup-compte small { display: block; font-size: 11px; font-weight: 600; color: inherit; opacity: .75; text-transform: uppercase; letter-spacing: .05em; }
+.info-clos { max-width: 760px; margin: 8px auto 0; font-size: 13px; font-weight: 600; color: var(--rouge-texte, #B00020); }
+.fond-popup { position: fixed; inset: 0; z-index: 200; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.popup-limite { width: 100%; max-width: 440px; background: var(--surface, #fff); color: var(--texte, #241A14); border-radius: 24px; padding: 24px 22px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: monte .3s cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 600px) { .fond-popup { align-items: center; } }
+.popup-limite h3 { margin: 0 0 8px; font-family: 'Fraunces', serif; font-size: 22px; }
+.popup-limite p { margin: 0 0 16px; font-size: 15px; line-height: 1.45; color: var(--texte-2, #6B5B52); }
+.popup-limite p b { color: var(--texte, #241A14); }
+.popup-compte { text-align: center; margin: 0 0 18px; padding: 14px; border-radius: 16px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #A8135E); font: 700 28px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+.popup-limite .btn { width: 100%; }
+.popup-limite .plus-tard { display: block; width: 100%; min-height: 48px; margin-top: 6px; border: none; background: none; color: var(--texte-2, #6B5B52); font: 600 15px 'Inter', sans-serif; cursor: pointer; }
+@keyframes monte { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .popup-limite { animation: none; } }
 </style>
