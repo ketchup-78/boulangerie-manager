@@ -1,0 +1,1 @@
+import{a as n,c as r,u as t,B as a}from"./sans-zoom-DFmyPtQZ.js";const c=["innerHTML"],_={__name:"Icone",props:{e:String},setup(e){return(s,o)=>(n(),r("span",{class:"ico-txt","aria-hidden":"true",innerHTML:t(a)(e.e)},null,8,c))}};export{_};

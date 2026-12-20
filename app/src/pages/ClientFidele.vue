@@ -1,6 +1,8 @@
 <!-- Clients réguliers (Casino Shop, L'Escale…) : saisie de la commande du jour, historique et total du mois.
      Deux sortes de clients : « libre » (lignes produit + quantité à taper) ou liste de produits fixes. -->
 <script setup>
+import { demanderConfirmation, avertir } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, onMounted } from 'vue';
 import { db, dateLocale, parametre, nombre } from '@/lib/base.js';
@@ -65,13 +67,13 @@ async function telechargerTotalMois(c) {
     .gte('date_retrait', dateLocale(new Date(an, mo - 1, 1)))
     .lte('date_retrait', dateLocale(new Date(an, mo, 0)))
     .order('date_retrait', { ascending: true });
-  if (error) { alert('Erreur : ' + error.message); return; }
-  if (!commandes || commandes.length === 0) { alert('Aucune commande prête sur ce mois pour ' + nomClient + '.'); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  if (!commandes || commandes.length === 0) { avertir('Aucune commande prête sur ce mois pour ' + nomClient + '.'); return; }
 
   const totaux = {};
   commandes.forEach(x => { totaux[x.produit] = (totaux[x.produit] || 0) + x.quantite; });
   const nomMois = new Date(an, mo - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-  window.telechargerPDF('total_mois_' + nomClient.replace(/\s+/g, '_') + '_' + moisChoisi, 'Total du mois - ' + nomClient,
+  telechargerPDF('total_mois_' + nomClient.replace(/\s+/g, '_') + '_' + moisChoisi, 'Total du mois - ' + nomClient,
     ['Produit', 'Quantité totale'], Object.keys(totaux).map(p => [p, totaux[p]]), ['Mois : ' + nomMois]);
 }
 
@@ -84,11 +86,11 @@ const enregistrerCommandeLibre = unSeulAppui(async function(c) {
     const q = quantite(l.qte);
     if (produit && q > 0) lignes.push({ client: c.client.nom, produit, quantite: q, atelier: c.client.atelier, date_retrait: dateLocale(), prise_par: auteur, notes: 'Client régulier' });
   });
-  if (lignes.length === 0) { alert('Merci de renseigner au moins un produit et sa quantité.'); return; }
+  if (lignes.length === 0) { avertir('Merci de renseigner au moins un produit et sa quantité.'); return; }
 
   const { error } = await db().from('commandes').insert(lignes);
-  if (error) { alert('Erreur : ' + error.message); return; }
-  alert('Commande enregistrée (' + lignes.length + ' produit(s)).');
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  avertir('Commande enregistrée (' + lignes.length + ' produit(s)).');
   c.lignes.forEach(l => { l.qte = ''; });
 });
 
@@ -110,11 +112,11 @@ const enregistrerCommandeDuMatin = unSeulAppui(async function(c) {
     const q = quantite(l.qte);
     if (produit && q > 0) lignes.push(ligne(produit, q, 'Client régulier — produit ponctuel'));
   });
-  if (lignes.length === 0) { alert('Aucune quantité renseignée.'); return; }
+  if (lignes.length === 0) { avertir('Aucune quantité renseignée.'); return; }
 
   const { error } = await db().from('commandes').insert(lignes);
-  if (error) { alert('Erreur : ' + error.message); return; }
-  alert('Commande enregistrée pour le ' + dateChoisie.split('-').reverse().join('/') + ' (' + lignes.length + ' produit(s)) — elle apparaît maintenant dans les commandes.');
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  avertir('Commande enregistrée pour le ' + dateChoisie.split('-').reverse().join('/') + ' (' + lignes.length + ' produit(s)) — elle apparaît maintenant dans les commandes.');
 
   (produits || []).forEach(p => { c.qtes[p.id] = ''; });
   c.autres = [];
@@ -140,9 +142,9 @@ async function chargerCommandesDuJour(c) {
 }
 
 async function supprimerCommandeDuJour(id, c) {
-  if (!(await window.demanderConfirmation('Supprimer définitivement cette ligne de commande ?'))) return;
+  if (!(await demanderConfirmation('Supprimer définitivement cette ligne de commande ?'))) return;
   const { error } = await db().from('commandes').delete().eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   chargerCommandesDuJour(c);
 }
 
@@ -180,7 +182,7 @@ function telechargerHistorique(c) {
     c.histo.parJour[jour].forEach(x => { lignes.push([dateFrancaise(jour), x.produit, x.quantite]); });
   });
   const nomClient = c.client.nom;
-  window.telechargerPDF('historique_' + nomClient.replace(/\s+/g, '_') + '_' + dateLocale(), 'Historique - ' + nomClient, ['Date', 'Produit', 'Quantité'], lignes);
+  telechargerPDF('historique_' + nomClient.replace(/\s+/g, '_') + '_' + dateLocale(), 'Historique - ' + nomClient, ['Date', 'Produit', 'Quantité'], lignes);
 }
 
 onMounted(chargerClientsReguliers);

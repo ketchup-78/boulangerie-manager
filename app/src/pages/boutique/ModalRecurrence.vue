@@ -1,5 +1,7 @@
 <!-- Fenêtre « Nouvelle récurrence » : commandes qui reviennent chaque semaine, et la liste des récurrences existantes -->
 <script setup>
+import { demanderConfirmation, avertir } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
@@ -30,15 +32,15 @@ const creerRecurrence = unSeulAppui(async function() {
   const ligne = {
     client: client.value.trim(), produit: produit.value.trim(), atelier: atelier.value,
     quantite: quantiteSaisie(quantite.value), heure_retrait: heure.value || null, jours_semaine,
-    cree_par: window.profilActuel ? window.profilActuel.nom : null
+    cree_par: getProfil() ? getProfil().nom : null
   };
   if (!ligne.client || !ligne.produit || jours_semaine.length === 0) {
-    alert('Merci de renseigner le client, le produit et au moins un jour.');
+    avertir('Merci de renseigner le client, le produit et au moins un jour.');
     return;
   }
 
   const { error } = await db().from('commandes_recurrentes').insert([ligne]);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   client.value = '';
   produit.value = '';
@@ -54,7 +56,7 @@ const creerRecurrence = unSeulAppui(async function() {
 async function basculerActifRecurrence(id, nouvelEtat) {
   const { data: recurrence } = await db().from('commandes_recurrentes').select('*').eq('id', id).single();
   const { error } = await db().from('commandes_recurrentes').update({ active: nouvelEtat }).eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   if (!nouvelEtat && recurrence) await annulerCommandesDeLaRecurrence(recurrence);
 
@@ -67,7 +69,7 @@ async function supprimerRecurrence(id) {
   if (!(await demanderConfirmation('Supprimer définitivement cette récurrence ? Les commandes à venir qu\'elle a créées seront aussi annulées.'))) return;
   const { data: recurrence } = await db().from('commandes_recurrentes').select('*').eq('id', id).single();
   const { error } = await db().from('commandes_recurrentes').delete().eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   // Même chose qu'une mise en pause : on annule les commandes à venir créées par cette récurrence
   if (recurrence) await annulerCommandesDeLaRecurrence(recurrence);
   chargerRecurrences();

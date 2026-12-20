@@ -1,5 +1,8 @@
 <!-- Traçabilité : réception des marchandises (DLC / DDM), lots utilisés, lecture de l'étiquette en photo -->
 <script setup>
+import { avertir } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
+import { estApprenti } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, onMounted } from 'vue';
 import { db, dateLocale, dateFr } from '@/lib/base.js';
@@ -9,7 +12,7 @@ const props = defineProps({ profil: Object, atelier: String });
 
 // Réservé au chef, à Mathieu et aux apprentis
 const nomProfil = (props.profil?.nom || '').trim().toLowerCase();
-const autorise = props.profil?.role === 'chef' || nomProfil === 'mathieu' || window.estApprenti(props.profil);
+const autorise = props.profil?.role === 'chef' || nomProfil === 'mathieu' || estApprenti(props.profil);
 
 const normLot = (l) => String(l || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const joursEntre = (d) => Math.round((new Date(d + 'T12:00:00') - new Date(dateLocale() + 'T12:00:00')) / 86400000);
@@ -190,12 +193,12 @@ const enregistrerUtilisation = unSeulAppui(async function(produit, lot, dateLimi
     if (deja && deja[0] && deja[0].produit) produit = deja[0].produit;
   } catch (e) {}
   const { error } = await db().from('utilisations_lot').insert([{ produit, numero_lot: lot, date_limite: dateLimite || null, date_utilisation: dateLocale(), utilise_par: props.profil ? props.profil.nom : null }]);
-  if (error) { alert('Erreur : ' + error.message); return false; }
+  if (error) { avertir('Erreur : ' + error.message); return false; }
   return true;
 });
 async function noterUtilisation() {
   const produit = util.produit.trim(), lot = util.lot.trim();
-  if (!produit || !lot) { alert('Il faut le produit et le numéro de lot.'); return; }
+  if (!produit || !lot) { avertir('Il faut le produit et le numéro de lot.'); return; }
   if (await enregistrerUtilisation(produit, lot, util.date)) {
     util.produit = ''; util.lot = ''; util.date = '';
     etatScan.couleur = '#2E7D32'; ecrireEtat('✅', 'Noté : ' + produit + ' · lot ' + lot);
@@ -235,16 +238,16 @@ async function renommerLot(i) {
   const nom = prompt('Nom correct du produit (tous les sacs du lot ' + x.lot + ' seront renommés) :', x.produit);
   if (!nom || !nom.trim() || nom.trim() === x.produit && Object.keys(x.noms).length === 1) return;
   const { error } = await db().from('utilisations_lot').update({ produit: nom.trim() }).in('numero_lot', x.lots);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   chargerUtilisations();
 }
 async function telechargerUtilisations() {
   const depuis = new Date(); depuis.setMonth(depuis.getMonth() - 3);
   const { data, error } = await db().from('utilisations_lot').select('*').gte('date_utilisation', dateLocale(depuis)).order('date_utilisation', { ascending: false });
-  if (error) { alert('Erreur : ' + error.message); return; }
-  if (!data || !data.length) { alert('Aucune utilisation à télécharger.'); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  if (!data || !data.length) { avertir('Aucune utilisation à télécharger.'); return; }
   const lignes = data.map(u => [dateFr(u.date_utilisation), u.produit, u.numero_lot, dateFr(u.date_limite), u.utilise_par || '']);
-  window.telechargerPDF('lots_utilises_' + dateLocale(), 'Traçabilité - lots utilisés (3 mois)', ['Date d\'utilisation', 'Produit', 'Numéro de lot', 'DLC / DDM', 'Noté par'], lignes);
+  telechargerPDF('lots_utilises_' + dateLocale(), 'Traçabilité - lots utilisés (3 mois)', ['Date d\'utilisation', 'Produit', 'Numéro de lot', 'DLC / DDM', 'Noté par'], lignes);
 }
 
 // ---------- Réceptions des 3 derniers mois ----------
@@ -283,16 +286,16 @@ const surveillance = computed(() => {
 
 async function marquerUtilise(id) {
   const { error } = await db().from('receptions').update({ statut: 'utilise', utilise_le: new Date().toISOString(), utilise_par: props.profil ? props.profil.nom : null }).eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   alerteLot.value = null;
   etatScan.texte = ''; etatScan.icone = '';
   chargerReceptions();
 }
 
 function telechargerCSV() {
-  if (!derniereListeReceptions.value.length) { alert('Aucune réception à télécharger.'); return; }
+  if (!derniereListeReceptions.value.length) { avertir('Aucune réception à télécharger.'); return; }
   const lignes = derniereListeReceptions.value.map(r => [r.produit, r.numero_lot, dateFr(r.dlc), dateFr(r.date_reception), r.statut === 'utilise' ? 'Utilisé' : 'En stock', r.enregistre_par || '']);
-  window.telechargerPDF('receptions_matieres_premieres_' + dateLocale(), 'Traçabilité - réceptions (3 mois)', ['Produit', 'Numéro de lot', 'DLC / DDM', 'Date de réception', 'Statut', 'Enregistré par'], lignes);
+  telechargerPDF('receptions_matieres_premieres_' + dateLocale(), 'Traçabilité - réceptions (3 mois)', ['Produit', 'Numéro de lot', 'DLC / DDM', 'Date de réception', 'Statut', 'Enregistré par'], lignes);
 }
 
 const enregistrement = ref(false);
@@ -302,11 +305,11 @@ const ajouterReception = unSeulAppui(async function() {
   const dlc = nouvelle.dlc || null;
   const date_reception = nouvelle.dateReception || dateLocale();
   const enregistre_par = props.profil ? props.profil.nom : null;
-  if (!produit || !numero_lot) { alert('Merci de renseigner au moins le produit et le numéro de lot.'); return; }
+  if (!produit || !numero_lot) { avertir('Merci de renseigner au moins le produit et le numéro de lot.'); return; }
   enregistrement.value = true;
   const { error } = await db().from('receptions').insert([{ produit, numero_lot, date_reception, dlc, type_date: nouvelle.type, statut: 'en_stock', enregistre_par }]);
   enregistrement.value = false;
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   nouvelle.produit = ''; nouvelle.lot = ''; nouvelle.dlc = '';
   nouvelle.dateReception = dateLocale();
   ecrireEtat('✅', 'Réception enregistrée'); etatScan.couleur = '#2E7D32';

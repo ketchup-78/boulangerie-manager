@@ -1,5 +1,6 @@
 <!-- Boutique L'Escale (gestion) : produits proposés au client L'Escale -->
 <script setup>
+import { demanderConfirmation, avertir } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
@@ -78,7 +79,7 @@ const enregistrerProduit = unSeulAppui(async function() {
   const desc = description.value.trim() || null;
   const at = atelier.value;
   const fichier = champPhoto.value.files[0];
-  if (!n) { alert('Donne un nom au produit.'); return; }
+  if (!n) { avertir('Donne un nom au produit.'); return; }
   const edite = enEdition.value;
   enCours.value = true;
   try {
@@ -104,7 +105,7 @@ const enregistrerProduit = unSeulAppui(async function() {
     annulerEdition();
     await chargerProduits();
   } catch (e) {
-    alert('Erreur : ' + e.message);
+    avertir('Erreur : ' + e.message);
   }
   enCours.value = false;
 });
@@ -112,15 +113,15 @@ const enregistrerProduit = unSeulAppui(async function() {
 async function basculerActif(i) {
   const p = produits.value[i];
   const { error } = await db().from('produits_escale').update({ actif: !p.actif }).eq('id', p.id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   chargerProduits();
 }
 
 async function supprimer(i) {
   const p = produits.value[i];
-  if (!(await window.demanderConfirmation('Supprimer « ' + p.nom + ' » de la boutique ? (Ses anciennes commandes restent sur la facture.)'))) return;
+  if (!(await demanderConfirmation('Supprimer « ' + p.nom + ' » de la boutique ? (Ses anciennes commandes restent sur la facture.)'))) return;
   const { error } = await db().from('produits_escale').delete().eq('id', p.id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   chargerProduits();
 }
 

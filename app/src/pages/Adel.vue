@@ -1,5 +1,6 @@
 <!-- Page d'Adel : production de l'après-midi (en bacs), message de Hugo, commandes 14h–20h, lien Recettes -->
 <script setup>
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -117,7 +118,7 @@ async function enregistrer() {
 
 const enregistrerReel = unSeulAppui(async function() {
   const date = jourChoisi();
-  const par = window.profilActuel ? window.profilActuel.nom : null;
+  const par = getProfil() ? getProfil().nom : null;
   const pc = pasCuitePieces();
   const lignes = PRODUITS.map(nom => ({
     produit: CLE[nom], unite: 'pièce',
@@ -144,7 +145,7 @@ const enregistrerReel = unSeulAppui(async function() {
 
 // Bandeau rouge pour Adel : rien de noté aujourd'hui
 function majBandeauRappel(date, nbLignes) {
-  const pourAdel = window.profilActuel && window.profilActuel.nom.trim().toLowerCase() === 'adel';
+  const pourAdel = getProfil() && getProfil().nom.trim().toLowerCase() === 'adel';
   bandeauRappel.value = pourAdel && date === dateLocale() && nbLignes === 0;
 }
 

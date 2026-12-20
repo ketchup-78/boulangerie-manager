@@ -1,5 +1,6 @@
 <!-- Congélateur : stock de Maxence (viennoiseries), objectifs des fêtes, bilan des restes, historique -->
 <script setup>
+import { demanderConfirmation } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -195,7 +196,7 @@ function texteQuand(m) {
   return quand + pour + (m.cree_par ? ' · ' + m.cree_par : '');
 }
 async function annuler(id) {
-  if (!(await window.demanderConfirmation('Annuler ce mouvement ? Le stock sera remis comme avant.'))) return;
+  if (!(await demanderConfirmation('Annuler ce mouvement ? Le stock sera remis comme avant.'))) return;
   const { error } = await db().from('congelateur_mouvements').delete().eq('id', id);
   if (error) { toast('Erreur : ' + error.message, true); return; }
   toast('Mouvement annulé'); toutRecharger();

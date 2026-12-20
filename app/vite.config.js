@@ -42,6 +42,10 @@ export default defineConfig({
     outDir: resolve(__dirname, '..'),
     emptyOutDir: false,          // ne jamais effacer le reste du site
     assetsDir: 'app-assets',
-    rollupOptions: { input: pages }
+    rollupOptions: {
+      input: pages,
+      // Fichiers partagés nommés clairement : vue (le framework) et commun (outils du site)
+      output: { manualChunks: (id) => id.includes('node_modules') ? 'vue' : (id.includes('/src/lib/') || id.includes('/src/components/') || id.includes('/src/styles/')) ? 'commun' : undefined }
+    }
   }
 });

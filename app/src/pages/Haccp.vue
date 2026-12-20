@@ -1,5 +1,7 @@
 <!-- Étiquettes HACCP : bibliothèque de préparations, étiquette avec date limite (DLC) à imprimer -->
 <script setup>
+import { avertir } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -37,14 +39,14 @@ const ajouterPreparation = unSeulAppui(async function() {
   const n = nom.value.trim();
   const duree_conservation_jours = parseInt(String(duree.value).replace(/\s/g, '').replace(',', '.')) || 3;
   const all = allergenes.value.trim() || null;
-  if (!n) { alert('Merci de donner un nom à la préparation.'); return; }
+  if (!n) { avertir('Merci de donner un nom à la préparation.'); return; }
 
   enCours.value = true;
   const { error } = await db().from('produits_haccp').insert([
     { nom: n, atelier: props.atelier, duree_conservation_jours, allergenes: all }
   ]);
   enCours.value = false;
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   nom.value = '';
   duree.value = '3';
@@ -61,7 +63,7 @@ const ouvrirEtiquette = unSeulAppui(async function(produit) {
   const aujourdhui = new Date();
   const dlc = new Date(aujourdhui);
   dlc.setDate(dlc.getDate() + produit.duree_conservation_jours);
-  const auteur = window.profilActuel ? window.profilActuel.nom : '—';
+  const auteur = getProfil() ? getProfil().nom : '—';
 
   etiquette.value = { nom: produit.nom, fabrication: formaterDateAffichage(aujourdhui), dlc: formaterDateAffichage(dlc), auteur, allergenes: produit.allergenes };
 

@@ -2,6 +2,8 @@
      on entre un code, puis on choisit les produits, le jour et l'heure de retrait.
      Tout passe par des fonctions Supabase protégées par le code (casino_… ou escale_…). -->
 <script setup>
+import { demanderConfirmation } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Icone from '@/components/Icone.vue';
@@ -255,14 +257,14 @@ async function chargerMesCommandes() {
 }
 
 async function annulerDemande(id) {
-  if (!(await window.demanderConfirmation('Annuler cette demande ?'))) return;
+  if (!(await demanderConfirmation('Annuler cette demande ?'))) return;
   const { error } = await rpc('annuler_demande', { p_code: code, p_id: id });
   if (error) { toast('Erreur : ' + error.message, '#B00020'); return; }
   chargerMesCommandes();
 }
 
 async function annulerJour(date, h) {
-  if (!(await window.demanderConfirmation('Annuler cette commande ?'))) return;
+  if (!(await demanderConfirmation('Annuler cette commande ?'))) return;
   const { error } = await rpc('annuler', { p_code: code, p_date: date, p_heure: h });
   if (error) { toast('Erreur : ' + error.message, '#B00020'); return; }
   toast('Commande annulée');
@@ -296,7 +298,7 @@ async function chargerFacture() {
 
 function telechargerFacture() {
   const lignes = facture.value.lignes.map(l => [l.date_retrait.split('-').reverse().join('/'), l.produit, Number(l.quantite)]);
-  window.telechargerPDF('facture_' + props.boutique + '_' + mois.value, estCasino ? 'Facture Casino' : "Facture L'Escale",
+  telechargerPDF('facture_' + props.boutique + '_' + mois.value, estCasino ? 'Facture Casino' : "Facture L'Escale",
     ['Date', 'Produit', 'Quantité'], lignes, ['Mois : ' + mois.value.split('-').reverse().join('/')]);
 }
 

@@ -1,5 +1,7 @@
 <!-- Fenêtre « Message pour le labo » : un petit mot affiché au labo pâtisserie ou boulangerie -->
 <script setup>
+import { avertir } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref } from 'vue';
 import { db } from '@/lib/base.js';
@@ -11,11 +13,11 @@ const message = ref('');
 
 const envoyerMessage = unSeulAppui(async function() {
   const texte = message.value.trim();
-  const auteur = window.profilActuel ? window.profilActuel.nom : null;
-  if (!texte) { alert('Merci d\'écrire un message.'); return; }
+  const auteur = getProfil() ? getProfil().nom : null;
+  if (!texte) { avertir('Merci d\'écrire un message.'); return; }
 
   const { error } = await db().from('messages_jour').insert([{ atelier: atelier.value, message: texte, auteur }]);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   emit('fermer');
 });
 </script>

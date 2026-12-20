@@ -1,5 +1,6 @@
 <!-- Fenêtre « Quel produit modifier ? » : choisir une ligne de la commande, ou en ajouter une -->
 <script setup>
+import { avertir } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref } from 'vue';
 import { db } from '@/lib/base.js';
@@ -15,7 +16,7 @@ const atelier = ref('patisserie');
 const ajouterProduitACommande = unSeulAppui(async function() {
   const premiere = props.lignes[0];
   const nom = produit.value.trim();
-  if (!nom) { alert('Merci d\'indiquer un produit.'); return; }
+  if (!nom) { avertir('Merci d\'indiquer un produit.'); return; }
 
   // Le nouveau produit reprend le client, la date, l'heure… de la commande
   const { error } = await db().from('commandes').insert([{
@@ -23,7 +24,7 @@ const ajouterProduitACommande = unSeulAppui(async function() {
     date_retrait: premiere.date_retrait, heure_retrait: premiere.heure_retrait,
     notes: premiere.notes, prise_par: premiere.prise_par
   }]);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   emit('ajoute');
 });
 </script>

@@ -1,5 +1,9 @@
 <!-- Page labo d'un atelier (boulangerie ou pâtisserie) : raccourcis, Tradition d'hier, semaine, commandes, tâches, frigo -->
 <script setup>
+import { toastErreur, champManquant } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
+import ListeTaches from '@/components/ListeTaches.vue';
+import SuggestionRecette from '@/components/SuggestionRecette.vue';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, nextTick, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -20,17 +24,15 @@ const masques = MASQUES[nom] || [];
 const voit = (id) => !masques.includes(id);
 const voitCongelateur = estChef || ['maxence', 'mathieu'].includes(nom);
 
-// ---------- TÂCHES (affichage par taches.js, dans #liste-taches) ----------
+// ---------- TÂCHES (liste : components/ListeTaches.vue) ----------
 const listeTaches = ref(null);
+const recetteLiee = ref(null);   // recette proposée par <SuggestionRecette> pendant qu'on écrit
 const raccourcisTaches = ref([]);
 const description = ref('');
 const assigne = ref('');
 const employes = ref([]);
 
-async function chargerTaches() {
-  await window.afficherTaches(listeTaches.value, { atelier, vide: 'Aucune tâche en attente.' });
-}
-window.rechargerTaches = chargerTaches; // taches.js recharge la liste après avoir coché
+const chargerTaches = () => listeTaches.value?.recharger();
 
 // Boutons rapides pour remplir la description sans tout retaper
 async function chargerRaccourcisTaches() {
@@ -39,22 +41,17 @@ async function chargerRaccourcisTaches() {
 }
 async function remplirDescriptionTache(texte) {
   description.value = texte;
-  await nextTick();
-  window.majSuggestionRecette();
 }
 
 const ajouterTache = unSeulAppui(async function() {
   const d = description.value.trim();
   const assigne_a = assigne.value || null;
   if (!d) { champManquant('Décrire la tâche.'); return; }
-  // recetteChoisieTache : recette liée proposée par taches.js
-  // eslint-disable-next-line no-undef
-  const { error } = await db().from('taches').insert([{ description: d, atelier, assigne_a, recette_id: recetteChoisieTache || null }]);
+  const { error } = await db().from('taches').insert([{ description: d, atelier, assigne_a, recette_id: recetteLiee.value || null }]);
   if (error) { toastErreur('Erreur : ' + error.message); return; }
   description.value = '';
   assigne.value = '';
-  await nextTick();
-  window.reinitialiserSuggestionRecette();
+  recetteLiee.value = null;
   chargerTaches();
 });
 
@@ -290,7 +287,7 @@ async function chargerDlc() {
 
 async function marquerFini(e) {
   const { error } = e.source === 'reception'
-    ? await db().from('receptions').update({ statut: 'utilise', utilise_le: new Date().toISOString(), utilise_par: window.profilActuel ? window.profilActuel.nom : null }).eq('id', e.id)
+    ? await db().from('receptions').update({ statut: 'utilise', utilise_le: new Date().toISOString(), utilise_par: getProfil() ? getProfil().nom : null }).eq('id', e.id)
     : await db().from('dlc').update({ ecoule: true }).eq('id', e.id);
   if (error) { toastErreur('Erreur : ' + error.message); return; }
   chargerDlc();
@@ -352,7 +349,6 @@ onMounted(() => {
     remplirListeEmployes();
     chargerRaccourcisTaches();
   }
-  window.chargerRecettesTaches(atelier).then(chargerTaches);
   chargerTout();
   initCartePasCuites();
   verifierDemandesCasino();
@@ -474,9 +470,8 @@ onMounted(() => {
       <button v-for="t in raccourcisTaches" :key="t.id || t.description" type="button" style="border:1px solid var(--bordure, #ddd); background:var(--surface, #fff); color:var(--ink); padding:6px 12px; border-radius:20px; font-size:13px; cursor:pointer;" @click="remplirDescriptionTache(t.description)">{{ t.description }}</button>
     </div>
     <label>Description</label>
-    <!-- les id servent à taches.js (suggestion de recette liée) -->
-    <input id="description-tache" v-model="description" placeholder="ex: Triple alliance 10 kg" @input="window.majSuggestionRecette()">
-    <div id="suggestion-recette" class="suggestion-recette"></div>
+    <input id="description-tache" v-model="description" placeholder="ex: Triple alliance 10 kg">
+    <SuggestionRecette v-model="recetteLiee" :texte="description" />
     <label>Assigner à (optionnel)</label>
     <select v-model="assigne">
       <option value="">Tout le monde</option>
@@ -487,8 +482,7 @@ onMounted(() => {
 
   <div class="card">
     <h2>Tâches</h2>
-    <!-- rempli par taches.js (afficherTaches) -->
-    <div id="liste-taches" ref="listeTaches"><p class="empty">Chargement...</p></div>
+    <ListeTaches ref="listeTaches" :atelier="atelier" vide="Aucune tâche en attente." />
   </div>
 
   <div class="card">

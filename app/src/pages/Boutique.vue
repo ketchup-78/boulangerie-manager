@@ -1,5 +1,8 @@
 <!-- Boutique : les vendeuses prennent les commandes des clients à partir du catalogue -->
 <script setup>
+import { avertir } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
+import { iconeSvg } from '@/lib/icones.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -53,12 +56,12 @@ const validerCommande = unSeulAppui(async function() {
   const date_retrait = dateRetrait.value || dateLocale();
   const heure_retrait = heureRetrait.value || null;
   const note = notes.value.trim() || null;
-  const prise_par = window.profilActuel ? window.profilActuel.nom : null;
+  const prise_par = getProfil() ? getProfil().nom : null;
 
-  if (!nomClient) { alert('Merci de renseigner le nom du client.'); return; }
-  if (panier.value.length === 0) { alert('Le panier est vide — ajoute au moins un produit.'); return; }
+  if (!nomClient) { avertir('Merci de renseigner le nom du client.'); return; }
+  if (panier.value.length === 0) { avertir('Le panier est vide — ajoute au moins un produit.'); return; }
   if (!dansHorairesOuverture(heure_retrait)) {
-    alert("Cette heure tombe pendant la fermeture (13h30-15h30). Merci de choisir un créneau entre 6h et 13h30, ou entre 15h30 et 19h30.");
+    avertir("Cette heure tombe pendant la fermeture (13h30-15h30). Merci de choisir un créneau entre 6h et 13h30, ou entre 15h30 et 19h30.");
     return;
   }
 
@@ -69,7 +72,7 @@ const validerCommande = unSeulAppui(async function() {
   }));
 
   const { error } = await db().from('commandes').insert(lignes);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   client.value = '';
   telephone.value = '';
@@ -79,7 +82,7 @@ const validerCommande = unSeulAppui(async function() {
   panier.value = [];
   commandes.value.charger();
 
-  alert('Commande enregistrée (' + lignes.length + ' produit(s)).');
+  avertir('Commande enregistrée (' + lignes.length + ' produit(s)).');
 });
 
 onMounted(async () => {
@@ -133,23 +136,23 @@ onMounted(async () => {
 
   <div style="display:flex; gap:10px; margin-bottom:16px;">
     <button class="raccourci" @click="messageOuvert = true">
-      <span style="font-size:24px;" v-html="window.iconeSvg('💬')"></span>
+      <span style="font-size:24px;" v-html="iconeSvg('💬')"></span>
       <span>Message pour le labo</span>
     </button>
     <button class="raccourci" @click="recurrenceOuverte = true">
-      <span style="font-size:24px;" v-html="window.iconeSvg('🔁')"></span>
+      <span style="font-size:24px;" v-html="iconeSvg('🔁')"></span>
       <span>Commande récurrente</span>
     </button>
     <a href="client-fidele.html?atelier=vente" class="raccourci">
-      <span style="font-size:24px;" v-html="window.iconeSvg('📒')"></span>
+      <span style="font-size:24px;" v-html="iconeSvg('📒')"></span>
       <span>Facture clients</span>
     </a>
     <a href="magasin.html" class="raccourci">
-      <span style="font-size:24px;" v-html="window.iconeSvg('🛒')"></span>
+      <span style="font-size:24px;" v-html="iconeSvg('🛒')"></span>
       <span>Commande magasin</span>
     </a>
     <a href="catalogue.html" class="raccourci">
-      <span style="font-size:24px;" v-html="window.iconeSvg('🖼️')"></span>
+      <span style="font-size:24px;" v-html="iconeSvg('🖼️')"></span>
       <span>Catalogue produits</span>
     </a>
   </div>

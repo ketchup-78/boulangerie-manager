@@ -1,6 +1,7 @@
 <!-- Petit bloc facultatif « Un produit a manqué ou été en trop ? » (même chose que signalement.js, en Vue).
      Il écrit dans la fiche de production du jour (colonnes manque, manque_heure, trop) sans toucher aux quantités. -->
 <script setup>
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
@@ -44,7 +45,7 @@ const noter = unSeulAppui(async function() {
   const unite = (PRODUITS_SIGNALEMENT.find(x => x[0] === p) || [, 'pièce'])[1];
   const date = dateLocale();
   const champs = type.value === 'manque' ? { manque: true, manque_heure: heure.value || null } : { trop: true };
-  const nom = window.profilActuel ? window.profilActuel.nom : '';
+  const nom = getProfil() ? getProfil().nom : '';
   const { data: ex, error: e1 } = await db().from('production_jour').select('id')
     .eq('produit', p).eq('atelier', 'boulangerie').eq('date_production', date).maybeSingle();
   if (e1) { dire(' Pas noté : ' + e1.message, false, '⚠'); return; }

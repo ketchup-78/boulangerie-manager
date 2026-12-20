@@ -1,6 +1,7 @@
 <!-- Catalogue produits : fiches avec photo, rangées en onglets Pâtisseries / Viennoiseries / Pains.
      Le chef ajoute, déplace d'un rayon à l'autre, et supprime en glissant une fiche vers la gauche. -->
 <script setup>
+import { demanderConfirmation, toastErreur, toastOk, avertir } from '@/lib/notif.js';
 import { creerGlisse } from '@/lib/glisse.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
@@ -40,25 +41,25 @@ async function chargerCatalogue() {
 
 async function supprimerProduit(id) {
   const p = produits.value.find(x => x.id === id); if (!p) return;
-  if (!(await window.demanderConfirmation('Supprimer « ' + p.nom + ' » du catalogue ?', { detail: 'Il ne sera plus proposé en boutique. Les commandes déjà passées ne changent pas.', bouton: 'Supprimer' }))) return;
+  if (!(await demanderConfirmation('Supprimer « ' + p.nom + ' » du catalogue ?', { detail: 'Il ne sera plus proposé en boutique. Les commandes déjà passées ne changent pas.', bouton: 'Supprimer' }))) return;
   const { error } = await db().from('catalogue_produits').delete().eq('id', id);
-  if (error) { window.toastErreur(error.message); return; }
+  if (error) { toastErreur(error.message); return; }
   // la photo est retirée du stockage
   if (p.photo_url) {
     const i = p.photo_url.indexOf('/Catalogue/');
     if (i !== -1) await db().storage.from('Catalogue').remove([decodeURIComponent(p.photo_url.slice(i + 11).split('?')[0])]);
   }
   produits.value = produits.value.filter(x => x.id !== id);
-  window.toastOk(p.nom + ' supprimé du catalogue');
+  toastOk(p.nom + ' supprimé du catalogue');
 }
 
 async function deplacerProduit(id, vers) {
   const p = produits.value.find(x => x.id === id); if (!p) return;
   const avant = rayon(p);
   const { error } = await db().from('catalogue_produits').update({ categorie: vers }).eq('id', id);
-  if (error) { window.toastErreur(error.message); return; }
+  if (error) { toastErreur(error.message); return; }
   p.categorie = vers;
-  window.toastOk(p.nom + ' → ' + NOMS_RAYONS[vers], 'Annuler', () => deplacerProduit(id, avant));
+  toastOk(p.nom + ' → ' + NOMS_RAYONS[vers], 'Annuler', () => deplacerProduit(id, avant));
 }
 
 // ---------- Glisser une fiche vers la gauche pour faire apparaître « Supprimer » (chef) ----------
@@ -153,9 +154,9 @@ function genererImageCadree() {
 }
 
 const ajouterProduit = unSeulAppui(async function() {
-  if (!props.profil || props.profil.role !== 'chef') { alert('Seul le chef peut modifier le catalogue.'); return; }
+  if (!props.profil || props.profil.role !== 'chef') { avertir('Seul le chef peut modifier le catalogue.'); return; }
   const nomProduit = nom.value.trim();
-  if (!nomProduit) { alert('Merci de donner un nom au produit.'); return; }
+  if (!nomProduit) { avertir('Merci de donner un nom au produit.'); return; }
 
   enCours.value = true;
   let photo_url = null;
@@ -164,7 +165,7 @@ const ajouterProduit = unSeulAppui(async function() {
     const nomFichier = Date.now() + '-photo.jpg';
     const { error: erreurUpload } = await db().storage.from('Catalogue').upload(nomFichier, blobCadre, { contentType: 'image/jpeg' });
     if (erreurUpload) {
-      alert("Erreur lors de l'envoi de la photo : " + erreurUpload.message);
+      avertir("Erreur lors de l'envoi de la photo : " + erreurUpload.message);
       enCours.value = false;
       return;
     }
@@ -175,7 +176,7 @@ const ajouterProduit = unSeulAppui(async function() {
     { nom: nomProduit, description: description.value.trim() || null, allergenes: allergenes.value.trim() || null, photo_url, categorie: catAjout.value }
   ]);
   enCours.value = false;
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   nom.value = '';
   changerOnglet(catAjout.value);

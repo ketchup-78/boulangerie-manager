@@ -1,5 +1,6 @@
 <!-- « Commandes à venir » : la semaine jour par jour, une carte par client et par heure de retrait -->
 <script setup>
+import { toastErreur, toastOk, avertir } from '@/lib/notif.js';
 import { ref, computed } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -75,7 +76,7 @@ function changerSemaine(direction) {
 
 async function changerStatutGroupe(ids, statut) {
   const { error } = await db().from('commandes').update({ statut }).in('id', ids);
-  if (error) alert('Erreur : ' + error.message);
+  if (error) avertir('Erreur : ' + error.message);
 }
 
 async function recupererCommande(ids) {

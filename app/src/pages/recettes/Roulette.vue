@@ -2,6 +2,7 @@
      Les recettes cochées « dans la roulette » sont tirées en priorité si on ne les a pas faites depuis longtemps
      (date de la dernière tâche faite avec cette recette). -->
 <script setup>
+import { toastErreur, toastOk } from '@/lib/notif.js';
 import { ref, computed, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';

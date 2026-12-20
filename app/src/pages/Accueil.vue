@@ -1,5 +1,6 @@
 <!-- Accueil : chaque tablette choisit son poste (boutique, labo boulangerie, labo pâtisserie…) -->
 <script setup>
+import { apparence as apparenceActuelle, changerApparence } from '@/lib/apparence.js';
 import { ref } from 'vue';
 import Icone from '@/components/Icone.vue';
 
@@ -12,8 +13,8 @@ const POSTES = [
 ];
 
 // Mode clair / sombre de cet appareil (apparence.js)
-const apparence = ref(window.apparence());
-function choisir(mode) { window.changerApparence(mode); apparence.value = mode; }
+const apparence = ref(apparenceActuelle());
+function choisir(mode) { changerApparence(mode); apparence.value = mode; }
 </script>
 
 <template>
@@ -45,7 +46,7 @@ function choisir(mode) { window.changerApparence(mode); apparence.value = mode; 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 header { padding: 32px 24px 28px; }
 header p { margin: 8px 0 0; opacity: .75; }
-main { flex: 1; padding: 24px; max-width: 640px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+main { flex: 1; padding: 20px; max-width: 640px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px; }
 a.choice {
   background: var(--surface); border-radius: var(--radius); padding: 24px;
   box-shadow: 0 2px 10px rgba(0,0,0,.06); text-decoration: none; color: var(--ink);

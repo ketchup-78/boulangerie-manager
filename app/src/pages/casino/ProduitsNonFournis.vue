@@ -2,6 +2,7 @@
      On note la quantité réellement fournie (commandes.quantite_fournie) : la facture de Casino en tient compte,
      et Casino le voit sur sa page. -->
 <script setup>
+import { toastErreur, toastOk, champManquant } from '@/lib/notif.js';
 import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';

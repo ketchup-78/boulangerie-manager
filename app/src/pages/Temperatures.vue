@@ -1,5 +1,7 @@
 <!-- Relevé des températures : 3 relevés par jour (matin, midi, soir) pour chaque équipement froid -->
 <script setup>
+import { toastErreur } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale, dateFr, jourLong, nombre } from '@/lib/base.js';
@@ -79,7 +81,7 @@ const enregistrer = unSeulAppui(async function() {
 function telechargerPdf() {
   if (!historique.value.length) { afficherMessage('Aucun relevé à télécharger.', false); return; }
   const lignes = historique.value.map(r => [r.equipement, MOMENTS.find(m => m.cle === r.moment)?.nom || '', r.temperature, dateFr(r.date_releve), r.enregistre_par || '']);
-  window.telechargerPDF('temperatures_' + props.atelier + '_' + dateLocale(), 'Relevés de température', ['Équipement', 'Moment', 'Température (°C)', 'Date', 'Enregistré par'], lignes);
+  telechargerPDF('temperatures_' + props.atelier + '_' + dateLocale(), 'Relevés de température', ['Équipement', 'Moment', 'Température (°C)', 'Date', 'Enregistré par'], lignes);
 }
 
 onMounted(() => {

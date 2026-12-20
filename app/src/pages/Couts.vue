@@ -1,5 +1,6 @@
 <!-- Prix de revient : prix des matières premières, lecture de factures / fiches recettes, fiches de coût (réservé au chef) -->
 <script setup>
+import { demanderConfirmation, avertir } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import { db, nombre, sansAccent } from '@/lib/base.js';
@@ -57,13 +58,13 @@ const prixUnitaireMatiere = computed(() => {
 const ajouterMatiere = unSeulAppui(async function() {
   const nom = nouvelleMatiere.nom.trim();
   const resultat = prixUnitaireMatiere.value;
-  if (!nom || !resultat) { alert('Merci de renseigner le nom, le prix payé et la quantité correspondante.'); return; }
+  if (!nom || !resultat) { avertir('Merci de renseigner le nom, le prix payé et la quantité correspondante.'); return; }
 
   const existante = matieresPremieres.value.find(m => normaliserNom(m.nom) === normaliserNom(nom));
   const { error } = existante
     ? await db().from('prix_matieres').update({ unite: resultat.uniteRecette, prix_unitaire: resultat.prixUnitaire }).eq('id', existante.id)
     : await db().from('prix_matieres').insert([{ nom, unite: resultat.uniteRecette, prix_unitaire: resultat.prixUnitaire }]);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   nouvelleMatiere.nom = '';
   nouvelleMatiere.prixTotal = '';
@@ -74,7 +75,7 @@ const ajouterMatiere = unSeulAppui(async function() {
 async function supprimerMatiere(id) {
   if (!(await demanderConfirmation('Supprimer cette matière première ? Les fiches déjà enregistrées ne seront pas affectées.'))) return;
   const { error } = await db().from('prix_matieres').delete().eq('id', id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   chargerMatieres();
 }
 
@@ -379,10 +380,10 @@ const enregistrerFiche = unSeulAppui(async function() {
   const poids_unite_g = mode_vente === 'piece' ? (num(fiche.poidsUnite) || null) : null;
   const cree_par = props.profil ? props.profil.nom : null;
 
-  if (!nom_produit) { alert('Merci de donner un nom au produit.'); return; }
+  if (!nom_produit) { avertir('Merci de donner un nom au produit.'); return; }
 
   const res = recalculerFiche();
-  if (res.detail.length === 0) { alert('Ajoute au moins un ingrédient.'); return; }
+  if (res.detail.length === 0) { avertir('Ajoute au moins un ingrédient.'); return; }
 
   const nombre_unites = res.diviseur;
   const { error } = await db().from('fiches_cout').insert([{
@@ -390,10 +391,10 @@ const enregistrerFiche = unSeulAppui(async function() {
     lignes: res.detail.map(({ nom, quantite, unite, cout }) => ({ nom, quantite, unite, cout })),
     cree_par
   }]);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
 
   const libelle = mode_vente === 'poids' ? 'kg' : 'pain';
-  alert('Fiche enregistrée — coût par ' + libelle + ' ' + res.coutParUnite.toFixed(2) + ' €, prix conseillé ' + res.prixVenteUnite.toFixed(2) + ' € / ' + libelle + '.');
+  avertir('Fiche enregistrée — coût par ' + libelle + ' ' + res.coutParUnite.toFixed(2) + ' €, prix conseillé ' + res.prixVenteUnite.toFixed(2) + ' € / ' + libelle + '.');
 
   fiche.nom = '';
   lignes.value = [];
@@ -480,7 +481,7 @@ async function supprimerFiche(i) {
   const f = fichesCout.value[i];
   if (!f) return;
   const { error } = await db().from('fiches_cout').delete().eq('id', f.id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   ouverte.value = null;
   chargerFiches();
 }

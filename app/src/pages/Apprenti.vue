@@ -1,42 +1,17 @@
-<!-- Page de l'apprenti : tâches du jour (cases vertes de taches.js), liens vers les recettes et la traçabilité -->
+<!-- Page de l'apprenti : tâches du jour (cases vertes, components/ListeTaches.vue), liens vers les recettes et la traçabilité -->
 <script setup>
 import { ref, onMounted } from 'vue';
 import { db, jourLong } from '@/lib/base.js';
+import ListeTaches from '@/components/ListeTaches.vue';
 
 const props = defineProps({ profil: Object });
-const zoneTaches = ref(null);
+const listeTaches = ref(null);
 const compte = ref('');
+const majCompte = ({ faites, total }) => { compte.value = total ? faites + ' / ' + total + ' faites' : ''; };
 
-// La liste est dessinée par afficherTaches() de taches.js (partagé avec le labo) :
-// tâches de l'apprenti + tâches sans personne assignée, cochables
-async function chargerMesTaches() {
-  const zone = zoneTaches.value;
-  await window.afficherTaches(zone, { atelier: 'boulangerie', pour: props.profil.nom, vide: 'Pas de tâche pour le moment.' });
-  iconiserEmojis(zone);
-  const reste = zone.querySelectorAll('.tache:not(.faite)').length, faites = zone.querySelectorAll('.tache.faite').length;
-  compte.value = (reste + faites) ? faites + ' / ' + (reste + faites) + ' faites' : '';
-}
-
-// Emojis tapés dans une tâche : remplacés par une icône (theme.js ne passe plus dans les zones Vue)
-function iconiserEmojis(zone) {
-  const marcheur = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
-  const textes = [];
-  while (marcheur.nextNode()) if (/\p{Extended_Pictographic}/u.test(marcheur.currentNode.nodeValue)) textes.push(marcheur.currentNode);
-  textes.forEach(t => {
-    const span = document.createElement('span');
-    span.innerHTML = t.nodeValue.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
-      .replace(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*\uFE0F?/gu,
-        e => '<span class="ico-txt" aria-hidden="true">' + window.iconeSvg(e) + '</span>');
-    t.replaceWith(...span.childNodes);
-  });
-}
-
-onMounted(async () => {
-  window.rechargerTaches = chargerMesTaches; // appelé par taches.js après un clic sur une case, au retour sur la page…
+onMounted(() => {
   document.getElementById('bonjour').textContent = 'Bonjour ' + (props.profil.nom || '').split(' ')[0];
-  await window.chargerRecettesTaches('boulangerie');
-  chargerMesTaches();
-  db().channel('taches-apprenti').on('postgres_changes', { event: '*', schema: 'public', table: 'taches' }, chargerMesTaches).subscribe();
+  db().channel('taches-apprenti').on('postgres_changes', { event: '*', schema: 'public', table: 'taches' }, () => listeTaches.value?.recharger()).subscribe();
 });
 </script>
 
@@ -45,7 +20,7 @@ onMounted(async () => {
 
   <div class="card">
     <h2>Tâches du jour <small>{{ compte }}</small></h2>
-    <div id="liste-taches" ref="zoneTaches"><p class="empty">Chargement...</p></div>
+    <ListeTaches ref="listeTaches" atelier="boulangerie" :pour="profil.nom" vide="Pas de tâche pour le moment." @compte="majCompte" />
   </div>
 
   <a class="lien" href="recettes.html?atelier=boulangerie">

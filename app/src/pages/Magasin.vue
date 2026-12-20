@@ -1,5 +1,7 @@
 <!-- Commande magasin : les vendeuses demandent des produits au labo pâtissier -->
 <script setup>
+import { toastErreur, toastOk, champManquant } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
@@ -26,7 +28,7 @@ const note = ref('');
 const enCours = ref(false);
 
 const envoyerDemande = unSeulAppui(async function() {
-  const demande_par = window.profilActuel ? window.profilActuel.nom : null;
+  const demande_par = getProfil() ? getProfil().nom : null;
   const aujourdhui = dateLocale();
 
   const lignes = [];
@@ -41,15 +43,15 @@ const envoyerDemande = unSeulAppui(async function() {
     }
   });
 
-  if (lignes.length === 0) { window.champManquant('Renseigner au moins une quantité.'); return; }
+  if (lignes.length === 0) { champManquant('Renseigner au moins une quantité.'); return; }
 
   enCours.value = true;
   const { error } = await db().from('demandes_magasin').insert(lignes);
   enCours.value = false;
 
-  if (error) { window.toastErreur('Erreur : ' + error.message); return; }
+  if (error) { toastErreur('Erreur : ' + error.message); return; }
 
-  window.toastOk('Demande envoyée au labo pâtissier (' + lignes.length + ' produit(s)).');
+  toastOk('Demande envoyée au labo pâtissier (' + lignes.length + ' produit(s)).');
   quantites.value = viderSaisie();
   note.value = '';
 });

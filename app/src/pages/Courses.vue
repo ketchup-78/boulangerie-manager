@@ -1,5 +1,7 @@
 <!-- Commandes fournisseurs : on note ce qu'il faut acheter (Métro, Moulin…), on coche quand c'est acheté -->
 <script setup>
+import { demanderConfirmation } from '@/lib/notif.js';
+import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
@@ -57,7 +59,7 @@ const ajouterArticle = unSeulAppui(async function() {
     const plur = n > 1 && ['sac', 'carton', 'boîte', 'pièce'].includes(u) ? 's' : '';
     q = nTxt + (u ? ' ' + u + plur : '');
   }
-  const ajoute_par = window.profilActuel ? window.profilActuel.nom : null;
+  const ajoute_par = getProfil() ? getProfil().nom : null;
   if (!p) { messageCourse('Merci de préciser le produit.'); return; }
 
   const { error } = await db().from('besoins_fournisseurs').insert([
@@ -78,14 +80,14 @@ async function basculerAchete(id, achete) {
 }
 
 async function supprimerArticle(id) {
-  if (!(await window.demanderConfirmation('Supprimer définitivement cet article de la liste ?'))) return;
+  if (!(await demanderConfirmation('Supprimer définitivement cet article de la liste ?'))) return;
   const { error } = await db().from('besoins_fournisseurs').delete().eq('id', id);
   if (error) { messageCourse('Erreur : ' + error.message); return; }
   chargerCourses();
 }
 
 async function supprimerListeFournisseur(f) {
-  if (!(await window.demanderConfirmation(`Supprimer TOUS les articles de la liste ${NOMS_FOURNISSEURS[f]} ? Cette action est irréversible.`))) return;
+  if (!(await demanderConfirmation(`Supprimer TOUS les articles de la liste ${NOMS_FOURNISSEURS[f]} ? Cette action est irréversible.`))) return;
   const { error } = await db().from('besoins_fournisseurs').delete().eq('fournisseur', f);
   if (error) { messageCourse('Erreur : ' + error.message); return; }
   chargerCourses();

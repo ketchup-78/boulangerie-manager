@@ -1,5 +1,6 @@
 <!-- Fenêtre « Modifier la commande » : une ligne (un produit) d'une commande client -->
 <script setup>
+import { demanderConfirmation, avertir } from '@/lib/notif.js';
 import { ref } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -27,17 +28,17 @@ async function enregistrerEdition() {
     heure_retrait: heure.value || null,
     notes: notes.value.trim() || null
   };
-  if (!nouveau.client || !nouveau.produit) { alert('Merci de renseigner au moins le client et le produit.'); return; }
+  if (!nouveau.client || !nouveau.produit) { avertir('Merci de renseigner au moins le client et le produit.'); return; }
 
   const { error } = await db().from('commandes').update(nouveau).eq('id', c.id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   emit('enregistre');
 }
 
 async function supprimerLigneCommande() {
   if (!(await demanderConfirmation('Supprimer définitivement ce produit de la commande ?'))) return;
   const { error } = await db().from('commandes').delete().eq('id', c.id);
-  if (error) { alert('Erreur : ' + error.message); return; }
+  if (error) { avertir('Erreur : ' + error.message); return; }
   emit('enregistre');
 }
 </script>

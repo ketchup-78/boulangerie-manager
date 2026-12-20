@@ -1,5 +1,7 @@
 <!-- Production du jour (boulangerie) : fiche de production, signalements manqué / trop, documents du jour, du mois, de l'année -->
 <script setup>
+import { toastErreur, infoSousBouton } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
 import { farineG } from './recettes/calcul.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, nextTick, onMounted } from 'vue';
@@ -285,7 +287,7 @@ async function telechargerProductionMois() {
   TOUS_PRODUITS.forEach(p => {
     if (totaux[p.nom]) l.push([lib(p.nom), totaux[p.nom], p.unite, joursManque[p.nom] || 0, joursTrop[p.nom] || 0]);
   });
-  window.telechargerPDF('production_boulangerie_' + an + '-' + mois, 'Production du mois', ['Produit', 'Quantité totale', 'Unité', 'Jours manqué', 'Jours trop'], l, ['Mois : ' + mois + '/' + an]);
+  telechargerPDF('production_boulangerie_' + an + '-' + mois, 'Production du mois', ['Produit', 'Quantité totale', 'Unité', 'Jours manqué', 'Jours trop'], l, ['Mois : ' + mois + '/' + an]);
 }
 
 // ---------- Historique de l'année ----------
@@ -361,7 +363,7 @@ async function telechargerHistoriqueAnnuel() {
   const data = r.lignes;
   if (!data || data.length === 0) { infoSousBouton('Aucune donnée sur les 12 derniers mois.'); return; }
   const l = data.map(x => [x.date_production.split('-').reverse().join('/'), lib(x.produit), x.quantite, x.unite || '', x.enregistre_par || '']);
-  window.telechargerPDF('historique_production_boulangerie_1an', 'Historique de production (12 mois)', ['Date', 'Produit', 'Quantité', 'Unité', 'Enregistré par'], l);
+  telechargerPDF('historique_production_boulangerie_1an', 'Historique de production (12 mois)', ['Date', 'Produit', 'Quantité', 'Unité', 'Enregistré par'], l);
 }
 
 // ---------- Plus d'actions ----------

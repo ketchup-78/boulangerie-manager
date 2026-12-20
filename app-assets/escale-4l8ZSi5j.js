@@ -1,0 +1,1 @@
+import{D as m}from"./sans-zoom-DFmyPtQZ.js";import{_ as o}from"./CommandeClient-DRXExmQX.js";import"./pdf-CYl2aBOR.js";import"./unSeulAppui-jB0uASE8.js";import"./Icone-BtCDGtw7.js";m(o,{boutique:"escale"}).mount("#app");

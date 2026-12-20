@@ -1,5 +1,7 @@
 <!-- Commande magasin, côté labo pâtissier : demandes des vendeuses à faire + total du mois -->
 <script setup>
+import { toastErreur, infoSousBouton } from '@/lib/notif.js';
+import { telechargerPDF } from '@/lib/pdf.js';
 import { ref, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
@@ -25,7 +27,7 @@ async function chargerDemandes() {
 async function marquerFait(id) {
   demandes.value = demandes.value.filter(d => d.id !== id);
   const { error } = await db().from('demandes_magasin').update({ fait: true }).eq('id', id);
-  if (error) window.toastErreur('Erreur : ' + error.message);
+  if (error) toastErreur('Erreur : ' + error.message);
 }
 
 // Total par produit de tout ce qui a été demandé ce mois-ci (faits ou non)
@@ -48,9 +50,9 @@ async function chargerTotalMois() {
 }
 
 function telechargerTotalMoisMagasin() {
-  if (!totauxMois.value || !totauxMois.value.length) { window.infoSousBouton('Rien à télécharger pour ce mois.'); return; }
+  if (!totauxMois.value || !totauxMois.value.length) { infoSousBouton('Rien à télécharger pour ce mois.'); return; }
   const lignes = totauxMois.value.map(t => [t.produit, t.total]);
-  window.telechargerPDF('total_magasin_' + dateLocale().slice(0, 7), 'Total du mois - Magasin', ['Produit', 'Quantité totale du mois'], lignes, ['Mois : ' + dateLocale().slice(0, 7).split('-').reverse().join('/')]);
+  telechargerPDF('total_magasin_' + dateLocale().slice(0, 7), 'Total du mois - Magasin', ['Produit', 'Quantité totale du mois'], lignes, ['Mois : ' + dateLocale().slice(0, 7).split('-').reverse().join('/')]);
 }
 
 onMounted(() => {
