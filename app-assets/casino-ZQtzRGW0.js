@@ -1,0 +1,1 @@
+import{l as i}from"./runtime-dom.esm-bundler-VUrjSgWF.js";import{_ as p}from"./CommandeClient-D6Dxby-S.js";import"./unSeulAppui-jB0uASE8.js";import"./Icone-mm7lVjKz.js";const o=i(p,{boutique:"casino"});o.config.globalProperties.window=window;o.mount("#app");

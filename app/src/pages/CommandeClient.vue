@@ -3,7 +3,7 @@
      Tout passe par des fonctions Supabase protégées par le code (casino_… ou escale_…). -->
 <script setup>
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import Icone from '@/components/Icone.vue';
 
 // boutique : 'casino' | 'escale'
@@ -95,7 +95,7 @@ let horloge = null;
 const popupLimite = ref(null);          // date limite affichée en pop-up (une fois par jour et par appareil)
 
 async function chargerDatesLimites() {
-  const { data } = await db().from('dates_limites').select('date_retrait, limite')
+  const { data } = await db().from('dates_limites').select('date_retrait, limite, produits_jour_meme')
     .eq('boutique', props.boutique).gte('date_retrait', dateLocaleCasino()).order('date_retrait');
   datesLimites.value = data || [];
   if (!datesLimites.value.length) return;
@@ -109,8 +109,16 @@ async function chargerDatesLimites() {
 }
 // Jours encore ouverts à la commande (date limite pas encore passée), le plus proche d'abord
 const limitesOuvertes = computed(() => datesLimites.value.filter(d => new Date(d.limite).getTime() > maintenant.value));
-// Le jour choisi dans le panier est-il clos ?
-const jourClos = computed(() => datesLimites.value.find(d => d.date_retrait === dateLivraison.value && new Date(d.limite).getTime() <= maintenant.value));
+// Jours dont la date limite est passée
+const estClos = (date) => datesLimites.value.some(d => d.date_retrait === date && new Date(d.limite).getTime() <= maintenant.value);
+const limiteDu = (date) => datesLimites.value.find(d => d.date_retrait === date);
+// Le jour même, on peut encore demander du pain en plus (produits autorisés), à valider par la boulangerie
+const painEnPlus = computed(() => {
+  const d = limiteDu(dateLivraison.value);
+  return d && estClos(d.date_retrait) && d.date_retrait === dateLocaleCasino() && (d.produits_jour_meme || []).length ? d : null;
+});
+// Le jour choisi dans le panier est-il clos (sans possibilité de pain en plus) ?
+const jourClos = computed(() => (!painEnPlus.value && estClos(dateLivraison.value)) ? limiteDu(dateLivraison.value) : null);
 
 const jourLongTexte = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const limiteTexte = (iso) => {
@@ -168,13 +176,13 @@ const sections = computed(() => {
 const choisisDans = (sec) => sec.indices.filter(i => quantites.value[i] > 0).length;
 const limiteProduit = (i) => produits.value[i].quantite_max || 999;
 const apres8h = computed(() => estCasino && heure.value > '08:00');
-const cache = (p) => apres8h.value && !dispoApres8h(p);
+const cache = (p) => (painEnPlus.value && !painEnPlus.value.produits_jour_meme.includes(p.nom)) || (apres8h.value && !dispoApres8h(p));
 const total = computed(() => quantites.value.reduce((a, b) => a + b, 0));
 const texteBouton = computed(() => {
   if (envoi.value) return 'Envoi…';
   if (jourClos.value) return 'Commandes closes pour ce jour';
   if (total.value === 0) return 'Choisis tes produits';
-  return (apres8h.value ? 'Envoyer la demande' : 'Valider la commande') + ' (' + total.value + ' pièce' + (total.value > 1 ? 's' : '') + ')';
+  return (apres8h.value || painEnPlus.value ? 'Envoyer la demande' : 'Valider la commande') + ' (' + total.value + ' pièce' + (total.value > 1 ? 's' : '') + ')';
 });
 
 // La case montre toujours la quantité retenue (sauf pendant la frappe)
@@ -196,6 +204,8 @@ function changerQte(i, delta) {
 }
 
 // Après 8h (Casino) : les produits non disponibles sont cachés et remis à 0
+// En changeant de jour (ex. pain en plus le 24), les produits non disponibles repassent à 0
+watch(dateLivraison, () => majBouton());
 function majBouton() {
   produits.value.forEach((p, i) => {
     if (cache(p) && quantites.value[i] > 0) { quantites.value[i] = 0; afficherQte(i); }
@@ -364,12 +374,14 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
           <b v-else>{{ quand(dm.date_retrait, dm.heure_retrait) }} — <Icone e="⏳" /> en attente de validation</b>
           <div class="detail"><template v-for="(l, j) in dm.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}</template></div>
           <div v-if="dm.statut === 'refusee'" class="detail" style="margin-top:6px;">La boulangerie ne peut pas à cette heure : choisis un autre créneau.</div>
-          <button @click="annulerDemande(dm.id)">{{ dm.statut === 'refusee' ? 'Supprimer' : 'Annuler la demande' }}</button>
+          <button v-if="dm.annulable !== false" @click="annulerDemande(dm.id)">{{ dm.statut === 'refusee' ? 'Supprimer' : 'Annuler la demande' }}</button>
+          <p v-else class="plus-annulable">Plus annulable : appelle la boulangerie.</p>
         </div>
         <div v-for="g in commandes.groupes" :key="g.cle" class="cmd">
           <b>{{ g.titre }}<template v-if="g.pret"> — <Icone e="✅" /> prête</template></b>
           <div class="detail"><template v-for="(l, j) in g.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}</template></div>
-          <button v-if="g.annulable" @click="annulerJour(g.d, g.h)">Annuler cette commande</button>
+          <button v-if="g.annulable && !estClos(g.d)" @click="annulerJour(g.d, g.h)">Annuler cette commande</button>
+          <p v-else-if="g.annulable" class="plus-annulable">Plus annulable : appelle la boulangerie.</p>
         </div>
       </template>
     </div>
@@ -408,6 +420,7 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
       </select>
       <input v-else id="heure-livraison" v-model="heure" type="time" @change="majBouton">
     </div>
+    <p v-if="painEnPlus" class="info-creneau">Aujourd'hui, tu peux encore demander du pain en plus ({{ painEnPlus.produits_jour_meme.join(', ') }}) : la boulangerie te confirme.</p>
     <p v-if="jourClos" class="info-clos">Les commandes pour le {{ jourLongTexte(jourClos.date_retrait) }} sont closes depuis le {{ limiteTexte(jourClos.limite) }}. Choisis un autre jour.</p>
     <p v-if="estCasino" v-show="apres8h" class="info-creneau">Après 8h, ta demande doit être validée par la boulangerie. Seuls les baguettes, traditions et graines sont disponibles.</p>
     <button class="btn" :disabled="envoi || total === 0 || !!jourClos" @click="validerCommande">{{ texteBouton }}</button>
@@ -507,6 +520,7 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-limite .bl-texte b::first-letter, .popup-limite h3::first-letter { text-transform: uppercase; }
 .bandeau-limite .bl-compte { text-align: right; font: 700 17px 'Inter', sans-serif; color: #FF8AC4; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bandeau-limite .bl-compte small, .popup-compte small { display: block; font-size: 11px; font-weight: 600; color: inherit; opacity: .75; text-transform: uppercase; letter-spacing: .05em; }
+.plus-annulable { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--texte-2, #6B5B52); }
 .info-clos { max-width: 760px; margin: 8px auto 0; font-size: 13px; font-weight: 600; color: var(--rouge-texte, #B00020); }
 .fond-popup { position: fixed; inset: 0; z-index: 200; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
 .popup-limite { width: 100%; max-width: 440px; background: var(--surface, #fff); color: var(--texte, #241A14); border-radius: 24px; padding: 24px 22px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: monte .3s cubic-bezier(.2,.8,.2,1); }
