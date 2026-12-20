@@ -9,7 +9,7 @@ const props = defineProps({ profil: Object });
 const autorise = props.profil.nom.trim().toLowerCase() === 'adel' || props.profil.role === 'chef';
 if (!autorise) location.href = 'index.html';
 
-// ---------- Langue : français ou tunisien (lettres arabes), choisie sur l'appareil ----------
+// ---------- Langue : français, italien ou tunisien (lettres arabes), choisie sur l'appareil ----------
 const langue = ref((() => { try { return localStorage.getItem('adel_langue') || 'fr'; } catch (e) { return 'fr'; } })());
 const TEXTES = {
   fr: {
@@ -26,6 +26,21 @@ const TEXTES = {
     recettes: 'Recettes', enregistrer: 'Enregistrer', enregistre: 'Enregistré',
     manqueNb: 'Pas enregistré : dis combien de baguettes il aurait fallu en plus (ex : 10).', reessaie: 'Pas enregistré, réessaie : ',
     bac: (n) => n + ' bac' + (parseFloat(n) > 1 ? 's' : ''), locale: 'fr-FR'
+  },
+  it: {
+    titre: 'Produzione', rappel: 'Le quantità di oggi non sono ancora segnate', rappelSous: 'Tocca qui per compilarle',
+    messageHugo: 'Messaggio di Hugo', sept: '7 giorni fa', chargement: 'Caricamento...', erreur: 'Errore: ',
+    rienSept: 'Niente registrato quel giorno.', bacs: 'vasche', pieces: 'pezzi', dontPasCuit: (b) => ', di cui ' + b + ' vasca non cotta',
+    commandes: 'Ordini della giornata', aucuneCommande: 'Nessun ordine tra le 14 e le 20.',
+    dejaEnregistre: 'Già registrato per questo giorno', modifier: 'Modifica', jour: 'Giorno',
+    libelles: { Tradition: 'Tradition riformata', Graines: 'Graines', 'Héritage': 'Héritage' },
+    aprem: '(pomeriggio)', enBacs: '(vasche)', pasCuite: 'Tradition non cotta',
+    calcul: (p, pc, c) => '= ' + p + ' pezzi' + (pc ? ' − ' + pc + ' non cotti = ' + c + ' cotti' : ''),
+    manque: 'Servivano più baguette?', non: 'No', oui: 'Sì',
+    combien: 'Quante baguette in più?', enPieces: '(in pezzi)', exemple: 'es.: 10',
+    recettes: 'Ricette (Recettes)', enregistrer: 'Salva', enregistre: 'Salvato',
+    manqueNb: 'Non salvato: scrivi quante baguette servivano in più (es.: 10).', reessaie: 'Non salvato, riprova: ',
+    bac: (n) => n + (parseFloat(String(n).replace(',', '.')) === 1 ? ' vasca' : ' vasche'), locale: 'it-IT'
   },
   tn: {
     titre: 'الإنتاج', rappel: 'ما كتبتش الكميات متاع اليوم', rappelSous: 'انزل هوني باش تعمّرهم',
@@ -220,9 +235,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="langue === 'tn' ? 'ar-TN' : 'fr'" :class="{ tunisien: langue === 'tn' }">
+  <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="{ fr: 'fr', it: 'it', tn: 'ar-TN' }[langue]" :class="{ tunisien: langue === 'tn' }">
   <div class="choix-langue" role="radiogroup" aria-label="Langue">
     <button role="radio" :aria-checked="langue === 'fr'" :class="{ on: langue === 'fr' }" lang="fr" @click="choisirLangue('fr')">Français</button>
+    <button role="radio" :aria-checked="langue === 'it'" :class="{ on: langue === 'it' }" lang="it" @click="choisirLangue('it')">Italiano</button>
     <button role="radio" :aria-checked="langue === 'tn'" :class="{ on: langue === 'tn' }" lang="ar-TN" @click="choisirLangue('tn')">تونسي</button>
   </div>
   <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> {{ t.rappel }}<br><small style="font-weight:500;opacity:.9;">{{ t.rappelSous }}</small></a>
@@ -243,7 +259,7 @@ onMounted(() => {
       <p v-if="!sept" class="vide">{{ t.chargement }}</p>
       <p v-else-if="sept.erreur" class="vide">{{ t.erreur }}{{ sept.erreur }}</p>
       <p v-else-if="sept.vide" class="vide">{{ t.rienSept }}</p>
-      <template v-else><div v-for="l in sept.lignes" :key="l.nom" class="cmd"><b><bdi>{{ l.nom }}</bdi></b> : <bdi>{{ l.bacs }} {{ t.bacs }}</bdi> <span style="opacity:.6;">(<bdi>{{ l.detail }}</bdi>)</span></div></template>
+      <template v-else><div v-for="l in sept.lignes" :key="l.nom" class="cmd"><b><bdi>{{ l.nom }}</bdi></b> : <bdi>{{ bac(l.bacs) }}</bdi> <span style="opacity:.6;">(<bdi>{{ l.detail }}</bdi>)</span></div></template>
     </div>
   </div>
   <div class="card">
@@ -261,8 +277,8 @@ onMounted(() => {
     </div>
   </div>
   <div class="card">
-    <div v-if="verrouille" id="bandeau-verrou" style="background:var(--vert-clair, #E8F5E9);color:var(--vert-texte, #1B5E20);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600;">
-      <Icone e="✅" /> {{ t.dejaEnregistre }}
+    <div v-if="verrouille" id="bandeau-verrou" style="display:flex;align-items:center;gap:10px;background:var(--vert-clair, #E8F5E9);color:var(--vert-texte, #1B5E20);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-weight:600;">
+      <Icone e="✅" /> <span style="flex:1;">{{ t.dejaEnregistre }}</span>
       <button type="button" class="btn-modifier" style="border:none;background:var(--surface, #fff);border-radius:8px;padding:6px 12px;font-weight:700;" @click="deverrouiller">{{ t.modifier }}</button>
     </div>
     <label style="display:block;font-size:14px;opacity:.7;margin-bottom:6px;">{{ t.jour }}</label>
@@ -321,8 +337,6 @@ button.primary.bouton-enregistrer { position: fixed; left: 20px; right: 20px; bo
 .tunisien .card h2 { font-family: 'Geeza Pro', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif; font-weight: 700; }
 .tunisien .pieces { text-align: left; }
 .tunisien input { direction: ltr; }
-.btn-modifier { float: right; }
-.tunisien .btn-modifier { float: left; }
 .tunisien .cmd .heure { float: left; }
 .tunisien .fleche-lien { transform: scaleX(-1); }
 </style>
