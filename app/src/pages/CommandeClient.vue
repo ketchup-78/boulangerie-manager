@@ -379,7 +379,7 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
         </div>
         <div v-for="g in commandes.groupes" :key="g.cle" class="cmd">
           <b>{{ g.titre }}<template v-if="g.pret"> — <Icone e="✅" /> prête</template></b>
-          <div class="detail"><template v-for="(l, j) in g.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}</template></div>
+          <div class="detail"><template v-for="(l, j) in g.lignes" :key="j"><br v-if="j">{{ echapper(l.quantite) }} × {{ echapper(l.produit) }}<span v-if="l.quantite_fournie === 0" class="pas-fourni"> — pas fourni, non facturé</span><span v-else-if="l.quantite_fournie != null" class="pas-fourni"> — seulement {{ l.quantite_fournie }} fourni{{ l.quantite_fournie > 1 ? 's' : '' }}</span></template></div>
           <button v-if="g.annulable && !estClos(g.d)" @click="annulerJour(g.d, g.h)">Annuler cette commande</button>
           <p v-else-if="g.annulable" class="plus-annulable">Plus annulable : appelle la boulangerie.</p>
         </div>
@@ -520,6 +520,7 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-limite .bl-texte b::first-letter, .popup-limite h3::first-letter { text-transform: uppercase; }
 .bandeau-limite .bl-compte { text-align: right; font: 700 17px 'Inter', sans-serif; color: #FF8AC4; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bandeau-limite .bl-compte small, .popup-compte small { display: block; font-size: 11px; font-weight: 600; color: inherit; opacity: .75; text-transform: uppercase; letter-spacing: .05em; }
+.pas-fourni { font-weight: 700; color: var(--rouge-texte, #B00020); }
 .plus-annulable { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--texte-2, #6B5B52); }
 .info-clos { max-width: 760px; margin: 8px auto 0; font-size: 13px; font-weight: 600; color: var(--rouge-texte, #B00020); }
 .fond-popup { position: fixed; inset: 0; z-index: 200; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }

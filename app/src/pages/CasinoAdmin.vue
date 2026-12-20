@@ -4,6 +4,7 @@ import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
+import ProduitsNonFournis from './casino/ProduitsNonFournis.vue';
 
 const props = defineProps({ profil: Object });
 const estChef = props.profil.role === 'chef'; // Mathieu ne voit que les demandes à valider
@@ -189,6 +190,8 @@ onMounted(() => {
   </div>
 
   <template v-if="estChef">
+    <ProduitsNonFournis />
+
     <div class="card reserve-chef">
       <h2>Adresse à donner à ton client</h2>
       <p style="margin:0 0 6px;font-size:14px;">Il l'ouvre une seule fois et tape son code :</p>
