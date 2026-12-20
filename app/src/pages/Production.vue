@@ -1,5 +1,6 @@
 <!-- Production du jour (boulangerie) : fiche de production, signalements manqué / trop, documents du jour, du mois, de l'année -->
 <script setup>
+import { farineG } from './recettes/calcul.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, nextTick, onMounted } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
@@ -113,7 +114,7 @@ async function chargerRecettesPieces() {
     const c = r.calcul || {};
     const enG = (c.lignes || []).filter(l => l.unite === 'g');
     const pate = enG.reduce((a, l) => a + (Number(l.quantite) || 0), 0);
-    const farine = enG.filter(l => /farine/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0);
+    const farine = farineG(c);   // même règle que la page Recettes (farine, Mella ou « Préparation »)
     const nb = Number(c.nombre_unites) || (Number(c.poids_unite_g) ? pate / Number(c.poids_unite_g) : 0);
     // grammes de farine pour une pièce (les kilos de la fiche de production sont des kilos de farine)
     return { nom: sansAccentP(r.nom), poids: farine && nb ? farine / nb : 0 };

@@ -15,14 +15,20 @@ export function totalPateG(calcul) { return (calcul.lignes || []).filter(l => l.
 
 // Le calcul se fait sur la farine (toutes les lignes « farine » en g) ; sans farine, sur le poids de pâte
 export function nomBase(c) { return (c.lignes || []).some(l => /mella/i.test(l.nom)) ? 'Mella' : 'farine'; }
-export function farineG(c) { return (c.lignes || []).filter(l => l.unite === 'g' && /farine|mella/i.test(l.nom)).reduce((a, l) => a + (Number(l.quantite) || 0), 0); }
+export function farineG(c) {
+  const enG = (c.lignes || []).filter(l => l.unite === 'g');
+  const somme = (ls) => ls.reduce((a, l) => a + (Number(l.quantite) || 0), 0);
+  const f = somme(enG.filter(l => /farine|mella/i.test(l.nom)));
+  // Sans farine, une « Préparation … » (mix tout prêt, ex. Pavé d'avoine IREKS) compte comme la farine
+  return f || somme(enG.filter(l => /pr[ée]paration/i.test(l.nom)));
+}
 
 // Les graines et l'héritage se comptent en bacs (1 bac = 7 kg de pâte) ; la tradition, en kilos de farine
 export const G_PAR_BAC = 7000;
 // Recettes où l'on peut aussi demander des kilos de pâte
 export const PATE_EN_PLUS = ['seigle'];
 // Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
-export const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4], 'viennoise': [7, 10] };
+export const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4], 'viennoise': [7, 10], 'pave d’avoine': [1, 2, 3, 4], "pave d'avoine": [1, 2, 3, 4] };
 
 export function libPuce(k, m) { return fmtN(k, 1) + ' ' + (m.bacs && k <= 1 ? 'bac' : m.unite); }
 
