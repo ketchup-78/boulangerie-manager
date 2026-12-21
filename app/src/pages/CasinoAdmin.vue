@@ -51,9 +51,10 @@ const description = ref('');
 const quantiteMax = ref('');
 const delaiJours = ref('');   // à commander X jours à l'avance (ex. galettes : 2)
 const dispoDebut = ref('');   // disponible seulement à partir de cette date (ex. galettes : 3 janvier)
-// Plusieurs tailles : une seule carte chez le client, une case à cocher par taille.
-// Chaque taille est enregistrée comme un produit à part (« Galettes des rois 6 pers ») : le labo et la facture ne changent pas.
-const TAILLES = ['4 pers', '6 pers', '8 pers', '10 pers'];
+// Plusieurs choix : une seule carte chez le client, une case à cocher par choix (taille, tranché…).
+// Chaque choix est enregistré comme un produit à part (« Galettes des rois 6 pers », « Seigle noix tranché ») :
+// le labo et la facture ne changent pas.
+const TAILLES = ['4 pers', '6 pers', '8 pers', '10 pers', 'tranché', 'non tranché'];
 const plusieursTailles = ref(false);
 const tailles = ref([]);          // tailles cochées
 const autreTaille = ref('');
@@ -131,7 +132,7 @@ const enregistrerProduit = unSeulAppui(async function() {
     if (plusieursTailles.value) {
       // Une ligne par taille cochée ; les tailles décochées sont masquées (l'historique des commandes reste)
       const choisies = [...tailles.value, ...autreTaille.value.split(',').map(t => t.trim()).filter(Boolean)];
-      if (!choisies.length) { champManquant('Coche au moins une taille.', document.getElementById('choix-tailles')); enCours.value = false; return; }
+      if (!choisies.length) { champManquant('Coche au moins un choix.', document.getElementById('choix-tailles')); enCours.value = false; return; }
       const existants = produits.value.filter(x => x.groupe && x.groupe === (groupeEdite.value || n));
       for (const t of choisies) {
         const deja = existants.find(x => x.variante === t);
@@ -140,6 +141,11 @@ const enregistrerProduit = unSeulAppui(async function() {
           ? await db().from('produits_casino').update(ligne).eq('id', deja.id)
           : await db().from('produits_casino').insert([{ ...ligne, ordre: ordre++ }]);
         if (error) throw new Error(error.message.includes('duplicate') ? '« ' + ligne.nom + ' » existe déjà.' : error.message);
+      }
+      // Un produit seul transformé en « plusieurs choix » : l'ancienne fiche est masquée (remplacée par les choix)
+      if (edite && !edite.groupe) {
+        const { error } = await db().from('produits_casino').update({ actif: false }).eq('id', edite.id);
+        if (error) throw new Error(error.message);
       }
       for (const x of existants.filter(x => !choisies.includes(x.variante))) {
         const { error } = await db().from('produits_casino').update({ actif: false }).eq('id', x.id);
@@ -255,7 +261,7 @@ onMounted(() => {
       <input id="delai-jours" v-model="delaiJours" type="text" inputmode="numeric" placeholder="Ex : 2 — laisse vide si on peut le commander la veille">
       <label for="dispo-debut">Disponible à partir du (facultatif)</label>
       <input id="dispo-debut" v-model="dispoDebut" type="date">
-      <label class="case-tailles"><input v-model="plusieursTailles" type="checkbox"> Existe en plusieurs tailles</label>
+      <label class="case-tailles"><input v-model="plusieursTailles" type="checkbox"> Plusieurs choix (tailles, tranché ou non…)</label>
       <div v-if="plusieursTailles" id="choix-tailles" class="choix-tailles">
         <label v-for="t in TAILLES" :key="t" class="puce-taille" :class="{ on: tailles.includes(t) }">
           <input v-model="tailles" type="checkbox" :value="t"> {{ t }}
@@ -263,8 +269,8 @@ onMounted(() => {
         <label v-for="t in tailles.filter(t => !TAILLES.includes(t))" :key="t" class="puce-taille on">
           <input v-model="tailles" type="checkbox" :value="t"> {{ t }}
         </label>
-        <input v-model="autreTaille" type="text" class="autre-taille" placeholder="Autre taille (ex : 12 pers)">
-        <p class="aide-tailles">Le client verra une seule carte « {{ nom.trim() || 'nom du produit' }} » avec ces tailles à cocher.</p>
+        <input v-model="autreTaille" type="text" class="autre-taille" placeholder="Autre choix (ex : 12 pers)">
+        <p class="aide-tailles">Le client verra une seule carte « {{ nom.trim() || 'nom du produit' }} » avec ces choix à cocher.</p>
       </div>
       <label>Section chez le client</label>
       <div class="choix-section" role="radiogroup" aria-label="Section">
@@ -299,7 +305,7 @@ onMounted(() => {
             </div>
             <div class="infos">
               <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
-              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>taille {{ p.variante }} de « {{ p.groupe }} »</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
+              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>{{ p.variante }} (carte « {{ p.groupe }} »)</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
               <div class="actions">
                 <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
                 <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
