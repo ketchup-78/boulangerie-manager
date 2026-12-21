@@ -171,6 +171,29 @@ const sections = computed(() => {
   const reste = idx.filter(i => !ORDRE_SECTIONS.includes(produits.value[i].section));
   return [...saisons, { cle: 'tous', titre: saisons.length ? 'Tous les jours' : 'Nos produits', indices: reste }];
 });
+// Cartes d'une section : un produit seul, ou une carte commune pour les produits d'un même groupe
+// (ex. « Galettes des rois » avec les tailles 4 pers et 6 pers, chacune avec sa quantité)
+function cartesDe(sec) {
+  const cartes = [], vus = {};
+  sec.indices.forEach(i => {
+    const g = produits.value[i].groupe;
+    if (!g) { cartes.push({ cle: 'p' + i, i }); return; }
+    if (vus[g]) { vus[g].indices.push(i); return; }
+    vus[g] = { cle: 'g' + g, groupe: g, indices: [i] };
+    cartes.push(vus[g]);
+  });
+  return cartes;
+}
+// Tailles cochées dans une carte commune (une taille cochée montre sa quantité)
+const tailleCochee = ref({});
+const estCochee = (i) => !!tailleCochee.value[i] || quantites.value[i] > 0;
+function cocherTaille(i) {
+  if (estCochee(i)) { tailleCochee.value[i] = false; quantites.value[i] = 0; afficherQte(i); majBouton(); return; }
+  if (tropTot(produits.value[i])) { changerQte(i, 1); return; }   // affiche le message « à partir du … »
+  tailleCochee.value[i] = true;
+  changerQte(i, 1);
+}
+
 // Nombre de produits choisis dans une section (affiché sur la ligne repliée)
 const choisisDans = (sec) => sec.indices.filter(i => quantites.value[i] > 0).length;
 const limiteProduit = (i) => produits.value[i].quantite_max || 999;
@@ -185,7 +208,7 @@ const texteBouton = computed(() => {
 });
 
 // La case montre toujours la quantité retenue (sauf pendant la frappe)
-const afficherQte = (i) => { champsQte[i].value = quantites.value[i]; };
+const afficherQte = (i) => { if (champsQte[i]) champsQte[i].value = quantites.value[i]; };
 
 function saisirQte(i, valeur) {
   if (tropTot(produits.value[i])) { quantites.value[i] = 0; afficherQte(i); changerQte(i, 1); return; }
@@ -367,23 +390,52 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
           <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
           <p v-else-if="!produits.length" class="vide">Aucun produit pour le moment.</p>
         </template>
-        <div v-for="i in sec.indices" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="carte" :class="{ choisi: quantites[i] > 0, 'trop-tot': tropTot(produits[i]) }">
-          <div class="photo">
-            <img v-if="produits[i].photo_url" :src="produits[i].photo_url" :alt="produits[i].nom" loading="lazy" :style="{ objectPosition: (produits[i].photo_x ?? 50) + '% ' + (produits[i].photo_y ?? 50) + '%' }">
-            <Icone v-else e="🥖" />
-          </div>
-          <div class="corps">
-            <div class="titre">{{ produits[i].nom }}</div>
-            <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template>
-              <small v-if="texteDelai(produits[i])" class="delai" :class="{ bloque: tropTot(produits[i]) }"><br>{{ texteDelai(produits[i]) }}<template v-if="tropTot(produits[i]) && produits[i].delai_jours && !(produits[i].dispo_debut && produits[i].dispo_debut >= premierJour(produits[i]))"> : à partir du {{ jjmm(premierJour(produits[i])) }}</template></small></div>
-            <div class="qte">
-              <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
-              <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
-                     @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
-              <button class="plus" aria-label="Plus" :disabled="tropTot(produits[i])" @click="changerQte(i, 1)">+</button>
+        <template v-for="c in cartesDe(sec)" :key="c.cle">
+          <!-- Produit seul -->
+          <template v-if="!c.groupe">
+            <div v-for="i in [c.i]" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="carte" :class="{ choisi: quantites[i] > 0, 'trop-tot': tropTot(produits[i]) }">
+              <div class="photo">
+                <img v-if="produits[i].photo_url" :src="produits[i].photo_url" :alt="produits[i].nom" loading="lazy" :style="{ objectPosition: (produits[i].photo_x ?? 50) + '% ' + (produits[i].photo_y ?? 50) + '%' }">
+                <Icone v-else e="🥖" />
+              </div>
+              <div class="corps">
+                <div class="titre">{{ produits[i].nom }}</div>
+                <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template>
+                  <small v-if="texteDelai(produits[i])" class="delai" :class="{ bloque: tropTot(produits[i]) }"><br>{{ texteDelai(produits[i]) }}<template v-if="tropTot(produits[i]) && produits[i].delai_jours && !(produits[i].dispo_debut && produits[i].dispo_debut >= premierJour(produits[i]))"> : à partir du {{ jjmm(premierJour(produits[i])) }}</template></small></div>
+                <div class="qte">
+                  <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
+                  <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
+                         @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
+                  <button class="plus" aria-label="Plus" :disabled="tropTot(produits[i])" @click="changerQte(i, 1)">+</button>
+                </div>
+              </div>
+            </div>
+          </template>
+          <!-- Carte commune : une photo, puis une case par taille avec sa quantité -->
+          <div v-else v-show="c.indices.some(i => !cache(produits[i]))" class="carte carte-groupe" :class="{ choisi: c.indices.some(i => quantites[i] > 0), 'trop-tot': c.indices.every(i => tropTot(produits[i])) }">
+            <div class="photo">
+              <img v-if="produits[c.indices.find(i => produits[i].photo_url) ?? c.indices[0]].photo_url" :src="produits[c.indices.find(i => produits[i].photo_url)].photo_url" :alt="c.groupe" loading="lazy">
+              <Icone v-else e="🥖" />
+            </div>
+            <div class="corps">
+              <div class="titre">{{ c.groupe }}</div>
+              <div class="desc">{{ produits[c.indices[0]].description || '' }}
+                <small v-if="texteDelai(produits[c.indices[0]])" class="delai" :class="{ bloque: tropTot(produits[c.indices[0]]) }"><br>{{ texteDelai(produits[c.indices[0]]) }}</small></div>
+              <div v-for="i in c.indices" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="taille">
+                <button type="button" class="case-taille" role="checkbox" :aria-checked="estCochee(i)" :class="{ on: estCochee(i) }" @click="cocherTaille(i)">
+                  <span class="coche-taille" aria-hidden="true"><svg v-if="estCochee(i)" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+                  {{ produits[i].variante || produits[i].nom }}
+                </button>
+                <div v-if="estCochee(i)" class="qte">
+                  <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
+                  <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" :value="quantites[i]" aria-label="Quantité"
+                         @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
+                  <button class="plus" aria-label="Plus" :disabled="tropTot(produits[i])" @click="changerQte(i, 1)">+</button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        </template>
       </div>
     </details>
 
@@ -548,6 +600,11 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .delai { font-weight: 600; color: var(--texte-2, #6B5B52); }
 .delai.bloque { color: var(--rouge-texte, #B00020); }
 .carte.trop-tot .photo, .carte.trop-tot .qte { opacity: .45; }
+.carte-groupe .taille { border-top: 1px solid var(--bordure, #f0e9e0); padding-top: 8px; }
+.case-taille { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: none; background: none; color: var(--texte, #241A14); font: 600 15px 'Inter', sans-serif; text-align: left; cursor: pointer; }
+.coche-taille { width: 24px; height: 24px; flex: none; border-radius: 7px; border: 2px solid var(--bordure, #cfc4b8); display: flex; align-items: center; justify-content: center; }
+.case-taille.on .coche-taille { background: var(--accent); border-color: var(--accent); }
+.carte-groupe .qte { margin-top: 2px; }
 .plus-annulable { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--texte-2, #6B5B52); }
 .info-clos { max-width: 760px; margin: 8px auto 0; font-size: 13px; font-weight: 600; color: var(--rouge-texte, #B00020); }
 .fond-popup { position: fixed; inset: 0; z-index: 200; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }

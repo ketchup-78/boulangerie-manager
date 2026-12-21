@@ -50,7 +50,9 @@ const nom = ref('');
 const description = ref('');
 const quantiteMax = ref('');
 const delaiJours = ref('');
-const dispoDebut = ref('');   // disponible seulement à partir de cette date (ex. galettes : 3 janvier)   // à commander X jours à l'avance (ex. galettes : 2)
+const dispoDebut = ref('');
+const groupe = ref('');     // carte commune chez le client (ex. « Galettes des rois »)
+const variante = ref('');   // taille dans cette carte (ex. « 4 pers »)   // disponible seulement à partir de cette date (ex. galettes : 3 janvier)   // à commander X jours à l'avance (ex. galettes : 2)
 const section = ref('');   // '' (tous les jours), 'fetes' ou 'epiphanie' : section à part sur la page du client
 const SECTIONS = { fetes: 'Fin d\'année', epiphanie: 'Épiphanie' };
 const champPhoto = ref(null);
@@ -67,6 +69,8 @@ function modifier(i) {
   quantiteMax.value = p.quantite_max || '';
   delaiJours.value = p.delai_jours || '';
   dispoDebut.value = p.dispo_debut || '';
+  groupe.value = p.groupe || '';
+  variante.value = p.variante || '';
   section.value = p.section || '';
   champPhoto.value.value = '';
   photoX.value = p.photo_x ?? 50;
@@ -82,6 +86,8 @@ function annulerEdition() {
   quantiteMax.value = '';
   delaiJours.value = '';
   dispoDebut.value = '';
+  groupe.value = '';
+  variante.value = '';
   section.value = '';
   champPhoto.value.value = '';
 }
@@ -112,11 +118,11 @@ const enregistrerProduit = unSeulAppui(async function() {
       photo_url = db().storage.from('Catalogue').getPublicUrl(chemin).data.publicUrl;
     }
     if (edite) {
-      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
+      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, groupe: groupe.value.trim() || null, variante: groupe.value.trim() ? (variante.value.trim() || null) : null, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
       if (error) throw new Error(error.message);
     } else {
       const ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
-      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, ordre, photo_x, photo_y, section: section.value || null }]);
+      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, groupe: groupe.value.trim() || null, variante: groupe.value.trim() ? (variante.value.trim() || null) : null, ordre, photo_x, photo_y, section: section.value || null }]);
       if (error) throw new Error(error.message.includes('duplicate') ? 'Ce produit existe déjà.' : error.message);
     }
     annulerEdition();
@@ -222,6 +228,12 @@ onMounted(() => {
       <input id="delai-jours" v-model="delaiJours" type="text" inputmode="numeric" placeholder="Ex : 2 — laisse vide si on peut le commander la veille">
       <label for="dispo-debut">Disponible à partir du (facultatif)</label>
       <input id="dispo-debut" v-model="dispoDebut" type="date">
+      <label for="groupe">Regrouper sur une seule carte (facultatif)</label>
+      <input id="groupe" v-model="groupe" type="text" placeholder="Ex : Galettes des rois">
+      <template v-if="groupe.trim()">
+        <label for="variante">Taille à cocher sur cette carte</label>
+        <input id="variante" v-model="variante" type="text" placeholder="Ex : 4 pers">
+      </template>
       <label>Section chez le client</label>
       <div class="choix-section" role="radiogroup" aria-label="Section">
         <button v-for="o in [['', 'Tous les jours'], ['fetes', 'Fin d\'année'], ['epiphanie', 'Épiphanie']]" :key="o[0]" type="button" role="radio" :aria-checked="section === o[0]" :class="{ on: section === o[0] }" @click="section = o[0]">{{ o[1] }}</button>
@@ -255,7 +267,7 @@ onMounted(() => {
             </div>
             <div class="infos">
               <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
-              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
+              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>carte « {{ p.groupe }} »{{ p.variante ? ' (' + p.variante + ')' : '' }}</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
               <div class="actions">
                 <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
                 <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
