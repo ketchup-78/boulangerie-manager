@@ -197,7 +197,7 @@ function saisirQte(i, valeur) {
 
 function changerQte(i, delta) {
   if (delta > 0 && tropTot(produits.value[i])) {
-    toast(produits.value[i].nom + ' : à commander ' + produits.value[i].delai_jours + ' jours à l\'avance (à partir du ' + jjmm(premierJour(produits.value[i])) + ')', '#A8135E');
+    toast(produits.value[i].nom + ' : possible seulement à partir du ' + jjmm(premierJour(produits.value[i])), '#A8135E');
     return;
   }
   const voulu = quantites.value[i] + delta;
@@ -216,12 +216,21 @@ function majBouton() {
   });
 }
 
-// Produits à commander à l'avance (ex. galettes des rois : 2 jours avant) : premier jour possible
-const premierJour = (p) => {
+// Premier jour possible pour un produit : disponible à partir d'une date (ex. galettes : 3 janvier)
+// et/ou à commander quelques jours à l'avance (ex. 2 jours)
+const avecDelai = (p) => {
   if (!p.delai_jours) return null;
   const d = new Date(dateLocaleCasino() + 'T12:00:00'); d.setDate(d.getDate() + p.delai_jours);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
+const premierJour = (p) => [avecDelai(p), p.dispo_debut || null].filter(Boolean).sort().pop() || null;
+// Phrase affichée sous le produit
+function texteDelai(p) {
+  const morceaux = [];
+  if (p.dispo_debut && p.dispo_debut > dateLocaleCasino()) morceaux.push('Disponible à partir du ' + jjmm(p.dispo_debut));
+  if (p.delai_jours) morceaux.push('À commander ' + p.delai_jours + ' jours à l\'avance');
+  return morceaux.join(' · ');
+}
 // Le jour choisi est trop proche pour ce produit
 const tropTot = (p) => !!premierJour(p) && !!dateLivraison.value && dateLivraison.value < premierJour(p);
 const jjmm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
@@ -366,7 +375,7 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
           <div class="corps">
             <div class="titre">{{ produits[i].nom }}</div>
             <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template>
-              <small v-if="produits[i].delai_jours" class="delai" :class="{ bloque: tropTot(produits[i]) }"><br>À commander {{ produits[i].delai_jours }} jours à l'avance<template v-if="tropTot(produits[i])"> : à partir du {{ jjmm(premierJour(produits[i])) }}</template></small></div>
+              <small v-if="texteDelai(produits[i])" class="delai" :class="{ bloque: tropTot(produits[i]) }"><br>{{ texteDelai(produits[i]) }}<template v-if="tropTot(produits[i]) && produits[i].delai_jours && !(produits[i].dispo_debut && produits[i].dispo_debut >= premierJour(produits[i]))"> : à partir du {{ jjmm(premierJour(produits[i])) }}</template></small></div>
             <div class="qte">
               <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
               <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
