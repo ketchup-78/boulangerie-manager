@@ -1,6 +1,6 @@
 <!-- Boutique Casino (gestion) : demandes de retrait à valider, produits proposés au client Casino -->
 <script setup>
-import { demanderConfirmation, avertir } from '@/lib/notif.js';
+import { demanderConfirmation, avertir, champManquant } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
 import { db } from '@/lib/base.js';
@@ -49,10 +49,15 @@ const enEdition = ref(null);
 const nom = ref('');
 const description = ref('');
 const quantiteMax = ref('');
-const delaiJours = ref('');
-const dispoDebut = ref('');
-const groupe = ref('');     // carte commune chez le client (ex. « Galettes des rois »)
-const variante = ref('');   // taille dans cette carte (ex. « 4 pers »)   // disponible seulement à partir de cette date (ex. galettes : 3 janvier)   // à commander X jours à l'avance (ex. galettes : 2)
+const delaiJours = ref('');   // à commander X jours à l'avance (ex. galettes : 2)
+const dispoDebut = ref('');   // disponible seulement à partir de cette date (ex. galettes : 3 janvier)
+// Plusieurs tailles : une seule carte chez le client, une case à cocher par taille.
+// Chaque taille est enregistrée comme un produit à part (« Galettes des rois 6 pers ») : le labo et la facture ne changent pas.
+const TAILLES = ['4 pers', '6 pers', '8 pers', '10 pers'];
+const plusieursTailles = ref(false);
+const tailles = ref([]);          // tailles cochées
+const autreTaille = ref('');
+const groupeEdite = ref(null);    // nom de la carte commune en cours de modification
 const section = ref('');   // '' (tous les jours), 'fetes' ou 'epiphanie' : section à part sur la page du client
 const SECTIONS = { fetes: 'Fin d\'année', epiphanie: 'Épiphanie' };
 const champPhoto = ref(null);
@@ -64,13 +69,15 @@ const enCours = ref(false);
 function modifier(i) {
   const p = produits.value[i];
   enEdition.value = p;
-  nom.value = p.nom;
+  nom.value = p.groupe || p.nom;
+  groupeEdite.value = p.groupe || null;
+  plusieursTailles.value = !!p.groupe;
+  tailles.value = p.groupe ? produits.value.filter(x => x.groupe === p.groupe && x.actif !== false).map(x => x.variante).filter(Boolean) : [];
+  autreTaille.value = '';
   description.value = p.description || '';
   quantiteMax.value = p.quantite_max || '';
   delaiJours.value = p.delai_jours || '';
   dispoDebut.value = p.dispo_debut || '';
-  groupe.value = p.groupe || '';
-  variante.value = p.variante || '';
   section.value = p.section || '';
   champPhoto.value.value = '';
   photoX.value = p.photo_x ?? 50;
@@ -86,8 +93,10 @@ function annulerEdition() {
   quantiteMax.value = '';
   delaiJours.value = '';
   dispoDebut.value = '';
-  groupe.value = '';
-  variante.value = '';
+  plusieursTailles.value = false;
+  tailles.value = [];
+  autreTaille.value = '';
+  groupeEdite.value = null;
   section.value = '';
   champPhoto.value.value = '';
 }
@@ -117,12 +126,30 @@ const enregistrerProduit = unSeulAppui(async function() {
       if (errUp) throw new Error('Photo : ' + errUp.message);
       photo_url = db().storage.from('Catalogue').getPublicUrl(chemin).data.publicUrl;
     }
-    if (edite) {
-      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, groupe: groupe.value.trim() || null, variante: groupe.value.trim() ? (variante.value.trim() || null) : null, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
+    const commun = { description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, photo_x, photo_y, section: section.value || null };
+    let ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
+    if (plusieursTailles.value) {
+      // Une ligne par taille cochée ; les tailles décochées sont masquées (l'historique des commandes reste)
+      const choisies = [...tailles.value, ...autreTaille.value.split(',').map(t => t.trim()).filter(Boolean)];
+      if (!choisies.length) { champManquant('Coche au moins une taille.', document.getElementById('choix-tailles')); enCours.value = false; return; }
+      const existants = produits.value.filter(x => x.groupe && x.groupe === (groupeEdite.value || n));
+      for (const t of choisies) {
+        const deja = existants.find(x => x.variante === t);
+        const ligne = { ...commun, nom: n + ' ' + t, groupe: n, variante: t, actif: true };
+        const { error } = deja
+          ? await db().from('produits_casino').update(ligne).eq('id', deja.id)
+          : await db().from('produits_casino').insert([{ ...ligne, ordre: ordre++ }]);
+        if (error) throw new Error(error.message.includes('duplicate') ? '« ' + ligne.nom + ' » existe déjà.' : error.message);
+      }
+      for (const x of existants.filter(x => !choisies.includes(x.variante))) {
+        const { error } = await db().from('produits_casino').update({ actif: false }).eq('id', x.id);
+        if (error) throw new Error(error.message);
+      }
+    } else if (edite) {
+      const { error } = await db().from('produits_casino').update({ ...commun, nom: n, groupe: null, variante: null }).eq('id', edite.id);
       if (error) throw new Error(error.message);
     } else {
-      const ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
-      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, dispo_debut: dispoDebut.value || null, groupe: groupe.value.trim() || null, variante: groupe.value.trim() ? (variante.value.trim() || null) : null, ordre, photo_x, photo_y, section: section.value || null }]);
+      const { error } = await db().from('produits_casino').insert([{ ...commun, nom: n, ordre }]);
       if (error) throw new Error(error.message.includes('duplicate') ? 'Ce produit existe déjà.' : error.message);
     }
     annulerEdition();
@@ -228,12 +255,17 @@ onMounted(() => {
       <input id="delai-jours" v-model="delaiJours" type="text" inputmode="numeric" placeholder="Ex : 2 — laisse vide si on peut le commander la veille">
       <label for="dispo-debut">Disponible à partir du (facultatif)</label>
       <input id="dispo-debut" v-model="dispoDebut" type="date">
-      <label for="groupe">Regrouper sur une seule carte (facultatif)</label>
-      <input id="groupe" v-model="groupe" type="text" placeholder="Ex : Galettes des rois">
-      <template v-if="groupe.trim()">
-        <label for="variante">Taille à cocher sur cette carte</label>
-        <input id="variante" v-model="variante" type="text" placeholder="Ex : 4 pers">
-      </template>
+      <label class="case-tailles"><input v-model="plusieursTailles" type="checkbox"> Existe en plusieurs tailles</label>
+      <div v-if="plusieursTailles" id="choix-tailles" class="choix-tailles">
+        <label v-for="t in TAILLES" :key="t" class="puce-taille" :class="{ on: tailles.includes(t) }">
+          <input v-model="tailles" type="checkbox" :value="t"> {{ t }}
+        </label>
+        <label v-for="t in tailles.filter(t => !TAILLES.includes(t))" :key="t" class="puce-taille on">
+          <input v-model="tailles" type="checkbox" :value="t"> {{ t }}
+        </label>
+        <input v-model="autreTaille" type="text" class="autre-taille" placeholder="Autre taille (ex : 12 pers)">
+        <p class="aide-tailles">Le client verra une seule carte « {{ nom.trim() || 'nom du produit' }} » avec ces tailles à cocher.</p>
+      </div>
       <label>Section chez le client</label>
       <div class="choix-section" role="radiogroup" aria-label="Section">
         <button v-for="o in [['', 'Tous les jours'], ['fetes', 'Fin d\'année'], ['epiphanie', 'Épiphanie']]" :key="o[0]" type="button" role="radio" :aria-checked="section === o[0]" :class="{ on: section === o[0] }" @click="section = o[0]">{{ o[1] }}</button>
@@ -267,7 +299,7 @@ onMounted(() => {
             </div>
             <div class="infos">
               <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
-              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>carte « {{ p.groupe }} »{{ p.variante ? ' (' + p.variante + ')' : '' }}</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
+              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>taille {{ p.variante }} de « {{ p.groupe }} »</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
               <div class="actions">
                 <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
                 <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
@@ -321,4 +353,13 @@ input[type=file], input[type=range] { padding: revert; border: revert; border-ra
 .choix-section button { flex: 1; min-height: 44px; border: none; border-radius: 11px; background: none; color: var(--texte-2, #6B5B52); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
 .choix-section button.on { background: var(--surface, #fff); color: var(--texte, #241A14); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .badge-fetes { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #A8135E); font-size: 12px; font-weight: 700; vertical-align: middle; }
+/* Plusieurs tailles */
+.case-tailles { display: flex; align-items: center; gap: 10px; margin: 16px 0 6px; font-weight: 600; cursor: pointer; }
+.case-tailles input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.choix-tailles { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-2, #f1e9da); }
+.puce-taille { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 99px; background: var(--surface, #fff); border: 1.5px solid var(--bordure, #e2d8cd); font-weight: 600; cursor: pointer; }
+.puce-taille.on { border-color: var(--accent); background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #A8135E); }
+.puce-taille input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.autre-taille { flex: 1 1 100%; }
+.aide-tailles { flex: 1 1 100%; margin: 0; font-size: 13px; color: var(--texte-2, #6B5B52); }
 </style>
