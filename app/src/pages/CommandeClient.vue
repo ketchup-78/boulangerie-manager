@@ -188,6 +188,7 @@ const texteBouton = computed(() => {
 const afficherQte = (i) => { champsQte[i].value = quantites.value[i]; };
 
 function saisirQte(i, valeur) {
+  if (tropTot(produits.value[i])) { quantites.value[i] = 0; afficherQte(i); changerQte(i, 1); return; }
   const n = parseInt(String(valeur).replace(/\s/g, '').replace(',', '.'), 10);
   quantites.value[i] = isNaN(n) ? 0 : Math.max(0, Math.min(limiteProduit(i), n));
   if (!isNaN(n) && n > limiteProduit(i)) { afficherQte(i); toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E'); }
@@ -195,6 +196,10 @@ function saisirQte(i, valeur) {
 }
 
 function changerQte(i, delta) {
+  if (delta > 0 && tropTot(produits.value[i])) {
+    toast(produits.value[i].nom + ' : à commander ' + produits.value[i].delai_jours + ' jours à l\'avance (à partir du ' + jjmm(premierJour(produits.value[i])) + ')', '#A8135E');
+    return;
+  }
   const voulu = quantites.value[i] + delta;
   if (voulu > limiteProduit(i)) toast('Maximum ' + limiteProduit(i) + ' pour ce produit', '#A8135E');
   quantites.value[i] = Math.max(0, Math.min(limiteProduit(i), voulu));
@@ -207,9 +212,19 @@ function changerQte(i, delta) {
 watch(dateLivraison, () => majBouton());
 function majBouton() {
   produits.value.forEach((p, i) => {
-    if (cache(p) && quantites.value[i] > 0) { quantites.value[i] = 0; afficherQte(i); }
+    if ((cache(p) || tropTot(p)) && quantites.value[i] > 0) { quantites.value[i] = 0; afficherQte(i); }
   });
 }
+
+// Produits à commander à l'avance (ex. galettes des rois : 2 jours avant) : premier jour possible
+const premierJour = (p) => {
+  if (!p.delai_jours) return null;
+  const d = new Date(dateLocaleCasino() + 'T12:00:00'); d.setDate(d.getDate() + p.delai_jours);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+// Le jour choisi est trop proche pour ce produit
+const tropTot = (p) => !!premierJour(p) && !!dateLivraison.value && dateLivraison.value < premierJour(p);
+const jjmm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 
 const validerCommande = unSeulAppui(async function() {
   if (!dateLivraison.value) { toast('Choisis une date', '#B00020'); return; }
@@ -343,19 +358,20 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
           <p v-else-if="etatProduits === 'erreur'" class="vide">Impossible de charger les produits.</p>
           <p v-else-if="!produits.length" class="vide">Aucun produit pour le moment.</p>
         </template>
-        <div v-for="i in sec.indices" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="carte" :class="{ choisi: quantites[i] > 0 }">
+        <div v-for="i in sec.indices" v-show="!cache(produits[i])" :key="produits[i].id ?? i" class="carte" :class="{ choisi: quantites[i] > 0, 'trop-tot': tropTot(produits[i]) }">
           <div class="photo">
             <img v-if="produits[i].photo_url" :src="produits[i].photo_url" :alt="produits[i].nom" loading="lazy" :style="{ objectPosition: (produits[i].photo_x ?? 50) + '% ' + (produits[i].photo_y ?? 50) + '%' }">
             <Icone v-else e="🥖" />
           </div>
           <div class="corps">
             <div class="titre">{{ produits[i].nom }}</div>
-            <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template></div>
+            <div class="desc">{{ produits[i].description || '' }}<template v-if="produits[i].quantite_max"><br><small v-if="estCasino" style="opacity:.8;">Maximum {{ produits[i].quantite_max }} par créneau</small></template>
+              <small v-if="produits[i].delai_jours" class="delai" :class="{ bloque: tropTot(produits[i]) }"><br>À commander {{ produits[i].delai_jours }} jours à l'avance<template v-if="tropTot(produits[i])"> : à partir du {{ jjmm(premierJour(produits[i])) }}</template></small></div>
             <div class="qte">
               <button aria-label="Moins" @click="changerQte(i, -1)">−</button>
               <input :ref="el => champsQte[i] = el" class="n" type="text" inputmode="decimal" autocomplete="off" value="0" aria-label="Quantité"
                      @focus="$event.target.select()" @input="saisirQte(i, $event.target.value)" @blur="afficherQte(i)">
-              <button class="plus" aria-label="Plus" @click="changerQte(i, 1)">+</button>
+              <button class="plus" aria-label="Plus" :disabled="tropTot(produits[i])" @click="changerQte(i, 1)">+</button>
             </div>
           </div>
         </div>
@@ -520,6 +536,9 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-limite .bl-compte { text-align: right; font: 700 17px 'Inter', sans-serif; color: #FF8AC4; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bandeau-limite .bl-compte small, .popup-compte small { display: block; font-size: 11px; font-weight: 600; color: inherit; opacity: .75; text-transform: uppercase; letter-spacing: .05em; }
 .pas-fourni { font-weight: 700; color: var(--rouge-texte, #B00020); }
+.delai { font-weight: 600; color: var(--texte-2, #6B5B52); }
+.delai.bloque { color: var(--rouge-texte, #B00020); }
+.carte.trop-tot .photo, .carte.trop-tot .qte { opacity: .45; }
 .plus-annulable { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--texte-2, #6B5B52); }
 .info-clos { max-width: 760px; margin: 8px auto 0; font-size: 13px; font-weight: 600; color: var(--rouge-texte, #B00020); }
 .fond-popup { position: fixed; inset: 0; z-index: 200; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }

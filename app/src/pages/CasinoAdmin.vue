@@ -49,6 +49,7 @@ const enEdition = ref(null);
 const nom = ref('');
 const description = ref('');
 const quantiteMax = ref('');
+const delaiJours = ref('');   // à commander X jours à l'avance (ex. galettes : 2)
 const section = ref('');   // '' (tous les jours), 'fetes' ou 'epiphanie' : section à part sur la page du client
 const SECTIONS = { fetes: 'Fin d\'année', epiphanie: 'Épiphanie' };
 const champPhoto = ref(null);
@@ -63,6 +64,7 @@ function modifier(i) {
   nom.value = p.nom;
   description.value = p.description || '';
   quantiteMax.value = p.quantite_max || '';
+  delaiJours.value = p.delai_jours || '';
   section.value = p.section || '';
   champPhoto.value.value = '';
   photoX.value = p.photo_x ?? 50;
@@ -76,6 +78,7 @@ function annulerEdition() {
   nom.value = '';
   description.value = '';
   quantiteMax.value = '';
+  delaiJours.value = '';
   section.value = '';
   champPhoto.value.value = '';
 }
@@ -86,6 +89,9 @@ const enregistrerProduit = unSeulAppui(async function() {
   const brut = String(quantiteMax.value).trim();
   const quantite_max = brut ? parseInt(brut, 10) : null;
   if (brut && (isNaN(quantite_max) || quantite_max <= 0)) { avertir('La limite doit être un nombre supérieur à 0.'); return; }
+  const brutDelai = String(delaiJours.value).trim();
+  const delai_jours = brutDelai ? parseInt(brutDelai, 10) : null;
+  if (brutDelai && (isNaN(delai_jours) || delai_jours < 0)) { avertir('Le délai doit être un nombre de jours (ex : 2).'); return; }
   const fichier = champPhoto.value.files[0];
   if (!n) { avertir('Donne un nom au produit.'); return; }
   const edite = enEdition.value;
@@ -103,11 +109,11 @@ const enregistrerProduit = unSeulAppui(async function() {
       photo_url = db().storage.from('Catalogue').getPublicUrl(chemin).data.publicUrl;
     }
     if (edite) {
-      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
+      const { error } = await db().from('produits_casino').update({ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, photo_x, photo_y, section: section.value || null }).eq('id', edite.id);
       if (error) throw new Error(error.message);
     } else {
       const ordre = produits.value.length ? Math.max(...produits.value.map(p => p.ordre || 0)) + 1 : 1;
-      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, ordre, photo_x, photo_y, section: section.value || null }]);
+      const { error } = await db().from('produits_casino').insert([{ nom: n, description: desc, photo_url, quantite_max, delai_jours: delai_jours || null, ordre, photo_x, photo_y, section: section.value || null }]);
       if (error) throw new Error(error.message.includes('duplicate') ? 'Ce produit existe déjà.' : error.message);
     }
     annulerEdition();
@@ -209,6 +215,8 @@ onMounted(() => {
       <textarea id="description" v-model="description" placeholder="Ex : Pâte feuilletée pur beurre, compote maison"></textarea>
       <label>Limite par créneau horaire (facultatif)</label>
       <input id="quantite-max" v-model="quantiteMax" type="text" inputmode="numeric" placeholder="Ex : 50 — laisse vide pour aucune limite">
+      <label for="delai-jours">À commander combien de jours à l'avance ?</label>
+      <input id="delai-jours" v-model="delaiJours" type="text" inputmode="numeric" placeholder="Ex : 2 — laisse vide si on peut le commander la veille">
       <label>Section chez le client</label>
       <div class="choix-section" role="radiogroup" aria-label="Section">
         <button v-for="o in [['', 'Tous les jours'], ['fetes', 'Fin d\'année'], ['epiphanie', 'Épiphanie']]" :key="o[0]" type="button" role="radio" :aria-checked="section === o[0]" :class="{ on: section === o[0] }" @click="section = o[0]">{{ o[1] }}</button>
@@ -242,7 +250,7 @@ onMounted(() => {
             </div>
             <div class="infos">
               <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
-              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template></div>
+              <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template></div>
               <div class="actions">
                 <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
                 <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
