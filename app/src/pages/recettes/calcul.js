@@ -27,6 +27,8 @@ export function farineG(c) {
 export const G_PAR_BAC = 7000;
 // Recettes où l'on peut aussi demander des kilos de pâte
 export const PATE_EN_PLUS = ['seigle'];
+// Recettes qu'on demande directement en kilos de pâte (même s'il y a de la farine dans la fiche)
+export const EN_PATE = ['pain surprise'];
 // Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
 export const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4], 'viennoise': [7, 10], 'pave d’avoine': [1, 2, 3, 4], "pave d'avoine": [1, 2, 3, 4] };
 
@@ -39,8 +41,8 @@ export function modeSaisie(r) {
     return { bacs: true, question: 'Combien de bacs ?', unite: 'bacs', gParUnite: G_PAR_BAC, baseG: totalPateG(c), puces: [2, 4, 6, 8], secNb: Number(c.nombre_unites) || 0, secNom: 'pains' };
   }
   const pateEnPlus = PATE_EN_PLUS.includes(sansAccent(r.nom).trim());
-  const f = farineG(c), tradi = /^tradition$/.test(sansAccent(r.nom).trim());
-  return { bacs: false, question: 'Combien de kilos de ' + (f ? nomBase(c) : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: PUCES_RECETTE[sansAccent(r.nom).trim()] || [1, 2, 5, 10, 20],
+  const f = EN_PATE.includes(sansAccent(r.nom).trim()) ? 0 : farineG(c), tradi = /^tradition$/.test(sansAccent(r.nom).trim());
+  return { bacs: false, quoi: f ? nomBase(c) : 'pâte', question: 'Combien de kilos de ' + (f ? nomBase(c) : 'pâte') + ' ?', unite: 'kg', gParUnite: 1000, baseG: f || totalPateG(c), puces: PUCES_RECETTE[sansAccent(r.nom).trim()] || [1, 2, 5, 10, 20],
     // la tradition se compte en bacs (1 bac = 7 kg de pâte), les autres en pains
     secNb: tradi ? totalPateG(c) / G_PAR_BAC : (Number(c.nombre_unites) || 0), secNom: tradi ? 'bacs' : 'pains', pateEnPlus };
 }

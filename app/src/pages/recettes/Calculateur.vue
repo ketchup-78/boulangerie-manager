@@ -20,7 +20,7 @@ const kgBase = computed(() => Math.round(m.value.baseG / m.value.gParUnite * 100
 // « Fiche de base : 2 bacs (14 kg de pâte) · 40 pains »
 const sousTitre = computed(() => {
   const mm = m.value, base = mm.baseG, k = kgBase.value;
-  return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + (farineG(c.value) ? nomBase(c.value) : 'pâte'))
+  return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + mm.quoi)
     + (mm.secNb ? ' · ' + fmtN(Math.round(mm.secNb * 10) / 10, 1) + ' ' + mm.secNom : '');
 });
 const ficheEnDonne = computed(() => fmtN(Math.round(m.value.secNb * 10) / 10, 1));
