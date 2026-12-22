@@ -78,7 +78,7 @@ async function chargerVueSemaine() {
   semaine.value.label = label;
 
   const { data, error } = await db().from('commandes').select('date_retrait')
-    .neq('statut', 'annule').or(`atelier.eq.${atelier},atelier.is.null`)
+    .neq('statut', 'annule').or(`atelier.eq.${atelier},atelier.is.null,aussi_atelier.eq.${atelier}`)  // aussi_atelier : galettes et couronnes vues dans les deux labos
     .gte('date_retrait', jours[0]).lte('date_retrait', jours[6]);
   if (error) { semaine.value = { label, jours: [], erreur: error.message }; return; }
 
@@ -113,7 +113,7 @@ async function chargerCommandes() {
   const dateChoisie = dateCommandes.value || aujourdhui;
   const tout = afficherTout.value;
   let requete = db().from('commandes').select('*').eq('date_retrait', dateChoisie)
-    .or(`atelier.eq.${atelier},atelier.is.null`).order('heure_retrait', { ascending: true });
+    .or(`atelier.eq.${atelier},atelier.is.null,aussi_atelier.eq.${atelier}`).order('heure_retrait', { ascending: true });  // aussi_atelier : galettes et couronnes vues dans les deux labos
   if (!tout) requete = requete.in('statut', ['a_faire', 'annule']);
   const { data, error } = await requete;
 

@@ -186,7 +186,7 @@ async function chargerCommandes() {
   const { data, error } = await db().from('commandes').select('*')
     .eq('date_retrait', dateLocale()).neq('statut', 'annule')
     .gte('heure_retrait', '14:00').lte('heure_retrait', '20:00')
-    .or('atelier.eq.boulangerie,atelier.is.null')
+    .or('atelier.eq.boulangerie,atelier.is.null,aussi_atelier.eq.boulangerie')
     .order('heure_retrait', { ascending: true });
   if (error) { commandes.value = { erreur: error.message }; return; }
   // Une carte par client et par heure (sans les commandes déjà récupérées)
