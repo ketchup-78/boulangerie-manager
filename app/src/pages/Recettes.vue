@@ -566,9 +566,8 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: r
 /* Moules */
 .photo-edit { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
 .photo-edit img { width: 96px; height: 96px; object-fit: cover; border-radius: 14px; background: var(--surface, #fff); }
-/* Tous les moules visibles d'un coup (sur plusieurs lignes), pas de défilement caché */
-.choix-moules { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; padding: 4px 2px 8px; }
-.choix-moules button { width: 100%; min-width: 0; border-radius: 16px; border: 2px solid var(--bordure, #E2D8CD); background: var(--surface, #fff); padding: 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); font-family: inherit; }
+.choix-moules { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; }
+.choix-moules button { flex: none; width: 104px; border-radius: 16px; border: 2px solid var(--bordure, #E2D8CD); background: var(--surface, #fff); padding: 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); font-family: inherit; }
 .choix-moules button.on { border-color: var(--accent); background: var(--rose-clair, #FBE4F0); }
 .choix-moules .vig { width: 88px; height: 70px; border-radius: 10px; background: var(--surface-2, #F0E9E0) center/cover no-repeat; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--texte-2, #8a7d74); }
 .grille-moules { display: grid; grid-template-columns: repeat(auto-fill,minmax(130px,1fr)); gap: 10px; margin-bottom: 12px; }
