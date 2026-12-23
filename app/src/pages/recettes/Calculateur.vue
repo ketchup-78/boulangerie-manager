@@ -3,6 +3,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { fmtN, fmtG, nombreSaisi, totalPateG, nomBase, farineG, libPuce, modeSaisie, methodeActive, etapeMoule } from './calcul.js';
 import VignetteMoule from './VignetteMoule.vue';
+import MettreEnTache from './MettreEnTache.vue';
 
 const props = defineProps({
   r: Object,          // la recette (avec r.calcul)
@@ -23,6 +24,10 @@ const sousTitre = computed(() => {
   return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + mm.quoi)
     + (mm.secNb ? ' · ' + fmtN(Math.round(mm.secNb * 10) / 10, 1) + ' ' + mm.secNom : '');
 });
+// Pour « Mettre en tâche » : la quantité de la case principale, et les pains/bacs en plus
+const qteTache = computed(() => facteur.value === null ? '' : kgTexte.value.trim());
+const quoiTache = computed(() => m.value.bacs ? 'bacs' : 'kg de ' + m.value.quoi);
+const piecesTache = computed(() => facteur.value !== null && m.value.secNb && !m.value.bacs && nbTexte.value.trim() ? nbTexte.value.trim() + ' ' + m.value.secNom : '');
 const ficheEnDonne = computed(() => fmtN(Math.round(m.value.secNb * 10) / 10, 1));
 
 // Textes des cases (comme avant : chaque case met à jour les autres)
@@ -138,6 +143,8 @@ onMounted(() => {
     </div>
   </div>
   <div id="note-calcul" style="font-size:13px; color:var(--texte-2, #6B5B52); margin:0 4px 14px;">{{ note }}</div>
+
+  <MettreEnTache v-if="estChef" :r="r" :qte="qteTache" :quoi="quoiTache" :pieces="piecesTache" />
 
   <div id="zone-methode">
     <div v-if="methode.etapes.length" class="card" style="padding:8px 22px 18px;">
