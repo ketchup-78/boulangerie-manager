@@ -3,6 +3,7 @@
 // - une tâche cochée reste en vert jusqu'à minuit (on peut la décocher)
 // - une tâche peut être liée à une recette (avec une quantité lue dans le texte : « 10 kg », « 4 bacs », « 20 pains »)
 import { db, dateLocale, sansAccent } from '@/lib/base.js';
+import { produitDeRecette, ajouterALaFiche } from '@/lib/produits.js';
 
 // Recettes de l'atelier (rechargées à chaque affichage : une recette ajoutée entre-temps est connue)
 let recettes = [];
@@ -69,6 +70,18 @@ export async function chargerTaches(atelier, pour) {
   return { aFaire: liste.filter(t => !t.fait), faites: liste.filter(t => t.fait) };
 }
 
-export async function cocherTache(id, fait) {
-  return db().from('taches').update({ fait, termine_a: fait ? new Date().toISOString() : null }).eq('id', id);
+// Cocher / décocher une tâche.
+// Pain spécial de la boulangerie avec des kilos de farine (« Pavé d'avoine 3,91 kg de farine (16 pains) ») :
+// cochée, la quantité s'ajoute à la fiche de production du jour ; décochée, elle est retirée.
+export async function cocherTache(t, fait) {
+  const res = await db().from('taches').update({ fait, termine_a: fait ? new Date().toISOString() : null }).eq('id', t.id);
+  if (res.error) return res;
+  const r = t.recette_id && t.atelier === 'boulangerie' ? recettes.find(x => x.id === t.recette_id) : null;
+  const produit = r && produitDeRecette(r.nom);
+  const qte = quantiteDansTexte(t.description);
+  if (!produit || !qte || qte.u !== 'kg' || /kg\s*de\s*p[âa]te/i.test(t.description)) return res;
+  const kg = parseFloat(qte.q);
+  const fiche = await ajouterALaFiche(produit, fait ? kg : -kg);
+  const pieces = (String(t.description).match(/\((\d+(?:[.,]\d+)?)\s*pains?\)/i) || [])[1];
+  return { error: null, fiche: { produit: produit.nom, kg, pieces, ajoute: fait, erreur: fiche.error } };
 }

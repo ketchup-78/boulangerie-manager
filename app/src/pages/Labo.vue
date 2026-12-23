@@ -482,7 +482,7 @@ onMounted(() => {
 
   <div class="card">
     <h2>Tâches</h2>
-    <ListeTaches ref="listeTaches" :atelier="atelier" vide="Aucune tâche en attente." />
+    <ListeTaches ref="listeTaches" :atelier="atelier" :supprimable="estChef" vide="Aucune tâche en attente." />
   </div>
 
   <div class="card">

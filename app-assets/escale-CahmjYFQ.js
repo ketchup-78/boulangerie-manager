@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-B5Qt9EMX.js";import{h as m}from"./vue-BJqL-w7Y.js";import"./commun-BtgYkMoa.js";import{_ as o}from"./CommandeClient-BbSwsmCb.js";m(o,{boutique:"escale"}).mount("#app");

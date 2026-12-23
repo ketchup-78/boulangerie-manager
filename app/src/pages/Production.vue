@@ -8,38 +8,13 @@ import { ref, computed, nextTick, onMounted } from 'vue';
 import { db, dateLocale, nombre } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
 import LigneProduit from './LigneProduit.vue';
+import { PRODUITS_BOULANGERIE, PRODUITS_FETES } from '@/lib/produits.js';
 
 const props = defineProps({ profil: Object, atelier: String });
 const estChef = props.profil?.role === 'chef';
 
 // ---------- Produits ----------
 // unite « kg » = kilos de farine ; « pièce » = nombre de pains
-const PRODUITS_BOULANGERIE = [
-  { nom: 'Baguettes', unite: 'kg' },
-  { nom: 'Tradition', unite: 'pièce' },
-  { nom: 'Graines', unite: 'pièce' },
-  { nom: 'Héritage', unite: 'pièce' },
-  { nom: 'Bûcheron', unite: 'kg' },
-  { nom: 'Viennoise', unite: 'kg' },
-  { nom: 'Complet', unite: 'kg' },
-  { nom: 'Viking', unite: 'kg' },
-  { nom: 'Seigle', unite: 'kg' },
-  { nom: 'Triple alliance', unite: 'kg' },
-  { nom: "Pavé d'avoine", unite: 'kg' },
-  { nom: 'Pain marin', unite: 'kg' },
-  { nom: "Brique d'épeautre", unite: 'kg' },
-  { nom: 'Pains au maïs', unite: 'kg' }
-];
-// Produits de fêtes (Noël, 31) : dans la fiche, en dessous des produits habituels
-const PRODUITS_FETES = [
-  { nom: 'Pain de mie', unite: 'pièce' },
-  { nom: 'Pain de mie rond', unite: 'pièce' },
-  { nom: 'Seigle figue', unite: 'kg' },
-  { nom: 'Seigle noix', unite: 'kg' },
-  { nom: 'Seigle raisin', unite: 'kg' },
-  { nom: 'Châtaigne figue', unite: 'kg' },
-  { nom: 'Punchy', unite: 'kg' }
-];
 const PRODUITS_FORM = PRODUITS_BOULANGERIE.concat(PRODUITS_FETES);
 const NB_BASE = PRODUITS_BOULANGERIE.length;
 // Saisies de l'après-midi (par Adel) : affichées et téléchargées, mais pas dans le formulaire
@@ -109,7 +84,7 @@ const cuit = computed(() => {
 
 // ---------- Pièces d'après la recette (produits en kg) ----------
 const poidsPieceParProduit = ref({});
-const sansAccentP = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const sansAccentP = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").toLowerCase().trim();
 async function chargerRecettesPieces() {
   const { data } = await db().from('recettes').select('nom, calcul').not('calcul', 'is', null);
   const recettes = (data || []).map(r => {
@@ -232,13 +207,20 @@ async function basculerDocument() {
   defiler(zoneDoc);
 }
 
+// Pains en kg : le total en pièces d'après la recette, les kilos entre parenthèses (« 16 pièces (3,91 kg) »)
+function texteQuantite(p, q) {
+  const poids = poidsPieceParProduit.value[p.nom];
+  if (p.unite !== 'kg' || !poids || !(q > 0)) return q + ' ' + p.unite;
+  const n = Math.round(q * 1000 / poids);
+  return n + ' pièce' + (n > 1 ? 's' : '') + ' (' + String(q).replace('.', ',') + ' kg)';
+}
 async function afficherDocument() {
   const date = jourSelectionne.value;
   const totaux = await obtenirTotalDuJour(date);
   docJour.value = {
     date: date.split('-').reverse().join('/'),
     lignes: TOUS_PRODUITS.filter(p => PRODUITS_BOULANGERIE.includes(p) || totaux[p.nom] > 0 || detailsDuJour[p.nom])
-      .map(p => ({ nom: lib(p.nom), texte: (totaux[p.nom] || 0) + ' ' + p.unite, alertes: texteAlertes(detailsDuJour[p.nom]) }))
+      .map(p => ({ nom: lib(p.nom), texte: texteQuantite(p, totaux[p.nom] || 0), alertes: texteAlertes(detailsDuJour[p.nom]) }))
   };
 }
 
