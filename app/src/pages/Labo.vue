@@ -427,10 +427,10 @@ onMounted(() => {
     </div>
     <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
       <p v-if="semaine.erreur" class="empty">Erreur : {{ semaine.erreur }}</p>
-      <div v-for="j in semaine.jours" :key="j.date" :style="{ cursor: 'pointer', textAlign: 'center', padding: '10px 6px', borderRadius: '10px', background: j.actif ? 'var(--accent)' : '#f7f4ee', border: j.actif ? '2px solid var(--accent-dark)' : '2px solid transparent', minWidth: '58px', flexShrink: 0, transform: j.actif ? 'scale(1.05)' : 'none' }" @click="selectionnerJour(j.date)">
-        <div :style="{ fontSize: '12px', opacity: j.actif ? '.85' : '.6', textTransform: 'capitalize', color: j.actif ? 'var(--texte, #241A14)' : 'inherit', fontWeight: j.actif ? '700' : '400' }">{{ j.nom }}</div>
-        <div :style="{ fontSize: '13px', fontWeight: 700, color: j.actif ? 'var(--texte, #241A14)' : 'inherit' }">{{ j.court }}</div>
-        <div :style="{ fontSize: '16px', fontWeight: 700, color: j.actif ? '#241A14' : 'var(--accent-dark)', marginTop: '4px' }">{{ j.nb }}</div>
+      <div v-for="j in semaine.jours" :key="j.date" :style="{ cursor: 'pointer', textAlign: 'center', padding: '10px 6px', borderRadius: '10px', background: j.actif ? 'var(--accent)' : 'var(--surface-2, #f7f4ee)', border: j.actif ? '2px solid var(--accent-dark)' : '2px solid transparent', minWidth: '58px', flexShrink: 0, transform: j.actif ? 'scale(1.05)' : 'none' }" @click="selectionnerJour(j.date)">
+        <div :style="{ fontSize: '12px', opacity: j.actif ? '.85' : '.6', textTransform: 'capitalize', color: j.actif ? '#fff' : 'inherit', fontWeight: j.actif ? '700' : '400' }">{{ j.nom }}</div>
+        <div :style="{ fontSize: '13px', fontWeight: 700, color: j.actif ? '#fff' : 'inherit' }">{{ j.court }}</div>
+        <div :style="{ fontSize: '16px', fontWeight: 700, color: j.actif ? '#fff' : 'var(--accent-dark)', marginTop: '4px' }">{{ j.nb }}</div>
       </div>
     </div>
   </div>

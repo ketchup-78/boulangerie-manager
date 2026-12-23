@@ -62,6 +62,7 @@ const groupeEdite = ref(null);    // nom de la carte commune en cours de modific
 const section = ref('');   // '' (tous les jours), 'fetes' ou 'epiphanie' : section à part sur la page du client
 const SECTIONS = { fetes: 'Fin d\'année', epiphanie: 'Épiphanie' };
 const champPhoto = ref(null);
+const nomPhoto = ref('');   // nom de la photo choisie (affiché sur le bouton)
 const photoX = ref(50);
 const photoY = ref(50);
 const apercu = ref('');
@@ -80,7 +81,7 @@ function modifier(i) {
   delaiJours.value = p.delai_jours || '';
   dispoDebut.value = p.dispo_debut || '';
   section.value = p.section || '';
-  champPhoto.value.value = '';
+  champPhoto.value.value = ''; nomPhoto.value = '';
   photoX.value = p.photo_x ?? 50;
   photoY.value = p.photo_y ?? 50;
   if (p.photo_url) apercu.value = p.photo_url;
@@ -99,7 +100,7 @@ function annulerEdition() {
   autreTaille.value = '';
   groupeEdite.value = null;
   section.value = '';
-  champPhoto.value.value = '';
+  champPhoto.value.value = ''; nomPhoto.value = '';
 }
 
 const enregistrerProduit = unSeulAppui(async function() {
@@ -277,7 +278,8 @@ onMounted(() => {
         <button v-for="o in [['', 'Tous les jours'], ['fetes', 'Fin d\'année'], ['epiphanie', 'Épiphanie']]" :key="o[0]" type="button" role="radio" :aria-checked="section === o[0]" :class="{ on: section === o[0] }" @click="section = o[0]">{{ o[1] }}</button>
       </div>
       <label>Photo (facultatif)</label>
-      <input id="photo" ref="champPhoto" type="file" accept="image/*">
+      <input id="photo" ref="champPhoto" type="file" accept="image/*" style="display:none;" @change="nomPhoto = $event.target.files[0]?.name || ''">
+    <button type="button" class="choisir-photo" @click="champPhoto.click()"><Icone e="📷" /> {{ nomPhoto ? 'Photo choisie : ' + nomPhoto : 'Choisir une photo' }}</button>
       <!-- Centrage de la photo : seulement en modification d'un produit qui a déjà une photo -->
       <div v-show="enEdition && enEdition.photo_url" id="bloc-centrage" style="margin-top:10px;">
         <label>Centrer la photo (comme chez le client)</label>
@@ -320,6 +322,7 @@ onMounted(() => {
 </template>
 
 <style>
+.choisir-photo { width: 100%; min-height: 48px; border: 1px solid var(--bordure, #ddd); background: var(--surface, #fff); color: var(--texte, #241A14); padding: 12px; border-radius: 10px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header { padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
 header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 21px; flex: 1; text-align: center; }
 header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--texte, #241A14); text-decoration: none; font-size: 24px; }

@@ -48,6 +48,7 @@ const nom = ref('');
 const description = ref('');
 const atelier = ref('boulangerie');
 const champPhoto = ref(null);
+const nomPhoto = ref('');   // nom de la photo choisie (affiché sur le bouton)
 const photoX = ref(50);
 const photoY = ref(50);
 const apercu = ref('');
@@ -59,7 +60,7 @@ function modifier(i) {
   nom.value = p.nom;
   description.value = p.description || '';
   atelier.value = p.atelier || 'boulangerie';
-  champPhoto.value.value = '';
+  champPhoto.value.value = ''; nomPhoto.value = '';
   photoX.value = p.photo_x ?? 50;
   photoY.value = p.photo_y ?? 50;
   if (p.photo_url) apercu.value = p.photo_url;
@@ -71,7 +72,7 @@ function annulerEdition() {
   nom.value = '';
   description.value = '';
   atelier.value = 'boulangerie';
-  champPhoto.value.value = '';
+  champPhoto.value.value = ''; nomPhoto.value = '';
 }
 
 const enregistrerProduit = unSeulAppui(async function() {
@@ -146,7 +147,8 @@ onMounted(chargerProduits);
     <label>Où est-il fabriqué ?</label>
     <select id="atelier" v-model="atelier" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--bordure, #ddd);font-size:15px;"><option value="boulangerie">Boulangerie</option><option value="patisserie">Pâtisserie</option></select>
     <label>Photo (facultatif)</label>
-    <input id="photo" ref="champPhoto" type="file" accept="image/*">
+    <input id="photo" ref="champPhoto" type="file" accept="image/*" style="display:none;" @change="nomPhoto = $event.target.files[0]?.name || ''">
+    <button type="button" class="choisir-photo" @click="champPhoto.click()"><Icone e="📷" /> {{ nomPhoto ? 'Photo choisie : ' + nomPhoto : 'Choisir une photo' }}</button>
     <!-- Centrage de la photo : seulement en modification d'un produit qui a déjà une photo -->
     <div v-show="enEdition && enEdition.photo_url" id="bloc-centrage" style="margin-top:10px;">
       <label>Centrer la photo (comme chez le client)</label>
@@ -188,6 +190,7 @@ onMounted(chargerProduits);
 </template>
 
 <style>
+.choisir-photo { width: 100%; min-height: 48px; border: 1px solid var(--bordure, #ddd); background: var(--surface, #fff); color: var(--texte, #241A14); padding: 12px; border-radius: 10px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header { padding: 18px 20px; display: flex; align-items: center; gap: 14px; }
 header h1 { margin: 0; font-family: 'Fraunces', serif; font-size: 21px; flex: 1; text-align: center; }
 header a.home { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: var(--texte, #241A14); text-decoration: none; font-size: 24px; }

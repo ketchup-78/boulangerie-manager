@@ -80,8 +80,8 @@ const envoyerDemande = unSeulAppui(async function() {
 .ligne-produit input, .ligne-note input { font-family: revert; }
 .ligne-produit { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ligne-produit span { flex: 1; font-size: 15px; }
-.ligne-produit input { width: 70px; text-align: center; padding: 10px; border-radius: 8px; border: 1px solid var(--bordure, #ddd); font-size: 15px; }
+.ligne-produit input { width: 70px; min-height: 44px; text-align: center; padding: 10px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 16px; }
 .ligne-note { margin: -4px 0 10px 0; }
-.ligne-note input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--bordure, #ddd); font-size: 14px; }
+.ligne-note input { width: 100%; min-height: 44px; padding: 10px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 16px; }
 button.primary:disabled { opacity: .5; }
 </style>

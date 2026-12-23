@@ -149,6 +149,7 @@ main { padding-bottom: 130px; }
 .kpi .barre { height: 8px; border-radius: 99px; background: var(--surface-2, #EBE3D9); margin-top: 10px; }
 .kpi .barre i { display: block; height: 8px; border-radius: 99px; background: var(--accent); }
 .kpi.sombre { background: var(--sombre, #2A1D18); color: #F7F2EC; }
+.kpi.sombre .v small { color: #F7F2EC; opacity: .75; }
 .kpi.sombre .t { color: #F7F2EC; opacity: .85; }
 .equip { background: var(--surface, #fff); border-radius: 18px; padding: 14px 18px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(42,29,24,.06); }
 .equip .nom { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; margin-bottom: 10px; }

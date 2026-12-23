@@ -484,7 +484,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: r
 .recette:active { transform: scale(.99); }
 .recette .nom { flex: 1; font-size: 17px; font-weight: 600; padding: 12px 0; }
 .recette .pdf { font-size: 13px; font-weight: 600; color: var(--accent-dark); background: var(--rose-clair, #FBE4F0); border-radius: 99px; padding: 7px 12px; white-space: nowrap; }
-.recette .pdf.aucun { color: var(--texte-2, #8a7d74); background: var(--surface-2, #F0E9E0); font-weight: 500; }
+.recette .pdf.aucun { color: var(--texte, #241A14); background: var(--surface-2, #F0E9E0); font-weight: 500; }
 .recette .pdf.calc { color: #fff; background: var(--accent); }
 /* Glisser une recette vers la gauche pour la supprimer (chef) */
 .ligne-recette { position: relative; margin-bottom: 8px; border-radius: 16px; }

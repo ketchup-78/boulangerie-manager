@@ -608,8 +608,8 @@ header a { color: #fff; opacity: .7; text-decoration: none; font-size: 13px; }
 .point.ok { background: #2E7D32; }
 .nb-pieces { font-size: 14px; font-weight: 600; color: var(--accent-dark); padding: 0 0 2px 22px; min-height: 0; }
 .nb-pieces:empty { display: none; }
-.btn-alertes { border: none; background: none; color: var(--texte-2, #7A6A60); font-size: 13px; padding: 4px 0 6px 22px; min-height: 36px; cursor: pointer; }
-.btn-alertes.actif { color: var(--rouge-texte, #B00020); font-weight: 700; background: var(--rouge-clair, #FDE8EA); border-radius: 99px; padding: 6px 12px; margin: 0 0 6px 22px; min-height: 32px; }
+.btn-alertes { border: none; background: none; color: var(--texte-2, #7A6A60); font-size: 13px; padding: 4px 0 6px 22px; min-height: 44px; cursor: pointer; }
+.btn-alertes.actif { color: var(--rouge-texte, #B00020); font-weight: 700; background: var(--rouge-clair, #FDE8EA); border-radius: 99px; padding: 6px 12px; margin: 0 0 6px 22px; min-height: 44px; }
 .zone-alertes { background: var(--fond, #FBF6F0); border-radius: 12px; padding: 10px 12px; margin: 2px 0 8px; }
 .zone-alertes label { display: flex; align-items: center; gap: 10px; font-size: 15px; margin: 6px 0; }
 .zone-alertes input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; }

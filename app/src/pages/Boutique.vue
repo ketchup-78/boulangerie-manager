@@ -195,7 +195,7 @@ button.primary:active { transform: scale(0.98); }
 .statut.pret { background: var(--vert-clair, #dcf3e3); color: var(--success); }
 .statut.recupere { background: var(--surface-2, #eee); color: var(--texte-2, #888); }
 .statut.annule { background: var(--rouge-clair, #f4e4e4); color: var(--texte-2, #999); text-decoration: line-through; }
-select.statut-select { margin-top: 8px; font-size: 13px; padding: 6px; }
+select.statut-select { margin-top: 8px; font-size: 16px; padding: 10px; min-height: 44px; }
 .empty { opacity: .5; font-size: 14px; padding: 10px 0; }
 /* Boutons ◀ ▶ des semaines : même taille de doigt qu'avant (règle de theme.css basée sur onclick) */
 .fleche-semaine { min-width: 48px !important; min-height: 44px !important; }

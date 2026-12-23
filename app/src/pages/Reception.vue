@@ -331,8 +331,8 @@ onMounted(() => {
     <div class="card">
       <h2>Scanner une étiquette</h2>
       <div class="modes">
-        <button :class="{ sel: modeScan === 'utilisation' }" @click="choisirMode('utilisation')"><Icone e="🔧" /> J'utilise un produit<br><small style="font-weight:500;opacity:.7;">suivi des lots</small></button>
-        <button :class="{ sel: modeScan === 'reception' }" @click="choisirMode('reception')"><Icone e="📥" /> Je reçois<br><small style="font-weight:500;opacity:.7;">alerte DLC</small></button>
+        <button :class="{ sel: modeScan === 'utilisation' }" @click="choisirMode('utilisation')"><Icone e="🔧" /> J'utilise un produit<br><small style="font-weight:500;opacity:.75;font-size:12px;">suivi des lots</small></button>
+        <button :class="{ sel: modeScan === 'reception' }" @click="choisirMode('reception')"><Icone e="📥" /> Je reçois<br><small style="font-weight:500;opacity:.75;font-size:12px;">alerte DLC</small></button>
       </div>
       <button class="scan-btn" @click="photoEtiquette.click()"><Icone e="📷" /> Prendre l'étiquette en photo</button>
       <input ref="photoEtiquette" type="file" accept="image/*" capture="environment" style="display:none;" @change="lireEtiquette">

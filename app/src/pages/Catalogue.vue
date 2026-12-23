@@ -297,7 +297,7 @@ button.primary:disabled { opacity: .5; }
 .onglets { display: flex; gap: 4px; background: var(--surface-2, #EDE5DB); border-radius: 14px; padding: 4px; margin: 0 0 14px; position: sticky; top: 8px; z-index: 5; }
 .onglets button { flex: 1; min-height: 44px; border: none; border-radius: 11px; background: none; font: 600 16px 'Inter', sans-serif; color: var(--texte-2, #6B5B52); cursor: pointer; white-space: nowrap; padding: 0 4px; }
 .onglets button.on { background: var(--surface, #fff); color: var(--texte, #241A14); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-.onglets button small { font-weight: 500; opacity: .7; margin-left: 4px; }
+.onglets button small { font-weight: 500; opacity: .75; margin-left: 4px; font-size: 12px; }
 @media (max-width: 430px) { .onglets button { font-size: 13.5px; } .onglets button small { margin-left: 2px; } }
 .choix-cat { display: flex; gap: 8px; margin: 4px 0 6px; }
 .choix-cat button { flex: 1; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--bordure, #E2D8CD); background: var(--surface, #fff); font: 600 15px 'Inter', sans-serif; color: var(--texte, #241A14); cursor: pointer; }

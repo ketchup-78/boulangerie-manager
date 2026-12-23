@@ -11,11 +11,11 @@ export function creerGlisse(largeur = 110) {
   }
 
   function activer(tuile) {
-    let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false;
+    let x0 = 0, y0 = 0, base = 0, dx = 0, actif = false, decide = false, glisse = false, vitesse = 0, tPrec = 0, xPrec = 0;
     tuile.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
       x0 = e.clientX; y0 = e.clientY; base = tuile.dataset.ouvert ? -largeur : 0;
-      dx = 0; actif = true; decide = false; glisse = false;
+      dx = 0; actif = true; decide = false; glisse = false; vitesse = 0; tPrec = e.timeStamp; xPrec = e.clientX;
     });
     tuile.addEventListener('pointermove', e => {
       if (!actif) return;
@@ -26,6 +26,9 @@ export function creerGlisse(largeur = 110) {
         if (glisse) { tuile.setPointerCapture(e.pointerId); tuile.classList.add('tire'); if (ouverte && ouverte !== tuile) fermer(ouverte); }
       }
       if (!glisse) return;
+      const t = e.timeStamp, dt = t - tPrec;
+      if (dt > 0) vitesse = vitesse * 0.5 + ((e.clientX - xPrec) / dt) * 0.5;   // px/ms, lissée
+      tPrec = t; xPrec = e.clientX;
       dx = mx;
       let pos = base + dx;
       if (pos > 0) pos *= 0.25;                                  // résistance vers la droite
@@ -35,7 +38,9 @@ export function creerGlisse(largeur = 110) {
     const fin = () => {
       if (!actif) return; actif = false; tuile.classList.remove('tire');
       if (!glisse) return;
-      const ouvrir = base + dx < -largeur / 2;
+      // On regarde où la ligne irait avec l'élan du doigt (comme sur iPhone) : un petit coup sec suffit
+      const projete = base + dx + vitesse * 99;   // élan : vitesse (px/ms) × 0,99 / (1 − 0,99)
+      const ouvrir = projete < -largeur / 2;
       tuile.style.transform = ouvrir ? `translateX(${-largeur}px)` : '';
       tuile.dataset.ouvert = ouvrir ? '1' : '';
       ouverte = ouvrir ? tuile : (ouverte === tuile ? null : ouverte);
