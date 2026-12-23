@@ -1,6 +1,7 @@
 <!-- Calculateur de quantités d'une recette : on tape les kilos (ou bacs, pains, kilos de pâte) et tout se recalcule -->
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { sansAccent } from '@/lib/base.js';
 import { fmtN, fmtG, nombreSaisi, totalPateG, nomBase, farineG, libPuce, modeSaisie, methodeActive, etapeMoule } from './calcul.js';
 import VignetteMoule from './VignetteMoule.vue';
 import MettreEnTache from './MettreEnTache.vue';
@@ -10,7 +11,8 @@ const props = defineProps({
   moule: Object,      // son moule, ou null
   estChef: Boolean,
   barre: Boolean,     // barre du bas visible
-  lien: Object        // ouverture par lien : { q: 10, u: 'kg' | 'bacs' | 'pains' } ou null
+  lien: Object,       // ouverture par lien : { q: 10, u: 'kg' | 'bacs' | 'pains' } ou null
+  toutes: Array       // toutes les recettes de l'atelier (pour les pâtes à faire avant, ex. « Pâte de seigle »)
 });
 const emit = defineEmits(['fermer', 'corriger', 'agrandir', 'voirPdf']);
 
@@ -91,6 +93,28 @@ const resultat = computed(() => {
   return { lignes, total: fmtN(tot / 1000, 2) + ' kg' };
 });
 
+// Pâtes à faire avant : une ligne « Pâte de seigle » → la recette « Seigle », calculée pour la quantité demandée
+const sousPates = computed(() => {
+  const f = facteur.value;
+  if (f === null || !props.toutes) return [];
+  const cle = (t) => sansAccent(t).replace(/[^a-z0-9]+/g, ' ').trim().replace(/s$/, '');
+  return (c.value.lignes || []).filter(l => l.unite === 'g').map(l => {
+    const nomPate = (l.nom.match(/^\s*p[âa]te\s+(?:de\s+|d['’]\s*)(.+)$/i) || [])[1];
+    if (!nomPate) return null;
+    const sous = props.toutes.find(x => x.id !== props.r.id && x.calcul && cle(x.nom) === cle(nomPate));
+    const tot = sous && totalPateG(sous.calcul);
+    if (!tot) return null;
+    const besoin = (Number(l.quantite) || 0) * f, g = besoin / tot;
+    return {
+      nom: l.nom, recette: sous.nom, total: fmtN(besoin / 1000, 2) + ' kg',
+      lignes: sous.calcul.lignes.map(x => {
+        const q = (Number(x.quantite) || 0) * g;
+        return { nom: x.nom, aff: x.unite === 'g' ? fmtG(q) : fmtN(Math.round(q * 10) / 10, 1) + ' pièce' + (q >= 2 ? 's' : ''), kg: x.unite === 'g' && q >= 1000 ? fmtN(q / 1000, 2) + ' kg' : '' };
+      })
+    };
+  }).filter(Boolean);
+});
+
 // Méthode (procédé selon la taille du lot) et étape où montrer le moule
 const methode = computed(() => {
   const f = facteur.value, mm = m.value;
@@ -133,7 +157,15 @@ onMounted(() => {
     </div>
   </div>
 
+  <div v-for="(sp, k) in sousPates" :key="sp.nom" class="card etape-pate">
+    <h2>Étape {{ k + 1 }} : faire la {{ sp.nom.toLowerCase() }}</h2>
+    <p class="pour">{{ sp.total }} de pâte, avec la recette « {{ sp.recette }} »</p>
+    <div v-for="(l, i) in sp.lignes" :key="i" class="ingr"><span>{{ l.nom }}</span><span class="q">{{ l.aff }}<small v-if="l.kg">{{ l.kg }}</small></span></div>
+    <div class="total-ligne"><span>Total pâte</span><span>{{ sp.total }}</span></div>
+  </div>
+
   <div class="card" style="padding:6px 22px 16px;">
+    <h2 v-if="sousPates.length" class="titre-etape">Étape {{ sousPates.length + 1 }} : {{ r.nom }}</h2>
     <div id="res-calcul">
       <p v-if="!resultat" class="empty">Tape un nombre.</p>
       <template v-else>
@@ -165,3 +197,10 @@ onMounted(() => {
     </div>
   </Teleport>
 </template>
+
+<style>
+.etape-pate { padding: 6px 22px 16px; border: 2px solid var(--accent, #D81B78); }
+.etape-pate h2, .titre-etape { margin: 14px 0 4px; font-size: 18px; }
+.etape-pate .pour { margin: 0 0 6px; font-size: 13px; color: var(--texte-2, #6B5B52); }
+.etape-pate .pour + .ingr, .titre-etape + #res-calcul .ingr:first-child { border-top: none; }
+</style>

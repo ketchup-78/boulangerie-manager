@@ -434,7 +434,7 @@ onMounted(() => {
     <div id="panneau" ref="elPanneau" :class="{ on: panneau.on }" :style="{ display: panneau.affiche ? 'block' : 'none' }">
       <div class="in" id="panneau-in">
         <template v-if="panneau.vue">
-          <Calculateur v-if="panneau.vue.type === 'calc'" :key="panneau.n" :r="panneau.vue.r" :moule="mouleDe(panneau.vue.r)" :est-chef="estChef" :barre="panneau.barre" :lien="panneau.vue.lien"
+          <Calculateur v-if="panneau.vue.type === 'calc'" :key="panneau.n" :r="panneau.vue.r" :moule="mouleDe(panneau.vue.r)" :est-chef="estChef" :barre="panneau.barre" :lien="panneau.vue.lien" :toutes="toutesRecettes"
             @fermer="fermerPanneau" @corriger="corrigerCalcul" @agrandir="agrandir" @voir-pdf="voirPdf" />
           <Editeur v-else-if="panneau.vue.type === 'editeur'" :key="panneau.n" :ed="panneau.vue.ed" :entete="panneau.vue.ed.enFile ? enteteFile : 'Corriger'" :moules="moules" :barre="panneau.barre"
             @fermer="fermerPanneau" @passer="passer" @annuler="ouvrirCalculateur(panneau.vue.ed.r)" @enregistre="apresEnregistrement" @pdf-joint="afficherRecettes" @voir-pdf="voirPdf" />
