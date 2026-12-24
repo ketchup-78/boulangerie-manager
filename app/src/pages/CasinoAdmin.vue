@@ -207,9 +207,10 @@ const delaiOuvert = ref(null);   // id de la demande dont on montre les choix de
 const estAujourdhui = (d) => d.date_retrait === dateLocale();
 function heureDans(minutes, heureDemandee) {
   const t = new Date(Date.now() + minutes * 60000);
-  const m = Math.ceil((t.getHours() * 60 + t.getMinutes()) / 5) * 5;   // arrondi aux 5 minutes
+  const mn = t.getHours() * 60 + t.getMinutes();
+  const m = minutes ? Math.ceil(mn / 5) * 5 : mn;   // arrondi aux 5 minutes (sauf « Maintenant »)
   const hh = String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  const dem = (heureDemandee || '').slice(0, 5);
+  const dem = minutes ? (heureDemandee || '').slice(0, 5) : '';   // « Maintenant » : tout de suite, quelle que soit l'heure demandée
   return dem > hh ? dem : hh;
 }
 const libHeure = (h) => h.slice(0, 5).replace(':', 'h');
@@ -217,9 +218,9 @@ const libHeure = (h) => h.slice(0, 5).replace(':', 'h');
 const traiterDemande = unSeulAppui(async function(i, accepter, minutes) {
   const d = demandes.value[i];
   if (!d) return;
-  if (accepter && estAujourdhui(d) && !minutes) { delaiOuvert.value = d.id; return; }
+  if (accepter && estAujourdhui(d) && minutes === undefined) { delaiOuvert.value = d.id; return; }
   if (accepter) {
-    const heure = minutes ? heureDans(minutes, d.heure_retrait) : d.heure_retrait;
+    const heure = minutes !== undefined ? heureDans(minutes, d.heure_retrait) : d.heure_retrait;
     // Demande acceptée : elle devient une commande normale pour la boulangerie
     const lignes = d.lignes.map(l => ({
       client: 'Casino Shop', produit: l.produit, quantite: l.quantite, atelier: 'boulangerie',
@@ -228,7 +229,7 @@ const traiterDemande = unSeulAppui(async function(i, accepter, minutes) {
     }));
     const { error } = await db().from('commandes').insert(lignes);
     if (error) { avertir('Erreur : ' + error.message); return; }
-    if (minutes) toastOk('Acceptée : prête vers ' + libHeure(heure) + '. Casino le voit sur sa page.');
+    if (minutes !== undefined) toastOk('Acceptée : ' + (minutes === 0 ? 'prête maintenant' : 'prête vers ' + libHeure(heure)) + '. Casino le voit sur sa page.');
   } else if (!(await demanderConfirmation('Refuser cette demande ?'))) return;
   const { error: e2 } = await db().from('demandes_casino').update({ statut: accepter ? 'acceptee' : 'refusee' }).eq('id', d.id);
   if (e2) { avertir('Erreur : ' + e2.message); return; }
@@ -254,7 +255,7 @@ onMounted(() => {
         <div v-if="delaiOuvert === d.id" class="choix-delai">
           <div class="titre-delai">Prête dans combien de temps ?</div>
           <div class="btns">
-            <button v-for="m in [30, 45, 60]" :key="m" class="btn-ok" @click="traiterDemande(i, true, m)">{{ m === 60 ? '1 h' : m + ' min' }}<small>vers {{ libHeure(heureDans(m, d.heure_retrait)) }}</small></button>
+            <button v-for="m in [0, 30, 45, 60]" :key="m" class="btn-ok" @click="traiterDemande(i, true, m)">{{ m === 0 ? 'Maintenant' : m === 60 ? '1 h' : m + ' min' }}<small>{{ m === 0 ? 'tout de suite' : 'vers ' + libHeure(heureDans(m, d.heure_retrait)) }}</small></button>
           </div>
           <button class="annuler-delai" @click="delaiOuvert = null">Retour</button>
         </div>
@@ -376,6 +377,7 @@ button.primary:disabled { opacity: .5; }
 .demande .quand { font-weight: 700; margin-bottom: 4px; }
 .demande .btns { display: flex; gap: 10px; margin-top: 10px; }
 .choix-delai .titre-delai { margin-top: 10px; font-weight: 700; font-size: 15px; }
+.choix-delai .btns { display: grid; grid-template-columns: 1fr 1fr; }
 .choix-delai .btns button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
 .choix-delai .btns button small { font-size: 12px; font-weight: 500; opacity: .85; }
 .choix-delai .annuler-delai { width: 100%; margin-top: 8px; min-height: 44px; border: none; background: none; color: var(--texte-2, #6B5B52); font-size: 15px; }
