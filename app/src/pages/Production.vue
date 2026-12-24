@@ -224,6 +224,45 @@ async function afficherDocument() {
   };
 }
 
+// ---------- Fiches spéciales (à garder pour les années suivantes) ----------
+// Chaque fiche additionne la production de plusieurs jours ; « sauf » = produits de ce jour-là qu'on ne compte pas.
+const FICHES_SPECIALES = [
+  { titre: 'Jeudi 24 décembre 2026', jours: [
+    { date: '2026-12-23', sauf: (nom) => nom === 'Baguettes' || /^tradition/i.test(nom) },   // la veille : les spéciaux, sans baguettes ni traditions
+    { date: '2026-12-24' }
+  ] }
+];
+const ficheSpe = ref(null);
+const zoneFicheSpe = ref(null);
+async function ouvrirFicheSpeciale(f) {
+  const dates = f.jours.map(j => j.date);
+  const { data, error } = await db().from('production_jour').select('produit, quantite, date_production')
+    .eq('atelier', 'boulangerie').in('date_production', dates);
+  if (error) { toastErreur('Erreur : ' + error.message); return; }
+  const parProduit = {};
+  (data || []).forEach(l => {
+    const j = f.jours.find(x => x.date === l.date_production);
+    const q = parseFloat(l.quantite) || 0;
+    if (!q || (j.sauf && j.sauf(l.produit))) return;
+    const e = (parProduit[l.produit] = parProduit[l.produit] || { total: 0, parJour: {} });
+    e.total = Math.round((e.total + q) * 100) / 100;
+    e.parJour[l.date_production] = q;
+  });
+  const jourCourt = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+  const qte = (q, u) => String(q).replace('.', ',') + ' ' + (u === 'pièce' && q > 1 ? 'pièces' : u);
+  ficheSpe.value = {
+    titre: f.titre,
+    sousTitre: 'Production du ' + dates.map(jourCourt).join(' + ') + ' (la veille : sans baguettes ni traditions)',
+    lignes: TOUS_PRODUITS.filter(p => parProduit[p.nom]).map(p => {
+      const e = parProduit[p.nom];
+      const jours = Object.keys(e.parJour);
+      return { nom: lib(p.nom), texte: p.unite === 'pièce' ? qte(e.total, p.unite) : texteQuantite(p, e.total),
+        detail: jours.length > 1 ? jours.sort().map(d => jourCourt(d) + ' : ' + qte(e.parJour[d], p.unite)).join(' · ') : 'le ' + jourCourt(jours[0]) };
+    })
+  };
+  defiler(zoneFicheSpe);
+}
+
 // ---------- Total du mois ----------
 const moisVisible = ref(false);
 const moisDoc = ref(null);
@@ -540,6 +579,17 @@ onMounted(() => {
     </template>
   </div>
 
+  <div v-show="ficheSpe" ref="zoneFicheSpe" class="document fiche-spe">
+    <template v-if="ficheSpe">
+      <h3><Icone e="⭐" /> {{ ficheSpe.titre }}</h3>
+      <p style="opacity:.7; font-size:13px; margin-top:0;">{{ ficheSpe.sousTitre }}</p>
+      <template v-for="l in ficheSpe.lignes" :key="l.nom">
+        <div class="ligne-doc"><span>{{ l.nom }}<small class="detail-spe">{{ l.detail }}</small></span><strong>{{ l.texte }}</strong></div>
+      </template>
+      <button class="secondaire" style="margin-top:12px;" @click="ficheSpe = null">Fermer la fiche</button>
+    </template>
+  </div>
+
   <div v-show="moisVisible" ref="zoneMois" class="document">
     <p v-if="moisDoc?.erreur">Erreur : {{ moisDoc.erreur }}</p>
     <template v-else-if="moisDoc">
@@ -582,6 +632,7 @@ onMounted(() => {
     <div id="feuille-plus" :style="{ display: plusOuvert ? 'flex' : 'none' }" @click.self="plusOuvert = false">
       <div class="feuille">
         <h2 style="margin:0 0 4px;font-family:'Fraunces',serif;font-size:20px;">Plus d'actions</h2>
+        <button v-for="f in FICHES_SPECIALES" :key="f.titre" class="secondaire" @click="plusOuvert = false; ouvrirFicheSpeciale(f)"><Icone e="⭐" /> Fiche spéciale : {{ f.titre.toLowerCase() }}</button>
         <button class="secondaire" @click="plusOuvert = false; basculerTotalMois()"><Icone e="📊" /> Voir le total du mois</button>
         <button class="secondaire" @click="plusOuvert = false; telechargerProductionMois()"><Icone e="⬇" /> Télécharger le mois</button>
         <button class="secondaire" @click="plusOuvert = false; basculerHistoriqueAnnee()"><Icone e="📅" /> Voir l'historique de l'année</button>
@@ -668,5 +719,9 @@ button.primary:active, button.secondaire:active { transform: scale(0.98); }
 .document h3 { font-family: 'Fraunces', serif; margin: 0 0 4px; }
 .document .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 14px; }
 .document .ligne-doc:last-child { border-bottom: none; }
+.fiche-spe { border: 2px solid var(--accent, #D81B78); }
+.fiche-spe .ligne-doc { align-items: center; gap: 10px; }
+.fiche-spe .ligne-doc strong { text-align: right; }
+.detail-spe { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
 #contenu-cuit-reel .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 16px; }
 </style>
