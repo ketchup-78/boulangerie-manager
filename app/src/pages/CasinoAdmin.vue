@@ -1,9 +1,9 @@
 <!-- Boutique Casino (gestion) : demandes de retrait à valider, produits proposés au client Casino -->
 <script setup>
-import { demanderConfirmation, avertir, champManquant } from '@/lib/notif.js';
+import { demanderConfirmation, avertir, champManquant, toastOk } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, onMounted } from 'vue';
-import { db } from '@/lib/base.js';
+import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
 import ProduitsNonFournis from './casino/ProduitsNonFournis.vue';
 
@@ -201,21 +201,38 @@ function quand(d) {
   return new Date(an, mo - 1, jo).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.heure_retrait.slice(0, 5).replace(':', 'h');
 }
 
-const traiterDemande = unSeulAppui(async function(i, accepter) {
+// Demande pour aujourd'hui : en acceptant, le chef dit dans combien de temps c'est prêt (30 min, 45 min, 1 h).
+// L'heure de retrait devient maintenant + ce délai (sauf si Casino avait demandé plus tard).
+const delaiOuvert = ref(null);   // id de la demande dont on montre les choix de délai
+const estAujourdhui = (d) => d.date_retrait === dateLocale();
+function heureDans(minutes, heureDemandee) {
+  const t = new Date(Date.now() + minutes * 60000);
+  const m = Math.ceil((t.getHours() * 60 + t.getMinutes()) / 5) * 5;   // arrondi aux 5 minutes
+  const hh = String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const dem = (heureDemandee || '').slice(0, 5);
+  return dem > hh ? dem : hh;
+}
+const libHeure = (h) => h.slice(0, 5).replace(':', 'h');
+
+const traiterDemande = unSeulAppui(async function(i, accepter, minutes) {
   const d = demandes.value[i];
   if (!d) return;
+  if (accepter && estAujourdhui(d) && !minutes) { delaiOuvert.value = d.id; return; }
   if (accepter) {
+    const heure = minutes ? heureDans(minutes, d.heure_retrait) : d.heure_retrait;
     // Demande acceptée : elle devient une commande normale pour la boulangerie
     const lignes = d.lignes.map(l => ({
       client: 'Casino Shop', produit: l.produit, quantite: l.quantite, atelier: 'boulangerie',
-      date_retrait: d.date_retrait, heure_retrait: d.heure_retrait, statut: 'a_faire',
+      date_retrait: d.date_retrait, heure_retrait: heure, statut: 'a_faire',
       prise_par: 'Casino (site)', notes: 'Commande en ligne — retrait validé'
     }));
     const { error } = await db().from('commandes').insert(lignes);
     if (error) { avertir('Erreur : ' + error.message); return; }
+    if (minutes) toastOk('Acceptée : prête vers ' + libHeure(heure) + '. Casino le voit sur sa page.');
   } else if (!(await demanderConfirmation('Refuser cette demande ?'))) return;
   const { error: e2 } = await db().from('demandes_casino').update({ statut: accepter ? 'acceptee' : 'refusee' }).eq('id', d.id);
   if (e2) { avertir('Erreur : ' + e2.message); return; }
+  delaiOuvert.value = null;
   chargerDemandes();
 });
 
@@ -234,7 +251,14 @@ onMounted(() => {
       <div v-for="(d, i) in demandes" :key="d.id" class="demande">
         <div class="quand">{{ quand(d) }}</div>
         <div style="font-size:14px;"><template v-for="(l, j) in d.lignes" :key="j"><br v-if="j">{{ l.quantite }} × {{ l.produit }}</template></div>
-        <div class="btns"><button class="btn-ok" @click="traiterDemande(i, true)"><Icone e="✅" /> Accepter</button><button class="btn-non" @click="traiterDemande(i, false)"><Icone e="❌" /> Refuser</button></div>
+        <div v-if="delaiOuvert === d.id" class="choix-delai">
+          <div class="titre-delai">Prête dans combien de temps ?</div>
+          <div class="btns">
+            <button v-for="m in [30, 45, 60]" :key="m" class="btn-ok" @click="traiterDemande(i, true, m)">{{ m === 60 ? '1 h' : m + ' min' }}<small>vers {{ libHeure(heureDans(m, d.heure_retrait)) }}</small></button>
+          </div>
+          <button class="annuler-delai" @click="delaiOuvert = null">Retour</button>
+        </div>
+        <div v-else class="btns"><button class="btn-ok" @click="traiterDemande(i, true)"><Icone e="✅" /> Accepter</button><button class="btn-non" @click="traiterDemande(i, false)"><Icone e="❌" /> Refuser</button></div>
       </div>
     </div>
   </div>
@@ -351,6 +375,10 @@ button.primary:disabled { opacity: .5; }
 .demande:first-child { border-top: none; }
 .demande .quand { font-weight: 700; margin-bottom: 4px; }
 .demande .btns { display: flex; gap: 10px; margin-top: 10px; }
+.choix-delai .titre-delai { margin-top: 10px; font-weight: 700; font-size: 15px; }
+.choix-delai .btns button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 56px; }
+.choix-delai .btns button small { font-size: 12px; font-weight: 500; opacity: .85; }
+.choix-delai .annuler-delai { width: 100%; margin-top: 8px; min-height: 44px; border: none; background: none; color: var(--texte-2, #6B5B52); font-size: 15px; }
 .demande .btns button { flex: 1; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 700; }
 .btn-ok { background: #16803C; color: #fff; }
 .btn-non { background: var(--rouge-clair, #fbe9ec); color: var(--danger); }
