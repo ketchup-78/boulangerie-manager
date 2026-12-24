@@ -230,7 +230,9 @@ const FICHES_SPECIALES = [
   { titre: 'Jeudi 24 décembre 2026', jours: [
     { date: '2026-12-23', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement (sans baguettes, traditions, graines, héritage)
     { date: '2026-12-24' }
-  ] }
+  ],
+  // Ajoutés à la main par le chef (en pièces)
+  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
@@ -250,6 +252,20 @@ async function ouvrirFicheSpeciale(f) {
   });
   const jourCourt = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
   const qte = (q, u) => String(q).replace('.', ',') + ' ' + (u === 'pièce' && q > 1 ? 'pièces' : u);
+  // Ajouts à la main : sur un produit en kg, on convertit les pièces en kilos d'après la recette
+  const lignesEnPlus = [];
+  (f.ajouts || []).forEach(a => {
+    const p = TOUS_PRODUITS.find(x => x.nom === a.nom);
+    const poids = p && poidsPieceParProduit.value[p.nom];
+    if (p && p.unite === 'kg' && poids) {
+      const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
+      e.total = Math.round((e.total + a.pieces * poids / 1000) * 100) / 100;
+      e.ajout = a.pieces;
+    } else if (p && p.unite === 'pièce') {
+      const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
+      e.total += a.pieces; e.ajout = a.pieces;
+    } else lignesEnPlus.push({ nom: a.nom, texte: a.pieces + ' pièces', detail: 'ajouté à la main' });
+  });
   ficheSpe.value = {
     titre: f.titre,
     sousTitre: 'Production du ' + dates.map(jourCourt).join(' + ') + ' (la veille : spéciaux seulement)',
@@ -257,8 +273,9 @@ async function ouvrirFicheSpeciale(f) {
       const e = parProduit[p.nom];
       const jours = Object.keys(e.parJour);
       return { nom: lib(p.nom), texte: p.unite === 'pièce' ? qte(e.total, p.unite) : texteQuantite(p, e.total),
-        detail: jours.length > 1 ? jours.sort().map(d => jourCourt(d) + ' : ' + qte(e.parJour[d], p.unite)).join(' · ') : 'le ' + jourCourt(jours[0]) };
-    })
+        detail: [jours.length > 1 ? jours.sort().map(d => jourCourt(d) + ' : ' + qte(e.parJour[d], p.unite)).join(' · ') : jours.length ? 'le ' + jourCourt(jours[0]) : '',
+                 e.ajout ? '+ ' + e.ajout + ' pièces ajoutées à la main' : ''].filter(Boolean).join(' · ') };
+    }).concat(lignesEnPlus)
   };
   defiler(zoneFicheSpe);
 }
