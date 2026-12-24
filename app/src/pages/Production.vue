@@ -232,7 +232,7 @@ const FICHES_SPECIALES = [
     { date: '2026-12-24' }
   ],
   // Ajoutés à la main par le chef (en pièces)
-  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }] }
+  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
