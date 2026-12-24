@@ -17,6 +17,7 @@ const calcul = computed(() => props.ed.calcul);
 const total = computed(() => fmtN(totalPateG(calcul.value) / 1000, 2) + ' kg');
 const decouper = (t) => t.split('\n').map(x => x.trim()).filter(Boolean);
 
+// Ce qui est tapé est aussi gardé dans « instantane » : sinon, à chaque lettre, Vue remettait l'ancienne valeur dans la case.
 // Comme avant, la fiche est « redessinée » quand on ajoute/retire une ligne ou change de moule :
 // les cases reprennent alors les valeurs enregistrées et les messages s'effacent.
 const version = ref(0);
@@ -27,7 +28,7 @@ function redessiner() {
   const c = calcul.value, r = props.ed.r;
   instantane.value = {
     noms: c.lignes.map(l => l.nom),
-    quantites: c.lignes.map(l => fmtN(l.quantite, 2).replace(/\u202f|\u00a0/g, '')),
+    quantites: c.lignes.map(l => l.quantite ? fmtN(l.quantite, 2).replace(/\u202f|\u00a0/g, '') : ''),   // nouvelle ligne : case vide, pas « 0 »
     lots: (c.methodes_par_lot || []).map(l => (l.etapes || []).join('\n')),
     methode: (c.methode || []).join('\n'),
     nb: c.nombre_unites || '',
@@ -90,8 +91,8 @@ async function enregistrer() {
     <button v-if="instantane.pdfUrl" class="btn-s" @click="emit('voirPdf', instantane.pdfUrl)"><span class="t-ico"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Voir le PDF</span></button>
     <div class="edit-l" style="margin-bottom:4px;opacity:.6;font-size:12px;"><span>Ingrédient</span><span style="text-align:right;">Quantité</span><span>Unité</span><span></span></div>
     <div v-for="(l, i) in calcul.lignes" :key="i" class="edit-l" :class="{ doute: l.doute }">
-      <input :value="instantane.noms[i]" @input="l.nom = $event.target.value" aria-label="Ingrédient">
-      <input :value="instantane.quantites[i]" inputmode="decimal" style="text-align:right;" @input="saisirQuantite(l, $event.target.value)" aria-label="Quantité">
+      <input :value="instantane.noms[i]" @input="instantane.noms[i] = l.nom = $event.target.value" aria-label="Ingrédient">
+      <input :value="instantane.quantites[i]" inputmode="decimal" style="text-align:right;" @input="instantane.quantites[i] = $event.target.value; saisirQuantite(l, $event.target.value)" aria-label="Quantité">
       <select :value="l.unite === 'pièce' ? 'pièce' : 'g'" @change="l.unite = $event.target.value" aria-label="Unité"><option value="g">g</option><option value="pièce">pièce</option></select>
       <button class="rm" @click="retirerLigne(i)" aria-label="Retirer">✕</button>
     </div>
@@ -107,14 +108,14 @@ async function enregistrer() {
     <ChoixMoules :moules="moules" :choisi="ed.moule_id" @choisir="choisirMoule" />
     <template v-for="(l, k) in (calcul.methodes_par_lot || [])" :key="'lot' + k">
       <label style="margin-top:14px;">Procédé pour {{ fmtN(l.min_kg, 1) }} kg et plus (une étape par ligne)</label>
-      <textarea style="min-height:140px; font-size:15px;" :value="instantane.lots[k]" @input="l.etapes = decouper($event.target.value)"></textarea>
+      <textarea style="min-height:140px; font-size:15px;" :value="instantane.lots[k]" @input="instantane.lots[k] = $event.target.value; l.etapes = decouper($event.target.value)"></textarea>
     </template>
     <label style="margin-top:14px;">{{ (calcul.methodes_par_lot || []).length ? 'Procédé pour les plus petits lots' : 'Méthode' }} (une étape par ligne)</label>
-    <textarea style="min-height:160px; font-size:15px;" :value="instantane.methode" @input="calcul.methode = decouper($event.target.value)"></textarea>
+    <textarea style="min-height:160px; font-size:15px;" :value="instantane.methode" @input="instantane.methode = $event.target.value; calcul.methode = decouper($event.target.value)"></textarea>
     <label style="margin-top:14px;">Nombre de pièces que donne cette fiche (facultatif)</label>
-    <input :value="instantane.nb" inputmode="decimal" placeholder="ex : 20" @input="calcul.nombre_unites = nombreSaisi($event.target.value) || null" style="width:140px;">
+    <input :value="instantane.nb" inputmode="decimal" placeholder="ex : 20" @input="instantane.nb = $event.target.value; calcul.nombre_unites = nombreSaisi($event.target.value) || null" style="width:140px;">
     <label>Poids d'une pièce en g (facultatif)</label>
-    <input :value="instantane.poids" inputmode="decimal" placeholder="ex : 350" @input="calcul.poids_unite_g = nombreSaisi($event.target.value) || null" style="width:140px;">
+    <input :value="instantane.poids" inputmode="decimal" placeholder="ex : 350" @input="instantane.poids = $event.target.value; calcul.poids_unite_g = nombreSaisi($event.target.value) || null" style="width:140px;">
     <div id="msg-editeur" style="color:var(--rouge-texte, #B00020);font-weight:600;margin-top:12px;min-height:20px;">{{ msg }}</div>
   </div>
 
