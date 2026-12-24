@@ -232,7 +232,7 @@ const FICHES_SPECIALES = [
     { date: '2026-12-24' }
   ],
   // Ajoutés à la main par le chef (en pièces)
-  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }] }
+  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
@@ -257,7 +257,11 @@ async function ouvrirFicheSpeciale(f) {
   (f.ajouts || []).forEach(a => {
     const p = TOUS_PRODUITS.find(x => x.nom === a.nom);
     const poids = p && poidsPieceParProduit.value[p.nom];
-    if (p && p.unite === 'kg' && poids) {
+    if (p && a.kg) {   // correction en kilos (ex. − 7 kg)
+      const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
+      e.total = Math.max(0, Math.round((e.total + a.kg) * 100) / 100);
+      e.correction = (a.kg > 0 ? '+ ' : '− ') + String(Math.abs(a.kg)).replace('.', ',') + ' kg corrigé à la main';
+    } else if (p && p.unite === 'kg' && poids) {
       const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
       e.total = Math.round((e.total + a.pieces * poids / 1000) * 100) / 100;
       e.ajout = a.pieces;
@@ -274,7 +278,7 @@ async function ouvrirFicheSpeciale(f) {
       const jours = Object.keys(e.parJour);
       return { nom: lib(p.nom), texte: p.unite === 'pièce' ? qte(e.total, p.unite) : texteQuantite(p, e.total),
         detail: [jours.length > 1 ? jours.sort().map(d => jourCourt(d) + ' : ' + qte(e.parJour[d], p.unite)).join(' · ') : jours.length ? 'le ' + jourCourt(jours[0]) : '',
-                 e.ajout ? '+ ' + e.ajout + ' pièces ajoutées à la main' : ''].filter(Boolean).join(' · ') };
+                 e.ajout ? '+ ' + e.ajout + ' pièces ajoutées à la main' : '', e.correction || ''].filter(Boolean).join(' · ') };
     }).concat(lignesEnPlus)
   };
   defiler(zoneFicheSpe);
