@@ -228,7 +228,7 @@ async function afficherDocument() {
 // Chaque fiche additionne la production de plusieurs jours ; « sauf » = produits de ce jour-là qu'on ne compte pas.
 const FICHES_SPECIALES = [
   { titre: 'Jeudi 24 décembre 2026', jours: [
-    { date: '2026-12-23', sauf: (nom) => nom === 'Baguettes' || /^tradition/i.test(nom) },   // la veille : les spéciaux, sans baguettes ni traditions
+    { date: '2026-12-23', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement (sans baguettes, traditions, graines, héritage)
     { date: '2026-12-24' }
   ] }
 ];
@@ -252,7 +252,7 @@ async function ouvrirFicheSpeciale(f) {
   const qte = (q, u) => String(q).replace('.', ',') + ' ' + (u === 'pièce' && q > 1 ? 'pièces' : u);
   ficheSpe.value = {
     titre: f.titre,
-    sousTitre: 'Production du ' + dates.map(jourCourt).join(' + ') + ' (la veille : sans baguettes ni traditions)',
+    sousTitre: 'Production du ' + dates.map(jourCourt).join(' + ') + ' (la veille : spéciaux seulement)',
     lignes: TOUS_PRODUITS.filter(p => parProduit[p.nom]).map(p => {
       const e = parProduit[p.nom];
       const jours = Object.keys(e.parJour);
