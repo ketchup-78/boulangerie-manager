@@ -23,7 +23,7 @@ export function preparerEntete() {
   // Logo au centre du bandeau
   const logo = document.createElement('a');
   logo.className = 'logo-lien'; logo.href = './index.html'; logo.setAttribute('aria-label', 'Accueil');
-  logo.innerHTML = '<img class="logo-entete" src="logo-blanc.png?v=2" alt="Pâtisserie Daniel Desauw">';
+  logo.innerHTML = '<img class="logo-entete" src="logo-blanc.png?v=3" alt="Pâtisserie Daniel Desauw">';
   accueil.parentNode.insertBefore(logo, accueil.nextSibling);
   // Icône maison
   accueil.innerHTML = ICONES['🏠']; accueil.title = 'Accueil';
