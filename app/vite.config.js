@@ -29,7 +29,7 @@ const stylesSite = {
   name: 'styles-site',
   transformIndexHtml: {
     order: 'post',
-    handler: (html) => html.replace('</head>', (html.includes('<!-- sans-responsive -->') ? '' : '<link rel="stylesheet" href="responsive.css?v=1">\n') + '<link rel="stylesheet" href="theme.css?v=4">\n</head>')
+    handler: (html) => html.replace('</head>', (html.includes('<!-- sans-responsive -->') ? '' : '<link rel="stylesheet" href="responsive.css?v=1">\n') + '<link rel="stylesheet" href="theme.css?v=5">\n</head>')
   }
 };
 

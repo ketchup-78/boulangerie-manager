@@ -21,7 +21,7 @@ export async function telechargerPDF(nomFichier, titre, entetes, lignes, infos =
     doc.setFillColor(42, 29, 24); doc.rect(0, 0, largeur, 22, 'F');
     doc.setFillColor(216, 27, 123); doc.rect(0, 22, largeur, 1.2, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
-    doc.text(texte('Pâtisserie Desauw Daniel'), 14, 14);
+    doc.text(texte('Pâtisserie Daniel Desauw'), 14, 14);
     doc.setTextColor(42, 29, 24); doc.setFontSize(16);
     doc.text(texte(titre), 14, 34);
     let y = 40;
