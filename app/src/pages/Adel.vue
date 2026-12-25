@@ -1,4 +1,4 @@
-<!-- Page d'Adel : production de l'après-midi (en bacs), message de Hugo, commandes 14h–20h, lien Recettes -->
+<!-- Page d'Adel : production de l'après-midi (en bacs), message de Hugo, commandes de toute la journée, lien Recettes -->
 <script setup>
 import { getProfil } from '@/lib/profil.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
@@ -17,7 +17,7 @@ const TEXTES = {
     titre: 'Production', rappel: "Tes quantités d'aujourd'hui ne sont pas encore notées", rappelSous: 'Touche ici pour les remplir',
     messageHugo: 'Message de Hugo', sept: 'Il y a 7 jours', chargement: 'Chargement...', erreur: 'Erreur : ',
     rienSept: "Rien d'enregistré ce jour-là.", bacs: 'bacs', pieces: 'pièces', dontPasCuit: (b) => ', dont ' + b + ' bac pas cuit',
-    commandes: 'Commandes de la journée', aucuneCommande: 'Aucune commande entre 14h et 20h.',
+    commandes: 'Commandes de la journée', aucuneCommande: 'Aucune commande aujourd’hui.',
     dejaEnregistre: 'Déjà enregistré pour ce jour', modifier: 'Modifier', jour: 'Jour',
     libelles: { Tradition: 'Tradition refaçonnée', Graines: 'Graines', 'Héritage': 'Héritage' },
     aprem: '(aprem)', enBacs: '(bacs)', pasCuite: 'Tradition pas cuite',
@@ -32,7 +32,7 @@ const TEXTES = {
     titre: 'Produzione', rappel: 'Le quantità di oggi non sono ancora segnate', rappelSous: 'Tocca qui per compilarle',
     messageHugo: 'Messaggio di Hugo', sept: '7 giorni fa', chargement: 'Caricamento...', erreur: 'Errore: ',
     rienSept: 'Niente registrato quel giorno.', bacs: 'vasche', pieces: 'pezzi', dontPasCuit: (b) => ', di cui ' + b + ' vasca non cotta',
-    commandes: 'Ordini della giornata', aucuneCommande: 'Nessun ordine tra le 14 e le 20.',
+    commandes: 'Ordini della giornata', aucuneCommande: 'Nessun ordine oggi.',
     dejaEnregistre: 'Già registrato per questo giorno', modifier: 'Modifica', jour: 'Giorno',
     libelles: { Tradition: 'Tradition riformata', Graines: 'Graines', 'Héritage': 'Héritage' },
     aprem: '(pomeriggio)', enBacs: '(vasche)', pasCuite: 'Tradition non cotta',
@@ -47,7 +47,7 @@ const TEXTES = {
     titre: 'الإنتاج', rappel: 'ما كتبتش الكميات متاع اليوم', rappelSous: 'انزل هوني باش تعمّرهم',
     messageHugo: 'ميساج من Hugo', sept: 'نفس النهار الجمعة اللي فاتت', chargement: 'قاعد يتحمّل...', erreur: 'مشكل: ',
     rienSept: 'ما تسجّل شي النهار هاذاكا.', bacs: 'باك', pieces: 'حبّة', dontPasCuit: (b) => '، منهم ' + b + ' باك ما طابش',
-    commandes: 'كوموندات اليوم', aucuneCommande: 'ما فماش كوموندات بين 14h و 20h.',
+    commandes: 'كوموندات اليوم', aucuneCommande: 'ما فماش كوموندات اليوم.',
     dejaEnregistre: 'تسجّل من قبل للنهار هاذا', modifier: 'بدّل', jour: 'النهار',
     libelles: { Tradition: 'Tradition اللي عاودت شكّلتها', Graines: 'Graines', 'Héritage': 'Héritage' },
     aprem: '(العشية)', enBacs: '(باك)', pasCuite: 'Tradition ما طابتش',
@@ -185,9 +185,8 @@ const commandes = ref(null); // { erreur } | { groupes }
 async function chargerCommandes() {
   const { data, error } = await db().from('commandes').select('*')
     .eq('date_retrait', dateLocale()).neq('statut', 'annule')
-    .gte('heure_retrait', '14:00').lte('heure_retrait', '20:00')
     .or('atelier.eq.boulangerie,atelier.is.null,aussi_atelier.eq.boulangerie')
-    .order('heure_retrait', { ascending: true });
+    .order('heure_retrait', { ascending: true, nullsFirst: false });
   if (error) { commandes.value = { erreur: error.message }; return; }
   // Une carte par client et par heure (sans les commandes déjà récupérées)
   const groupes = {};
@@ -259,7 +258,7 @@ onMounted(() => {
     </div>
   </div>
   <div class="card">
-    <h2>{{ t.commandes }} <small style="font-weight:400;opacity:.6;font-size:14px;">(14h – 20h)</small></h2>
+    <h2>{{ t.commandes }}</h2>
     <div id="commandes-jour">
       <p v-if="!commandes" class="vide">{{ t.chargement }}</p>
       <p v-else-if="commandes.erreur" class="vide">{{ t.erreur }}{{ commandes.erreur }}</p>
