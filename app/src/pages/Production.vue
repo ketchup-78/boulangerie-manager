@@ -232,7 +232,7 @@ const FICHES_SPECIALES = [
     { date: '2026-12-24' }
   ],
   // Ajoutés à la main par le chef (en pièces)
-  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }] }
+  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
@@ -260,7 +260,7 @@ async function ouvrirFicheSpeciale(f) {
     if (p && a.kg) {   // correction en kilos (ex. − 7 kg)
       const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
       e.total = Math.max(0, Math.round((e.total + a.kg) * 100) / 100);
-      e.correction = (a.kg > 0 ? '+ ' : '− ') + String(Math.abs(a.kg)).replace('.', ',') + ' kg corrigé à la main';
+      e.correction = (a.kg > 0 ? '+ ' : '− ') + String(Math.abs(a.kg)).replace('.', ',') + (a.kg > 0 ? ' kg ajoutés à la main' : ' kg retirés à la main');
     } else if (p && p.unite === 'kg' && poids) {
       const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
       e.total = Math.round((e.total + a.pieces * poids / 1000) * 100) / 100;
