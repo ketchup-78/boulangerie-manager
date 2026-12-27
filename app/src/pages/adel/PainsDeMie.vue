@@ -6,11 +6,15 @@ import { db } from '@/lib/base.js';
 import { toastErreur, toastOk } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
 
-const props = defineProps({ t: Object, nom: String });
+const props = defineProps({ t: Object, nom: String, rtl: Boolean });
 const fetes = ref([]);
 const charge = ref(false);
 const erreur = ref('');
 const qte = ref({});
+// Le message de Hugo s'ouvre en fenêtre à chaque ouverture de la page (jusqu'au 31 décembre)
+const popup = ref(true);
+const carte = ref(null);
+function voir() { popup.value = false; carte.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
 async function charger() {
   const { data: obj, error } = await db().from('objectifs_fetes').select('*').order('ordre');
@@ -38,14 +42,26 @@ const bouger = unSeulAppui(async function(i, type) {
 </script>
 
 <template>
-  <div class="card pains-de-mie">
+  <Teleport to="body">
+    <div v-if="popup" class="voile-mie" role="dialog" aria-modal="true" :aria-label="t.mieTitre" @click.self="popup = false">
+      <div class="fenetre-mie" :dir="rtl ? 'rtl' : 'ltr'">
+        <h3>{{ t.mieTitre }}</h3>
+        <p>{{ t.mieMessage }}</p>
+        <div v-if="charge && !erreur" class="mini">
+          <div v-for="f in fetes" :key="f.produit"><bdi>{{ f.produit }}</bdi> : <b><bdi dir="ltr">{{ f.stock }} / {{ f.objectif || '—' }}</bdi></b></div>
+        </div>
+        <button class="ok" @click="voir">{{ t.mieOk }}</button>
+      </div>
+    </div>
+  </Teleport>
+  <div ref="carte" class="card pains-de-mie">
     <h2>{{ t.mieTitre }}</h2>
     <p class="explication">{{ t.mieMessage }}</p>
     <p v-if="!charge" class="vide">{{ t.chargement }}</p>
     <p v-else-if="erreur" class="vide">{{ t.erreur }}{{ erreur }}</p>
     <div v-for="(f, i) in fetes" v-else :key="f.produit" class="fete" :class="{ atteint: reste(f) === 0 && f.objectif }">
       <div class="fond" :style="{ width: pourcent(f) + '%' }"></div>
-      <div class="l1"><b><bdi>{{ f.produit }}</bdi></b><span><b><bdi>{{ f.stock }}</bdi></b> / <bdi>{{ f.objectif || '—' }}</bdi></span></div>
+      <div class="l1"><b><bdi>{{ f.produit }}</bdi></b><span><bdi dir="ltr"><b>{{ f.stock }}</b> / {{ f.objectif || '—' }}</bdi></span></div>
       <div class="sous">{{ reste(f) > 0 ? t.mieReste + ' ' + reste(f) : t.mieAtteint }}</div>
       <div class="actions">
         <input v-model="qte[i]" type="text" inputmode="numeric" placeholder="0" :aria-label="f.produit">
@@ -70,5 +86,12 @@ const bouger = unSeulAppui(async function(i, type) {
 .actions button { flex: 1; min-height: 48px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; }
 .actions .plus { background: #2E7D32; color: #fff; }
 .actions .moins { background: var(--surface-2, #F6F1EC); color: var(--texte, #241A14); }
-@media (prefers-reduced-motion: reduce) { .fete .fond { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fete .fond { transition: none; } .fenetre-mie { animation: none; } }
+.voile-mie { position: fixed; inset: 0; z-index: 1000; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.fenetre-mie { width: 100%; max-width: 480px; background: var(--surface, #fff); color: var(--texte, #241A14); border-radius: 24px; padding: 22px 20px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: monte-mie .35s cubic-bezier(.2,.8,.2,1); margin-bottom: env(safe-area-inset-bottom); }
+.fenetre-mie h3 { margin: 0 0 10px; font-size: 21px; }
+.fenetre-mie p { margin: 0 0 14px; font-size: 17px; line-height: 1.45; }
+.fenetre-mie .mini { background: var(--surface-2, #F6F1EC); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 16px; line-height: 1.6; }
+.fenetre-mie .ok { width: 100%; min-height: 52px; border: none; border-radius: 14px; background: var(--accent, #D81B78); color: #fff; font-size: 17px; font-weight: 700; }
+@keyframes monte-mie { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>

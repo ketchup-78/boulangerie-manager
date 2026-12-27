@@ -32,7 +32,7 @@ const TEXTES = {
     bac: (n) => n + ' bac' + (parseFloat(n) > 1 ? 's' : ''), locale: 'fr-FR',
     mieTitre: 'Pains de mie pour le 31 décembre', mieAjouter: 'Ajouter', mieRetirer: 'Retirer', mieReste: 'Encore à faire :', mieAtteint: 'Objectif atteint, bravo !',
     mieMessage: "Adel, c'est toi qui t'occupes des pains de mie et des pains de mie ronds pour le 31 décembre. Chaque fois que tu en mets au congélateur, tape le nombre et appuie sur « + Ajouter ». La barre verte montre où tu en es. Si tu t'es trompé, utilise « − Retirer ». — Hugo",
-    mieTape: "Tape d'abord un nombre.", mieTrop: 'Il y en a seulement'
+    mieOk: "D'accord, j'ai compris", mieVoir: 'Voir les pains de mie', mieTape: "Tape d'abord un nombre.", mieTrop: 'Il y en a seulement'
   },
   it: {
     titre: 'Produzione', rappel: 'Le quantità di oggi non sono ancora segnate', rappelSous: 'Tocca qui per compilarle',
@@ -50,7 +50,7 @@ const TEXTES = {
     bac: (n) => n + (parseFloat(String(n).replace(',', '.')) === 1 ? ' vasca' : ' vasche'), locale: 'it-IT',
     mieTitre: 'Pane in cassetta per il 31 dicembre', mieAjouter: 'Aggiungi', mieRetirer: 'Togli', mieReste: 'Ancora da fare:', mieAtteint: 'Obiettivo raggiunto, bravo!',
     mieMessage: "Adel, sei tu che ti occupi dei pain de mie e dei pain de mie rond per il 31 dicembre. Ogni volta che ne metti nel congelatore, scrivi il numero e tocca « + Aggiungi ». La barra verde mostra a che punto sei. Se hai sbagliato, usa « − Togli ». — Hugo",
-    mieTape: 'Scrivi prima un numero.', mieTrop: 'Ce ne sono solo'
+    mieOk: 'Ok, ho capito', mieVoir: 'Vedi i pain de mie', mieTape: 'Scrivi prima un numero.', mieTrop: 'Ce ne sono solo'
   },
   tn: {
     titre: 'الإنتاج', rappel: 'ما كتبتش الكميات متاع اليوم', rappelSous: 'انزل هوني باش تعمّرهم',
@@ -68,7 +68,7 @@ const TEXTES = {
     bac: (n) => n + ' باك', locale: 'ar-TN',
     mieTitre: 'Pain de mie لنهار 31 ديسمبر', mieAjouter: 'زيد', mieRetirer: 'نقّص', mieReste: 'مازال باش تعمل:', mieAtteint: 'وصلت للهدف، برافو!',
     mieMessage: 'Adel، إنتي اللي تتكفّل بالـ pain de mie والـ pain de mie rond لنهار 31 ديسمبر. كل مرّة تحطّ منهم في الكونجيلاتور، اكتب العدد وانزل على « + زيد ». الخط الأخضر يوريك وين وصلت. كان غلطت، استعمل « − نقّص ». — Hugo',
-    mieTape: 'اكتب عدد قبل.', mieTrop: 'فمّا كان'
+    mieOk: 'باهي، فهمت', mieVoir: 'شوف الـ pain de mie', mieTape: 'اكتب عدد قبل.', mieTrop: 'فمّا كان'
   }
 };
 const t = computed(() => TEXTES[langue.value] || TEXTES.fr);
@@ -249,7 +249,7 @@ onMounted(() => {
 <template>
   <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="{ fr: 'fr', it: 'it', tn: 'ar-TN' }[langue]" :class="{ tunisien: langue === 'tn' }">
   <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> {{ t.rappel }}<br><small style="font-weight:500;opacity:.9;">{{ t.rappelSous }}</small></a>
-  <PainsDeMie v-if="painsDeMieVisibles" :t="t" :nom="props.profil.nom" />
+  <PainsDeMie v-if="painsDeMieVisibles" :t="t" :nom="props.profil.nom" :rtl="langue === 'tn'" />
   <div v-if="messages.length" id="card-message" class="card" style="background:var(--jaune-clair, #FFF6DD);">
     <h2>{{ t.messageHugo }} <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
     <div id="contenu-message">
