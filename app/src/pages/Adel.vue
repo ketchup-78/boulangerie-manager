@@ -5,6 +5,9 @@ import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, computed, watch, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
+import PainsDeMie from './adel/PainsDeMie.vue';
+// Pains de mie des fêtes : affichés jusqu'au 31 décembre 2026 inclus, plus à partir du 1er janvier
+const painsDeMieVisibles = dateLocale() <= '2026-12-31';
 
 const props = defineProps({ profil: Object });
 const autorise = props.profil.nom.trim().toLowerCase() === 'adel' || props.profil.role === 'chef';
@@ -26,7 +29,10 @@ const TEXTES = {
     combien: 'Combien de baguettes en plus ?', enPieces: '(en pièces)', exemple: 'ex : 10',
     recettes: 'Recettes', enregistrer: 'Enregistrer', enregistre: 'Enregistré',
     manqueNb: 'Pas enregistré : dis combien de baguettes il aurait fallu en plus (ex : 10).', reessaie: 'Pas enregistré, réessaie : ',
-    bac: (n) => n + ' bac' + (parseFloat(n) > 1 ? 's' : ''), locale: 'fr-FR'
+    bac: (n) => n + ' bac' + (parseFloat(n) > 1 ? 's' : ''), locale: 'fr-FR',
+    mieTitre: 'Pains de mie pour le 31 décembre', mieAjouter: 'Ajouter', mieRetirer: 'Retirer', mieReste: 'Encore à faire :', mieAtteint: 'Objectif atteint, bravo !',
+    mieMessage: "Adel, c'est toi qui t'occupes des pains de mie et des pains de mie ronds pour le 31 décembre. Chaque fois que tu en mets au congélateur, tape le nombre et appuie sur « + Ajouter ». La barre verte montre où tu en es. Si tu t'es trompé, utilise « − Retirer ». — Hugo",
+    mieTape: "Tape d'abord un nombre.", mieTrop: 'Il y en a seulement'
   },
   it: {
     titre: 'Produzione', rappel: 'Le quantità di oggi non sono ancora segnate', rappelSous: 'Tocca qui per compilarle',
@@ -41,7 +47,10 @@ const TEXTES = {
     combien: 'Quante baguette in più?', enPieces: '(in pezzi)', exemple: 'es.: 10',
     recettes: 'Ricette (Recettes)', enregistrer: 'Salva', enregistre: 'Salvato',
     manqueNb: 'Non salvato: scrivi quante baguette servivano in più (es.: 10).', reessaie: 'Non salvato, riprova: ',
-    bac: (n) => n + (parseFloat(String(n).replace(',', '.')) === 1 ? ' vasca' : ' vasche'), locale: 'it-IT'
+    bac: (n) => n + (parseFloat(String(n).replace(',', '.')) === 1 ? ' vasca' : ' vasche'), locale: 'it-IT',
+    mieTitre: 'Pane in cassetta per il 31 dicembre', mieAjouter: 'Aggiungi', mieRetirer: 'Togli', mieReste: 'Ancora da fare:', mieAtteint: 'Obiettivo raggiunto, bravo!',
+    mieMessage: "Adel, sei tu che ti occupi dei pain de mie e dei pain de mie rond per il 31 dicembre. Ogni volta che ne metti nel congelatore, scrivi il numero e tocca « + Aggiungi ». La barra verde mostra a che punto sei. Se hai sbagliato, usa « − Togli ». — Hugo",
+    mieTape: 'Scrivi prima un numero.', mieTrop: 'Ce ne sono solo'
   },
   tn: {
     titre: 'الإنتاج', rappel: 'ما كتبتش الكميات متاع اليوم', rappelSous: 'انزل هوني باش تعمّرهم',
@@ -56,7 +65,10 @@ const TEXTES = {
     combien: 'قدّاش من baguette زايدة؟', enPieces: '(بالحبّة)', exemple: 'مثلاً 10',
     recettes: 'الوصفات (Recettes)', enregistrer: 'سجّل', enregistre: 'تسجّل',
     manqueNb: 'ما تسجّلش: قول قدّاش من baguette كان لازم زايدة (مثلاً 10).', reessaie: 'ما تسجّلش، عاود جرّب: ',
-    bac: (n) => n + ' باك', locale: 'ar-TN'
+    bac: (n) => n + ' باك', locale: 'ar-TN',
+    mieTitre: 'Pain de mie لنهار 31 ديسمبر', mieAjouter: 'زيد', mieRetirer: 'نقّص', mieReste: 'مازال باش تعمل:', mieAtteint: 'وصلت للهدف، برافو!',
+    mieMessage: 'Adel، إنتي اللي تتكفّل بالـ pain de mie والـ pain de mie rond لنهار 31 ديسمبر. كل مرّة تحطّ منهم في الكونجيلاتور، اكتب العدد وانزل على « + زيد ». الخط الأخضر يوريك وين وصلت. كان غلطت، استعمل « − نقّص ». — Hugo',
+    mieTape: 'اكتب عدد قبل.', mieTrop: 'فمّا كان'
   }
 };
 const t = computed(() => TEXTES[langue.value] || TEXTES.fr);
@@ -237,6 +249,7 @@ onMounted(() => {
 <template>
   <div :dir="langue === 'tn' ? 'rtl' : 'ltr'" :lang="{ fr: 'fr', it: 'it', tn: 'ar-TN' }[langue]" :class="{ tunisien: langue === 'tn' }">
   <a v-if="bandeauRappel" id="bandeau-rappel" href="#date-choisie" style="display:block;background:#C62828;color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:16px;font-size:18px;font-weight:700;text-decoration:none;text-align:center;"><Icone e="⚠️" /> {{ t.rappel }}<br><small style="font-weight:500;opacity:.9;">{{ t.rappelSous }}</small></a>
+  <PainsDeMie v-if="painsDeMieVisibles" :t="t" :nom="props.profil.nom" />
   <div v-if="messages.length" id="card-message" class="card" style="background:var(--jaune-clair, #FFF6DD);">
     <h2>{{ t.messageHugo }} <small id="date-message" style="font-weight:400;opacity:.6;font-size:14px;"></small></h2>
     <div id="contenu-message">
