@@ -87,7 +87,7 @@ const bouger = unSeulAppui(async function(i, type) {
 .actions .plus { background: #2E7D32; color: #fff; }
 .actions .moins { background: var(--surface-2, #F6F1EC); color: var(--texte, #241A14); }
 @media (prefers-reduced-motion: reduce) { .fete .fond { transition: none; } .fenetre-mie { animation: none; } }
-.voile-mie { position: fixed; inset: 0; z-index: 1000; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
+.voile-mie { position: fixed; inset: 0; top: 96px; z-index: 1000; background: rgba(20,12,8,.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px; }
 .fenetre-mie { width: 100%; max-width: 480px; background: var(--surface, #fff); color: var(--texte, #241A14); border-radius: 24px; padding: 22px 20px 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: monte-mie .35s cubic-bezier(.2,.8,.2,1); margin-bottom: env(safe-area-inset-bottom); }
 .fenetre-mie h3 { margin: 0 0 10px; font-size: 21px; }
 .fenetre-mie p { margin: 0 0 14px; font-size: 17px; line-height: 1.45; }

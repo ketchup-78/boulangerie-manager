@@ -10,7 +10,8 @@ import PainsDeMie from './adel/PainsDeMie.vue';
 const painsDeMieVisibles = dateLocale() <= '2026-12-31';
 
 const props = defineProps({ profil: Object });
-const autorise = props.profil.nom.trim().toLowerCase() === 'adel' || props.profil.role === 'chef';
+// Page réservée à Adel : si on change de profil ici (ex. Hugo), on part sur l'accueil de son profil
+const autorise = props.profil.nom.trim().toLowerCase() === 'adel';
 if (!autorise) location.href = 'index.html';
 
 // ---------- Langue : français, italien ou tunisien (lettres arabes), choisie sur l'appareil ----------
