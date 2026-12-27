@@ -2,6 +2,7 @@
 <script setup>
 import { apparence as apparenceActuelle, changerApparence } from '@/lib/apparence.js';
 import { ref } from 'vue';
+import { getProfil } from '@/lib/profil.js';
 import Icone from '@/components/Icone.vue';
 
 const POSTES = [
@@ -9,8 +10,8 @@ const POSTES = [
   { lien: 'labo.html?atelier=boulangerie', e: '🍞', titre: 'Labo — Boulangerie', sous: 'Tâches, commandes à préparer, DLC' },
   { lien: 'labo.html?atelier=patisserie', e: '🧁', titre: 'Labo — Pâtisserie', sous: 'Tâches, commandes à préparer, DLC' },
   { lien: 'courses.html', e: '🛒', titre: 'Commandes fournisseurs', sous: 'Commandes fournisseurs (Métro, Moulin, Esnault, Le Fort)' },
-  { lien: 'couts.html', e: '💰', titre: 'Prix de revient', sous: 'Coût de production, marges et prix de vente conseillé' }
-];
+  { lien: 'couts.html', e: '💰', titre: 'Prix de revient', sous: 'Coût de production, marges et prix de vente conseillé', hugo: true }
+].filter(p => !p.hugo || (getProfil()?.nom || '').trim().toLowerCase() === 'hugo');   // « Prix de revient » : visible seulement pour Hugo
 
 // Mode clair / sombre de cet appareil (apparence.js)
 const apparence = ref(apparenceActuelle());
