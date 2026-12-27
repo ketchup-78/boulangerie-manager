@@ -85,9 +85,21 @@ watch(langue, () => { majTitre(); charger7Jours(); });
 
 const PRODUITS = ['Tradition', 'Graines', 'Héritage'];
 const PAS_CUITE = 'Tradition pas cuite après-midi';
-const CLE = { 'Tradition': 'Tradition après-midi', 'Graines': 'Graines', 'Héritage': 'Héritage' };
+const CLE = { 'Tradition': 'Tradition après-midi', 'Graines': 'Graines après-midi', 'Héritage': 'Héritage après-midi' };
+// Avant le 27/12/2026, les graines et héritage d'Adel allaient dans la ligne de toute la journée (« Graines »),
+// partagée avec la fiche du matin : on ne la reprend que si c'est Adel qui l'a enregistrée.
+const ANCIENNE_CLE = { 'Graines après-midi': 'Graines', 'Héritage après-midi': 'Héritage' };
+function lireAdel(data) {
+  const lu = {};
+  (data || []).forEach(l => { if (!Object.values(ANCIENNE_CLE).includes(l.produit)) lu[l.produit] = parseFloat(l.quantite) || 0; });
+  for (const [neuve, ancienne] of Object.entries(ANCIENNE_CLE)) {
+    const vieille = (data || []).find(l => l.produit === ancienne && (l.enregistre_par || '').trim().toLowerCase() === 'adel');
+    if (lu[neuve] === undefined && vieille) lu[neuve] = parseFloat(vieille.quantite) || 0;
+  }
+  return lu;
+}
 const BAG_MANQUE = 'Baguettes manquantes après-midi';
-const TOUTES_CLES = Object.values(CLE).concat([PAS_CUITE, BAG_MANQUE]);
+const TOUTES_CLES = Object.values(CLE).concat([PAS_CUITE, BAG_MANQUE], Object.values(ANCIENNE_CLE));
 const PIECES_PAR_BAC = 20;
 
 // Texte tapé → nombre (la virgule marche) ; parseFloat / parseInt comme avant
@@ -180,8 +192,7 @@ async function charger7Jours() {
   const { data, error } = await db().from('production_jour').select('*')
     .eq('date_production', dateLocale(d)).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
   if (error) { sept.value = { erreur: error.message }; return; }
-  const lu = {};
-  (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
+  const lu = lireAdel(data);
   if (PRODUITS.every(n => !lu[CLE[n]]) && !lu[PAS_CUITE]) { sept.value = { vide: true }; return; }
   const pc = lu[PAS_CUITE] || 0;
   sept.value = {
@@ -220,9 +231,8 @@ async function chargerJour() {
   ok.value.texte = '';
   const { data } = await db().from('production_jour').select('*')
     .eq('date_production', date).eq('atelier', 'boulangerie').in('produit', TOUTES_CLES);
-  const lu = {};
-  (data || []).forEach(l => { lu[l.produit] = parseFloat(l.quantite) || 0; });
-  majBandeauRappel(date, (data || []).filter(l => !/signalement/i.test(l.enregistre_par || '')).length);
+  const lu = lireAdel((data || []).filter(l => !/signalement/i.test(l.enregistre_par || '')));
+  majBandeauRappel(date, Object.keys(lu).length);
   const pc = lu[PAS_CUITE] || 0;
   if (pc > 0) pasCuite.value = String(Math.round(pc / PIECES_PAR_BAC * 100) / 100).replace('.', ',');
   remplirManqueBag(lu[BAG_MANQUE] || 0);

@@ -20,13 +20,15 @@ const NB_BASE = PRODUITS_BOULANGERIE.length;
 // Saisies de l'après-midi (par Adel) : affichées et téléchargées, mais pas dans le formulaire
 const EXTRAS_BOULANGERIE = [
   { nom: 'Tradition après-midi', unite: 'pièce' },
+  { nom: 'Graines après-midi', unite: 'pièce' },
+  { nom: 'Héritage après-midi', unite: 'pièce' },
   { nom: 'Tradition pas cuite', unite: 'pièce' },
   { nom: 'Tradition pas cuite après-midi', unite: 'pièce' },
   { nom: 'Tradition manquante matin', unite: 'pièce' },
   { nom: 'Baguettes manquantes après-midi', unite: 'pièce' }
 ];
 const TOUS_PRODUITS = PRODUITS_FORM.concat(EXTRAS_BOULANGERIE);
-const LIBELLES = { 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi', 'Tradition manquante matin': 'Tradition manquante matin' };
+const LIBELLES = { 'Graines après-midi': 'Graines après-midi (Adel)', 'Héritage après-midi': 'Héritage après-midi (Adel)', 'Tradition': 'Tradition matin', 'Tradition pas cuite': 'Tradition cassées matin', 'Tradition pas cuite après-midi': 'Tradition cassées après-midi', 'Tradition manquante matin': 'Tradition manquante matin' };
 const lib = (n) => LIBELLES[n] || n;
 
 // ---------- Fiche du jour ----------
@@ -228,7 +230,7 @@ async function afficherDocument() {
 // Chaque fiche additionne la production de plusieurs jours ; « sauf » = produits de ce jour-là qu'on ne compte pas.
 const FICHES_SPECIALES = [
   { titre: 'Jeudi 24 décembre 2026', jours: [
-    { date: '2026-12-23', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement (sans baguettes, traditions, graines, héritage)
+    { date: '2026-12-23', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement (sans baguettes, traditions, graines, héritage)
     { date: '2026-12-24' }
   ],
   // Ajoutés à la main par le chef (en pièces)
