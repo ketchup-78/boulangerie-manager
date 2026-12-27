@@ -45,7 +45,7 @@ export default defineConfig({
     rollupOptions: {
       input: pages,
       // Fichiers partagés nommés clairement : vue (le framework) et commun (outils du site)
-      output: { manualChunks: (id) => id.includes('node_modules') ? 'vue' : (id.includes('/src/lib/') || id.includes('/src/components/') || id.includes('/src/styles/')) ? 'commun' : undefined }
+      output: { manualChunks: (id) => (id.includes('node_modules') || id.includes('export-helper')) ? 'vue' : (id.includes('/src/lib/') || id.includes('/src/components/') || id.includes('/src/styles/')) ? 'commun' : undefined }
     }
   }
 });
