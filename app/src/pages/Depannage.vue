@@ -85,19 +85,6 @@ const SOCIETES = [
         ]
       },
       {
-        nom: "Refroidisseur d'eau", marque: 'Sorema (Materbon)', modele: 'Optimum 360 - V003', paysage: true,
-        photos: ['depannage/refroidisseur.jpg', 'depannage/refroidisseur-plaque.jpg'],
-        infos: [
-          ['Numéro de série', '10-08-R0446'],
-          ['Année', '2010'],
-          ['Volume de la cuve', '135 L'],
-          ['Gaz réfrigérant', 'R404A (0,38 kg)'],
-          ['Compresseur', '3/8 CV'],
-          ['Électricité', '240 V mono + terre, 50 Hz'],
-          ['Puissance maxi', '0,703 kW (4 A)']
-        ]
-      },
-      {
         nom: "Doseur d'eau programmable", marque: 'Sorema', modele: 'VBDDOS-653130+SP (DMT-PROG15-35-3V 50 Hz + SP)', paysage: true,
         photos: ['depannage/doseur.jpg', 'depannage/doseur-plaque.jpg'],
         infos: [
@@ -108,19 +95,6 @@ const SOCIETES = [
           ['Débit d’eau', '2,1 m³/h'],
           ['Électricité', '240 V mono + terre, 50 Hz'],
           ['Puissance maxi', '0,06 kW (0,3 A)']
-        ]
-      },
-      {
-        nom: 'Pompe du refroidisseur', marque: 'Ebara (Italie)', modele: 'Matrix 5-9T', paysage: true,
-        photos: ['depannage/pompe-refroidisseur.jpg', 'depannage/pompe-refroidisseur-plaque.jpg'],
-        infos: [
-          ['Numéro de série', 'M5-9T-230400'],
-          ['Débit', '2 à 8 m³/h (hauteur 38 à 63 m)'],
-          ['Électricité', '3~ 400 V, 50 Hz'],
-          ['Puissance', '1,10 kW / 1,5 CV (2,6 A)'],
-          ['Vitesse', '2 900 tours/min'],
-          ['Protection', 'IP 55, classe F'],
-          ['Maxi', '70 °C, 10 bars']
         ]
       },
       {
@@ -149,7 +123,34 @@ const SOCIETES = [
   },
   {
     nom: 'RAV FROID', tel: '06 11 25 28 50', metier: 'Technicien froid',
-    machines: []
+    machines: [
+      {
+        nom: "Refroidisseur d'eau", marque: 'Sorema (Materbon)', modele: 'Optimum 360 - V003', paysage: true,
+        photos: ['depannage/refroidisseur.jpg', 'depannage/refroidisseur-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '10-08-R0446'],
+          ['Année', '2010'],
+          ['Volume de la cuve', '135 L'],
+          ['Gaz réfrigérant', 'R404A (0,38 kg)'],
+          ['Compresseur', '3/8 CV'],
+          ['Électricité', '240 V mono + terre, 50 Hz'],
+          ['Puissance maxi', '0,703 kW (4 A)']
+        ]
+      },
+      {
+        nom: 'Pompe du refroidisseur', marque: 'Ebara (Italie)', modele: 'Matrix 5-9T', paysage: true,
+        photos: ['depannage/pompe-refroidisseur.jpg', 'depannage/pompe-refroidisseur-plaque.jpg'],
+        infos: [
+          ['Numéro de série', 'M5-9T-230400'],
+          ['Débit', '2 à 8 m³/h (hauteur 38 à 63 m)'],
+          ['Électricité', '3~ 400 V, 50 Hz'],
+          ['Puissance', '1,10 kW / 1,5 CV (2,6 A)'],
+          ['Vitesse', '2 900 tours/min'],
+          ['Protection', 'IP 55, classe F'],
+          ['Maxi', '70 °C, 10 bars']
+        ]
+      }
+    ]
   }
 ];
 
