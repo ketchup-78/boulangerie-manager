@@ -71,6 +71,18 @@ const SOCIETES = [
           ['Année', '1983'],
           ['Fabricant', 'Vendée Mécanique, Montaigu (France)']
         ]
+      },
+      {
+        nom: 'Four à sole', marque: 'Bongard', modele: 'Orion Evo (capacité standard)', paysage: true,
+        photos: ['depannage/four-sole.jpg', 'depannage/four-sole-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '9300000000133563'],
+          ['Mis en service le', '03/08/2023'],
+          ['Électricité', '3N~ 400 V, 50 Hz'],
+          ['Logiciel écran (IHM)', 'v1.2.18.0'],
+          ['Logiciel BSP GMC139', 'v1.2.18.0'],
+          ['Logiciel ES master / slave', 'v0.2.35 / v0.2.35']
+        ]
       }
     ]
   }
