@@ -40,6 +40,17 @@ const SOCIETES = [
           ['Puissance', '0,25 kW (0,76 A)'],
           ['Poids', '320 kg']
         ]
+      },
+      {
+        nom: 'Grand spirale', marque: 'VMI (Bertin)', modele: 'MAGECO 60', paysage: true,
+        photos: ['depannage/grand-spirale.jpg', 'depannage/grand-spirale-plaque.jpg'],
+        infos: [
+          ['Numéro de machine', '174698'],
+          ['Fabriqué le', '19/11/2014 (France)'],
+          ['Électricité', '400 V, 50 Hz'],
+          ['Puissance', '5,5 kW (13,8 A)'],
+          ['Protection', 'IP 54']
+        ]
       }
     ]
   }
@@ -111,7 +122,8 @@ const zoom = ref(null);
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .photo { padding: 0; border: 1px solid var(--bordure, #e0d6cc); border-radius: 14px; overflow: hidden; background: #fff; aspect-ratio: 3 / 4; }
 .photos.paysage { grid-template-columns: 1fr; }
-.photos.paysage .photo { aspect-ratio: 3 / 2; }
+.photos.paysage .photo { aspect-ratio: auto; display: flex; justify-content: center; }
+.photos.paysage .photo img { width: auto; max-width: 100%; height: auto; max-height: 360px; }
 .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 dl { margin: 14px 0 0; }
 dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordure, #eee4dc); font-size: 15px; }
