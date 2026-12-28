@@ -122,6 +122,17 @@ const SOCIETES = [
           ['Protection', 'IP 55, classe F'],
           ['Maxi', '70 °C, 10 bars']
         ]
+      },
+      {
+        nom: 'Fours ventilés', marque: 'Houno', modele: 'CPE 1.10 (Visual Cooking)', paysage: true,
+        photos: ['depannage/four-ventile.jpg', 'depannage/four-ventile-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '19 09 74147'],
+          ['Référence (Dia.)', '310000059.02'],
+          ['Électricité', '400 V 3N~, 50–60 Hz'],
+          ['Puissance', '18 kW'],
+          ["Pression d'eau", '2,5 à 6 bars']
+        ]
       }
     ]
   }
