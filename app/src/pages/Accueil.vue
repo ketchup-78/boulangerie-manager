@@ -10,6 +10,7 @@ const POSTES = [
   { lien: 'labo.html?atelier=boulangerie', e: '🍞', titre: 'Labo — Boulangerie', sous: 'Tâches, commandes à préparer, DLC' },
   { lien: 'labo.html?atelier=patisserie', e: '🧁', titre: 'Labo — Pâtisserie', sous: 'Tâches, commandes à préparer, DLC' },
   { lien: 'courses.html', e: '🛒', titre: 'Commandes fournisseurs', sous: 'Commandes fournisseurs (Métro, Moulin, Esnault, Le Fort)' },
+  { lien: 'depannage.html', e: '🔧', titre: 'Dépannage', sous: 'Panifour : appeler et références des machines' },
   { lien: 'couts.html', e: '💰', titre: 'Prix de revient', sous: 'Coût de production, marges et prix de vente conseillé', hugo: true }
 ].filter(p => !p.hugo || (getProfil()?.nom || '').trim().toLowerCase() === 'hugo');   // « Prix de revient » : visible seulement pour Hugo
 

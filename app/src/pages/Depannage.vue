@@ -1,0 +1,100 @@
+<!-- Dépannage : un onglet par société de dépannage (numéro à toucher pour appeler) et la fiche de chaque machine -->
+<script setup>
+import { ref, computed } from 'vue';
+import Icone from '@/components/Icone.vue';
+
+// Pour ajouter une machine : une entrée dans « machines » (photos dans le dossier depannage/)
+const SOCIETES = [
+  {
+    nom: 'PANIFOUR', tel: '01 60 86 41 00',
+    machines: [
+      {
+        nom: 'Diviseuse', marque: 'Marchand (groupe Bongard)', modele: 'Mercure 3 20 DIV. ADATT. 400/3/50',
+        photos: ['depannage/diviseuse.jpg', 'depannage/diviseuse-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '9300000000008538'],
+          ['Fabriquée en', 'octobre 2013'],
+          ['Électricité', '400 V tri + terre, 50 Hz'],
+          ['Puissance', '1,6 kW (3,50 A)'],
+          ['Poids', '200 kg']
+        ]
+      }
+    ]
+  }
+];
+
+const onglet = ref(0);
+const societe = computed(() => SOCIETES[onglet.value]);
+const lienTel = (t) => 'tel:+33' + t.replace(/\D/g, '').replace(/^0/, '');
+const ouverte = ref(null);
+const zoom = ref(null);
+</script>
+
+<template>
+  <div v-if="SOCIETES.length > 1" class="onglets" role="tablist">
+    <button v-for="(s, i) in SOCIETES" :key="s.nom" role="tab" :aria-selected="onglet === i" :class="{ on: onglet === i }" @click="onglet = i; ouverte = null">{{ s.nom }}</button>
+  </div>
+  <div v-else class="onglets" role="tablist"><button role="tab" aria-selected="true" class="on">{{ SOCIETES[0].nom }}</button></div>
+
+  <div class="card appel">
+    <div class="soc">{{ societe.nom }}</div>
+    <a class="bouton-appel" :href="lienTel(societe.tel)"><Icone e="📞" /> {{ societe.tel }}</a>
+    <p class="aide">Touche le numéro pour appeler. Garde la fiche de la machine ouverte : ils demandent souvent le modèle et le numéro de série.</p>
+  </div>
+
+  <h2 class="titre-machines">Machines</h2>
+  <div v-for="(m, i) in societe.machines" :key="m.nom" class="card machine" :class="{ ouverte: ouverte === i }">
+    <button class="entete-machine" :aria-expanded="ouverte === i" @click="ouverte = ouverte === i ? null : i">
+      <img :src="m.photos[0]" alt="" class="vignette">
+      <span class="txt"><b>{{ m.nom }}</b><small>{{ m.marque }}</small></span>
+      <span class="chevron" aria-hidden="true">›</span>
+    </button>
+    <div v-if="ouverte === i" class="detail">
+      <div class="photos">
+        <button v-for="p in m.photos" :key="p" class="photo" @click="zoom = p"><img :src="p" :alt="m.nom"></button>
+      </div>
+      <dl>
+        <div><dt>Modèle</dt><dd>{{ m.modele }}</dd></div>
+        <div v-for="[k, v] in m.infos" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
+      </dl>
+      <a class="bouton-appel petit" :href="lienTel(societe.tel)"><Icone e="📞" /> Appeler {{ societe.nom }} pour cette machine</a>
+    </div>
+  </div>
+
+  <div v-if="zoom" class="zoom" role="dialog" aria-modal="true" @click="zoom = null">
+    <img :src="zoom" alt="">
+    <span class="fermer">Touche pour fermer</span>
+  </div>
+</template>
+
+<style scoped>
+.onglets { display: flex; gap: 8px; margin: 4px 0 14px; overflow-x: auto; }
+.onglets button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--bordure, #e0d6cc); background: var(--surface, #fff); color: var(--texte, #241A14); font: 700 15px 'Inter', sans-serif; letter-spacing: .04em; }
+.onglets button.on { background: var(--sombre, #2A1D17); color: #fff; border-color: transparent; }
+.appel { text-align: center; padding: 22px 20px; }
+.appel .soc { font: 800 15px 'Inter', sans-serif; letter-spacing: .12em; color: var(--texte-2, #6B5B52); margin-bottom: 12px; }
+.bouton-appel { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60px; border-radius: 16px; background: #2E7D32; color: #fff; font: 800 24px 'Inter', sans-serif; text-decoration: none; letter-spacing: .02em; }
+.bouton-appel:active { transform: scale(.98); }
+.bouton-appel.petit { font-size: 16px; min-height: 50px; margin-top: 14px; }
+.appel .aide { margin: 12px 0 0; font-size: 14px; color: var(--texte-2, #6B5B52); line-height: 1.4; }
+.titre-machines { margin: 22px 4px 10px; }
+.machine { padding: 0; overflow: hidden; }
+.entete-machine { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: none; background: none; color: inherit; text-align: left; min-height: 76px; }
+.vignette { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; background: #fff; flex: none; }
+.txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 18px; }
+.txt small { font-size: 14px; color: var(--texte-2, #6B5B52); }
+.chevron { font-size: 28px; color: var(--texte-2, #6B5B52); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.ouverte .chevron { transform: rotate(90deg); }
+.detail { padding: 0 16px 16px; }
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photo { padding: 0; border: 1px solid var(--bordure, #e0d6cc); border-radius: 14px; overflow: hidden; background: #fff; aspect-ratio: 3 / 4; }
+.photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+dl { margin: 14px 0 0; }
+dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordure, #eee4dc); font-size: 15px; }
+dt { color: var(--texte-2, #6B5B52); }
+dd { margin: 0; font-weight: 600; text-align: right; }
+.zoom { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.zoom img { max-width: 100%; max-height: 85vh; object-fit: contain; border-radius: 10px; background: #fff; }
+.zoom .fermer { color: #fff; opacity: .7; margin-top: 14px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
+</style>
