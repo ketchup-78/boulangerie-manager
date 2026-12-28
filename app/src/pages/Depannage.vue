@@ -62,6 +62,15 @@ const SOCIETES = [
           ['Puissance', '1,60 kW (4,50 A)'],
           ['Poids', '220 kg']
         ]
+      },
+      {
+        nom: 'Axe oblique', marque: 'Phebus (Vendée Mécanique)', modele: 'Phebus 2000, type 2280S', paysage: true,
+        photos: ['depannage/axe-oblique.jpg', 'depannage/axe-oblique-plaque.jpg'],
+        infos: [
+          ['Numéro', '89292'],
+          ['Année', '1983'],
+          ['Fabricant', 'Vendée Mécanique, Montaigu (France)']
+        ]
       }
     ]
   }
