@@ -31,15 +31,14 @@ const SOCIETES = [
         ]
       },
       {
-        nom: 'Repose-pâton', marque: 'Bongard', modele: 'AF 600 / 2 (armoire de fermentation)', paysage: true,
-        photos: ['depannage/repose-paton.jpg', 'depannage/repose-paton-plaque.jpg'],
+        nom: 'Repose-pâton', marque: 'Bongard', modele: 'RP4 démonté 400/3/50', paysage: true,
+        photos: ['depannage/repose-paton.jpg', 'depannage/repose-paton-plaque.jpg?v=2'],
         infos: [
-          ['Numéro de série', '9300000000087645'],
-          ['Fabriqué en', 'mars 2017'],
-          ['Électricité', '400 V tri + neutre + terre, 50 Hz'],
-          ['Puissance', '3,0 kW (4,5 A)'],
-          ['Volume utile', '600 L'],
-          ['Poids', '285 kg']
+          ['Numéro de série', '9300000000068889'],
+          ['Fabriqué en', 'juillet 2018 (France)'],
+          ['Électricité', '400 V tri + neutre + terre, 50–60 Hz'],
+          ['Puissance', '0,25 kW (0,76 A)'],
+          ['Poids', '320 kg']
         ]
       }
     ]
