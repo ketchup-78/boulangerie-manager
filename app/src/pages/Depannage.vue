@@ -18,6 +18,17 @@ const SOCIETES = [
           ['Puissance', '1,6 kW (3,50 A)'],
           ['Poids', '200 kg']
         ]
+      },
+      {
+        nom: 'Façonneuse', marque: 'Bongard', modele: 'Major Manu Evo wool 400/3/50', paysage: true,
+        photos: ['depannage/faconneuse.jpg', 'depannage/faconneuse-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '9300000000068439'],
+          ['Fabriquée en', 'juillet 2018 (Italie)'],
+          ['Électricité', '400 V tri + neutre + terre, 50 Hz'],
+          ['Puissance', '0,55 kW (2,00 A)'],
+          ['Poids', '164 kg']
+        ]
       }
     ]
   }
@@ -50,7 +61,7 @@ const zoom = ref(null);
       <span class="chevron" aria-hidden="true">›</span>
     </button>
     <div v-if="ouverte === i" class="detail">
-      <div class="photos">
+      <div class="photos" :class="{ paysage: m.paysage }">
         <button v-for="p in m.photos" :key="p" class="photo" @click="zoom = p"><img :src="p" :alt="m.nom"></button>
       </div>
       <dl>
@@ -80,7 +91,7 @@ const zoom = ref(null);
 .titre-machines { margin: 22px 4px 10px; }
 .machine { padding: 0; overflow: hidden; }
 .entete-machine { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: none; background: none; color: inherit; text-align: left; min-height: 76px; }
-.vignette { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; background: #fff; flex: none; }
+.vignette { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; background: #fff; flex: none; }
 .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 18px; }
 .txt small { font-size: 14px; color: var(--texte-2, #6B5B52); }
 .chevron { font-size: 28px; color: var(--texte-2, #6B5B52); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
@@ -88,6 +99,8 @@ const zoom = ref(null);
 .detail { padding: 0 16px 16px; }
 .photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .photo { padding: 0; border: 1px solid var(--bordure, #e0d6cc); border-radius: 14px; overflow: hidden; background: #fff; aspect-ratio: 3 / 4; }
+.photos.paysage { grid-template-columns: 1fr; }
+.photos.paysage .photo { aspect-ratio: 3 / 2; }
 .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 dl { margin: 14px 0 0; }
 dl div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordure, #eee4dc); font-size: 15px; }
