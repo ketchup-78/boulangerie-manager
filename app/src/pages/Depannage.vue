@@ -146,6 +146,10 @@ const SOCIETES = [
         ]
       }
     ]
+  },
+  {
+    nom: 'RAV FROID', tel: '06 11 25 28 50', metier: 'Technicien froid',
+    machines: []
   }
 ];
 
@@ -163,12 +167,13 @@ const zoom = ref(null);
   <div v-else class="onglets" role="tablist"><button role="tab" aria-selected="true" class="on">{{ SOCIETES[0].nom }}</button></div>
 
   <div class="card appel">
-    <div class="soc">{{ societe.nom }}</div>
+    <div class="soc">{{ societe.nom }}<span v-if="societe.metier"> · {{ societe.metier }}</span></div>
     <a class="bouton-appel" :href="lienTel(societe.tel)"><Icone e="📞" /> {{ societe.tel }}</a>
     <p class="aide">Touche le numéro pour appeler. Garde la fiche de la machine ouverte : ils demandent souvent le modèle et le numéro de série.</p>
   </div>
 
   <h2 class="titre-machines">Machines</h2>
+  <p v-if="!societe.machines.length" class="vide-machines">Pas encore de machine dans cet onglet.</p>
   <div v-for="(m, i) in societe.machines" :key="m.nom" class="card machine" :class="{ ouverte: ouverte === i }">
     <button class="entete-machine" :aria-expanded="ouverte === i" @click="ouverte = ouverte === i ? null : i">
       <img :src="m.photos[0]" alt="" class="vignette">
@@ -203,6 +208,7 @@ const zoom = ref(null);
 .bouton-appel:active { transform: scale(.98); }
 .bouton-appel.petit { font-size: 16px; min-height: 50px; margin-top: 14px; }
 .appel .aide { margin: 12px 0 0; font-size: 14px; color: var(--texte-2, #6B5B52); line-height: 1.4; }
+.vide-machines { margin: 0 4px; color: var(--texte-2, #6B5B52); font-size: 15px; }
 .titre-machines { margin: 22px 4px 10px; }
 .machine { padding: 0; overflow: hidden; }
 .entete-machine { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: none; background: none; color: inherit; text-align: left; min-height: 76px; }
