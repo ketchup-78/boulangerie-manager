@@ -51,6 +51,17 @@ const SOCIETES = [
           ['Puissance', '5,5 kW (13,8 A)'],
           ['Protection', 'IP 54']
         ]
+      },
+      {
+        nom: 'Petit spirale', marque: 'Bongard', modele: 'Spiral Evo 50 E (SPIRAL EVO 50 E IId 400/3/50)', paysage: true,
+        photos: ['depannage/petit-spirale.jpg', 'depannage/petit-spirale-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '9300000000088731'],
+          ['Fabriqué en', 'février 2020 (Italie)'],
+          ['Électricité', '400 V tri + terre, 50 Hz'],
+          ['Puissance', '1,60 kW (4,50 A)'],
+          ['Poids', '220 kg']
+        ]
       }
     ]
   }
