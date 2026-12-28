@@ -96,6 +96,19 @@ const SOCIETES = [
           ['Électricité', '240 V mono + terre, 50 Hz'],
           ['Puissance maxi', '0,703 kW (4 A)']
         ]
+      },
+      {
+        nom: "Doseur d'eau programmable", marque: 'Sorema', modele: 'VBDDOS-653130+SP (DMT-PROG15-35-3V 50 Hz + SP)', paysage: true,
+        photos: ['depannage/doseur.jpg', 'depannage/doseur-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '21-07-D00247'],
+          ['Année', '2021 (France)'],
+          ['Températures', 'de 1 °C à 60 °C'],
+          ['Pression', '3 bars'],
+          ['Débit d’eau', '2,1 m³/h'],
+          ['Électricité', '240 V mono + terre, 50 Hz'],
+          ['Puissance maxi', '0,06 kW (0,3 A)']
+        ]
       }
     ]
   }
