@@ -149,6 +149,14 @@ const SOCIETES = [
           ['Protection', 'IP 55, classe F'],
           ['Maxi', '70 °C, 10 bars']
         ]
+      },
+      {
+        nom: 'Chambre froide boulangerie', marque: 'Régulation Cooleo', modele: 'Coffret universel CCUT-BM-6A', paysage: true,
+        photos: ['depannage/chambre-froide-boulangerie.jpg', 'depannage/chambre-froide-boulangerie-coffret.jpg'],
+        infos: [
+          ['Où', 'Labo boulangerie'],
+          ['Régulation', 'Coffret Cooleo (au-dessus de la porte)']
+        ]
       }
     ]
   }
