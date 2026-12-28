@@ -124,7 +124,7 @@ const SOCIETES = [
         ]
       },
       {
-        nom: 'Fours ventilés', marque: 'Houno', modele: 'CPE 1.10 (Visual Cooking)', paysage: true,
+        nom: 'Four ventilé Houno', marque: 'Houno', modele: 'CPE 1.10 (Visual Cooking)', paysage: true,
         photos: ['depannage/four-ventile.jpg', 'depannage/four-ventile-plaque.jpg'],
         infos: [
           ['Numéro de série', '19 09 74147'],
@@ -132,6 +132,17 @@ const SOCIETES = [
           ['Électricité', '400 V 3N~, 50–60 Hz'],
           ['Puissance', '18 kW'],
           ["Pression d'eau", '2,5 à 6 bars']
+        ]
+      },
+      {
+        nom: 'Four ventilé Krystal', marque: 'Bongard', modele: 'Krystal 46.10 (four à convection)', paysage: true,
+        photos: ['depannage/four-krystal.jpg', 'depannage/four-krystal-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '9300000000060327'],
+          ['Fabriqué en', 'janvier 2017 (France)'],
+          ['Électricité', '400 V tri + neutre + terre, 50–60 Hz'],
+          ['Puissance', '18,6 kW (27,7 A)'],
+          ['Poids', '220 kg']
         ]
       }
     ]
