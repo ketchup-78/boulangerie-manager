@@ -83,6 +83,19 @@ const SOCIETES = [
           ['Logiciel BSP GMC139', 'v1.2.18.0'],
           ['Logiciel ES master / slave', 'v0.2.35 / v0.2.35']
         ]
+      },
+      {
+        nom: "Refroidisseur d'eau", marque: 'Sorema (Materbon)', modele: 'Optimum 360 - V003', paysage: true,
+        photos: ['depannage/refroidisseur.jpg', 'depannage/refroidisseur-plaque.jpg'],
+        infos: [
+          ['Numéro de série', '10-08-R0446'],
+          ['Année', '2010'],
+          ['Volume de la cuve', '135 L'],
+          ['Gaz réfrigérant', 'R404A (0,38 kg)'],
+          ['Compresseur', '3/8 CV'],
+          ['Électricité', '240 V mono + terre, 50 Hz'],
+          ['Puissance maxi', '0,703 kW (4 A)']
+        ]
       }
     ]
   }
