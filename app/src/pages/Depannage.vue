@@ -159,6 +159,10 @@ const SOCIETES = [
         ]
       }
     ]
+  },
+  {
+    nom: 'PIERRE', tel: '06 51 24 24 31', metier: 'Électricien',
+    machines: []
   }
 ];
 
