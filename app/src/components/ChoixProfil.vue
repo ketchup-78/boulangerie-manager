@@ -5,6 +5,8 @@ import { db } from '@/lib/supabase.js';
 
 const props = defineProps({ service: String });
 const emit = defineEmits(['choisi']);
+// Petit rappel affiché sous la case du code, pour certains profils
+const INDICES = { guillaume: 'Code de la carte Métro' };
 
 const employes = ref(null);
 const erreur = ref('');
@@ -57,6 +59,7 @@ function validerPin() {
     <div class="boite-pin">
       <h2>Code de {{ pinPour.nom }}</h2>
       <input id="saisie-pin" ref="champPin" v-model="pin" type="password" inputmode="numeric" maxlength="6" @keydown.enter="validerPin">
+      <p v-if="INDICES[(pinPour.nom || '').trim().toLowerCase()]" class="indice-pin">{{ INDICES[(pinPour.nom || '').trim().toLowerCase()] }}</p>
       <p id="erreur-pin">{{ erreurPin }}</p>
       <button id="btn-valider-pin" @click="validerPin">Valider</button>
       <button id="btn-annuler-pin" @click="pinPour = null">Annuler</button>
@@ -80,6 +83,7 @@ function validerPin() {
 .vide-profil .petit { font-size: 14px; }
 #overlay-pin { position: fixed; inset: 0; background: rgba(36,26,20,.7); display: flex; align-items: center; justify-content: center; z-index: 10001; padding: 20px; }
 .boite-pin { background: var(--surface, #fff); border-radius: 18px; padding: 28px; max-width: 320px; width: 100%; text-align: center; }
+.indice-pin { margin: 8px 0 0; text-align: center; font-size: 15px; color: var(--texte-2, #6B5B52); }
 #saisie-pin { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--bordure, #ddd); font-size: 22px; text-align: center; letter-spacing: 6px; }
 #erreur-pin { color: var(--rouge-texte, #B00020); font-size: 13px; height: 16px; margin: 8px 0 0; }
 #btn-valider-pin { width: 100%; border: none; background: #D81B7B; color: #fff; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; margin-top: 10px; }
