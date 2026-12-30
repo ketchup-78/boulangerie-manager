@@ -26,8 +26,32 @@ async function recharger() {
 }
 defineExpose({ recharger });
 
-// Glisser une tâche vers la gauche → « Supprimer » (le chef seulement), avec « Annuler » dans la bulle
-const { vGlisse, fermerOuverte } = creerGlisse();
+// Glisser une tâche vers la gauche → « Attribuer » et « Supprimer » (le chef seulement), avec « Annuler » dans la bulle
+const { vGlisse, fermerOuverte } = creerGlisse(220);
+
+// Attribuer : choisir quelqu'un de l'atelier, ou tout le monde
+const aAttribuer = ref(null);
+const equipe = ref([]);
+async function ouvrirAttribuer(t) {
+  fermerOuverte();
+  aAttribuer.value = t;
+  if (!equipe.value.length) {
+    const { data } = await db().from('employes').select('nom').eq('service', props.atelier || 'boulangerie').order('nom');
+    equipe.value = (data || []).map(e => e.nom);
+  }
+}
+async function attribuer(nom) {
+  const t = aAttribuer.value; aAttribuer.value = null;
+  if (!t || (t.assigne_a || null) === nom) return;
+  const avant = t.assigne_a || null;
+  const { error } = await db().from('taches').update({ assigne_a: nom }).eq('id', t.id);
+  if (error) { toastErreur('Erreur : ' + error.message); return; }
+  recharger();
+  toastOk(nom ? 'Tâche attribuée à ' + nom + '.' : 'Tâche pour tout le monde.', 'Annuler', async () => {
+    await db().from('taches').update({ assigne_a: avant }).eq('id', t.id);
+    recharger();
+  });
+}
 async function supprimer(t) {
   fermerOuverte();
   const { error } = await db().from('taches').delete().eq('id', t.id);
@@ -85,6 +109,7 @@ onUnmounted(() => {
       <template v-for="(groupe, g) in [etat.aFaire, etat.faites]" :key="g">
         <div v-if="g === 1 && groupe.length" class="titre-faites">Fait aujourd'hui</div>
         <div v-for="t in groupe" :key="t.id" class="ligne-tache" :class="{ glisse: supprimable, 'ligne-faite': t.fait }">
+        <button v-if="supprimable" class="att-ligne" tabindex="-1" @click="ouvrirAttribuer(t)">Attribuer</button>
         <button v-if="supprimable" class="sup-ligne" tabindex="-1" @click="supprimer(t)">Supprimer</button>
         <div v-glisse="supprimable" class="tache" :class="{ faite: t.fait }">
           <button class="coche" :aria-label="t.fait ? 'Décocher' : 'Marquer comme faite'" @click="cocher(t)">
@@ -102,6 +127,17 @@ onUnmounted(() => {
       </template>
     </template>
   </div>
+  <Teleport to="body">
+    <div v-if="aAttribuer" class="voile-att" role="dialog" aria-modal="true" aria-label="Attribuer la tâche" @click.self="aAttribuer = null">
+      <div class="fenetre-att">
+        <h3>Attribuer à…</h3>
+        <p class="quoi">{{ aAttribuer.description }}</p>
+        <button class="choix" :class="{ actuel: !aAttribuer.assigne_a }" @click="attribuer(null)">Tout le monde</button>
+        <button v-for="n in equipe" :key="n" class="choix" :class="{ actuel: aAttribuer.assigne_a === n }" @click="attribuer(n)">{{ n }}</button>
+        <button class="fermer-att" @click="aAttribuer = null">Annuler</button>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style>
@@ -114,6 +150,17 @@ onUnmounted(() => {
 .ligne-tache.glisse > .tache.tire { transition: none; }
 .ligne-tache.ligne-faite { border-radius: 14px; margin: 6px 0; }
 .ligne-tache.ligne-faite > .tache.faite { margin: 0; }
+.ligne-tache .att-ligne { position: absolute; right: 110px; top: 0; bottom: 0; width: 110px; border: none; background: #1565C0; color: #fff; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
+.ligne-tache:not(:has(> .tache.tire, > .tache[data-ouvert="1"])) .att-ligne { visibility: hidden; transition: visibility 0s .25s; }
+.voile-att { position: fixed; inset: 0; z-index: 1000; background: rgba(20,12,8,.5); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+.fenetre-att { width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto; background: var(--surface, #fff); color: var(--texte, #241A14); border-radius: 22px; padding: 18px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: monte-att .3s cubic-bezier(.2,.8,.2,1); }
+.fenetre-att h3 { margin: 0 0 4px; font-size: 20px; }
+.fenetre-att .quoi { margin: 0 0 12px; font-size: 14px; color: var(--texte-2, #6B5B52); }
+.fenetre-att .choix { display: block; width: 100%; min-height: 50px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--bordure, #e0d6cc); background: var(--surface, #fff); color: inherit; font: 600 17px 'Inter', sans-serif; text-align: left; padding: 0 16px; }
+.fenetre-att .choix.actuel { border: 2px solid var(--accent, #D81B78); background: var(--rose-clair, #FCE4EF); }
+.fenetre-att .fermer-att { width: 100%; min-height: 48px; border: none; background: none; color: var(--texte-2, #6B5B52); font-size: 16px; }
+@keyframes monte-att { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fenetre-att { animation: none; } }
 .ligne-tache .sup-ligne { position: absolute; right: 0; top: 0; bottom: 0; width: 110px; border: none; background: #C62828; color: #fff; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
 .ligne-tache:not(:has(> .tache.tire, > .tache[data-ouvert="1"])) .sup-ligne { visibility: hidden; transition: visibility 0s .25s; }
 @media (prefers-reduced-motion: reduce) { .ligne-tache.glisse > .tache { transition: none; } }

@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-B5Qt9EMX.js";import{h as o}from"./vue-B0fYLKZE.js";import"./commun-DbH8gQ39.js";import{_ as m}from"./CommandeClient-wDlU5cDa.js";o(m,{boutique:"casino"}).mount("#app");
