@@ -23,12 +23,14 @@ const kgBase = computed(() => Math.round(m.value.baseG / m.value.gParUnite * 100
 // « Fiche de base : 2 bacs (14 kg de pâte) · 40 pains »
 const sousTitre = computed(() => {
   const mm = m.value, base = mm.baseG, k = kgBase.value;
-  return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)' : fmtN(base / 1000, 2) + ' kg de ' + mm.quoi)
+  return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)'
+    : mm.pots ? fmtN(k, 2) + ' pot' + (k > 1 ? 's' : '') + ' de ' + mm.gParUnite + ' g (' + fmtG(base) + ')'
+    : fmtN(base / 1000, 2) + ' kg de ' + mm.quoi)
     + (mm.secNb ? ' · ' + fmtN(Math.round(mm.secNb * 10) / 10, 1) + ' ' + mm.secNom : '');
 });
 // Pour « Mettre en tâche » : la quantité de la case principale, et les pains/bacs en plus
 const qteTache = computed(() => facteur.value === null ? '' : kgTexte.value.trim());
-const quoiTache = computed(() => m.value.bacs ? 'bacs' : 'kg de ' + m.value.quoi);
+const quoiTache = computed(() => m.value.bacs ? 'bacs' : m.value.pots ? m.value.quoi : 'kg de ' + m.value.quoi);
 const piecesTache = computed(() => facteur.value !== null && m.value.secNb && !m.value.bacs && nbTexte.value.trim() ? nbTexte.value.trim() + ' ' + m.value.secNom : '');
 const ficheEnDonne = computed(() => fmtN(Math.round(m.value.secNb * 10) / 10, 1));
 
@@ -170,7 +172,7 @@ onMounted(() => {
       <p v-if="!resultat" class="empty">Tape un nombre.</p>
       <template v-else>
         <div v-for="(l, i) in resultat.lignes" :key="i" class="ingr"><span>{{ l.nom }}</span><span class="q">{{ l.aff }}<small v-if="l.kg">{{ l.kg }}</small></span></div>
-        <div class="total-ligne"><span>Total pâte</span><span>{{ resultat.total }}</span></div>
+        <div class="total-ligne"><span>{{ m.pots ? "Total" : "Total pâte" }}</span><span>{{ resultat.total }}</span></div>
       </template>
     </div>
   </div>

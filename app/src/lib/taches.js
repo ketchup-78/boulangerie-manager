@@ -40,10 +40,10 @@ export function recettesDansTexte(texte) {
 
 // « 10 kg », « 4 bacs », « 20 pains » → { q: '10', u: 'kg' }
 export function quantiteDansTexte(texte) {
-  const m = String(texte).match(/(\d+(?:[.,]\d+)?)\s*(kg|kilos?|bacs?|pains?)\b/i);
+  const m = String(texte).match(/(\d+(?:[.,]\d+)?)\s*(kg|kilos?|bacs?|pains?|pots?)\b/i);
   if (!m) return null;
   const u = m[2].toLowerCase();
-  return { q: m[1].replace(',', '.'), u: u.startsWith('k') ? 'kg' : u.startsWith('b') ? 'bacs' : 'pains' };
+  return { q: m[1].replace(',', '.'), u: u.startsWith('k') ? 'kg' : u.startsWith('b') ? 'bacs' : u.startsWith('po') ? 'pots' : 'pains' };
 }
 
 // Lien vers la recette d'une tâche, ouverte à la bonne quantité
