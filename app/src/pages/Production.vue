@@ -212,7 +212,7 @@ async function basculerDocument() {
 // Pains en kg : le total en pièces d'après la recette, les kilos entre parenthèses (« 16 pièces (3,91 kg) »)
 function texteQuantite(p, q) {
   const poids = poidsPieceParProduit.value[p.nom];
-  if (p.unite !== 'kg' || !poids || !(q > 0)) return q + ' ' + p.unite;
+  if (p.unite !== 'kg' || !poids || !(q > 0)) return String(q).replace('.', ',') + ' ' + p.unite;
   const n = Math.round(q * 1000 / poids);
   return n + ' pièce' + (n > 1 ? 's' : '') + ' (' + String(q).replace('.', ',') + ' kg)';
 }
@@ -234,7 +234,13 @@ const FICHES_SPECIALES = [
     { date: '2026-12-24' }
   ],
   // Ajoutés à la main par le chef (en pièces)
-  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] }
+  ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] },
+  { titre: 'Jeudi 31 décembre 2026', jours: [
+    { date: '2026-12-30', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) }   // la veille : les spéciaux seulement
+  ],
+  // Spéciaux du 30 faits en tâche mais sans ligne dans la fiche, plus les ajouts du chef
+  ajouts: [{ nom: 'Viking de Noël', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 16 }, { nom: 'Seigle figue', pieces: 36 }, { nom: 'Seigle noix', pieces: 20 },
+           { nom: 'Bûcheron', kg: 20 }, { nom: 'Breton', kg: 2 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
@@ -270,7 +276,7 @@ async function ouvrirFicheSpeciale(f) {
     } else if (p && p.unite === 'pièce') {
       const e = (parProduit[p.nom] = parProduit[p.nom] || { total: 0, parJour: {} });
       e.total += a.pieces; e.ajout = a.pieces;
-    } else lignesEnPlus.push({ nom: a.nom, texte: a.pieces + ' pièces', detail: 'ajouté à la main' });
+    } else lignesEnPlus.push({ nom: a.nom, texte: a.kg ? String(a.kg).replace('.', ',') + ' kg' : a.pieces + ' pièces', detail: 'ajouté à la main' });
   });
   ficheSpe.value = {
     titre: f.titre,
