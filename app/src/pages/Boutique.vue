@@ -134,6 +134,12 @@ onMounted(async () => {
 
   <CommandesAVenir ref="commandes" />
 
+  <!-- Lola (vendeuse) : accès à ses recettes perso, onglet Privé de la page Recettes -->
+  <a v-if="(props.profil?.nom || '').trim().toLowerCase() === 'lola'" class="card lien-prive" href="recettes.html?atelier=boulangerie&onglet=prive">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span><b>Mes recettes perso</b><small>Privé : seulement Hugo et toi</small></span>
+  </a>
+
   <div style="display:flex; gap:10px; margin-bottom:16px;">
     <button class="raccourci" @click="messageOuvert = true">
       <span style="font-size:24px;" v-html="iconeSvg('💬')"></span>
@@ -165,6 +171,9 @@ onMounted(async () => {
 </template>
 
 <style>
+.lien-prive { display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; color: var(--texte, #241A14); margin-bottom: 16px; }
+.lien-prive span { display: flex; flex-direction: column; }
+.lien-prive small { color: var(--texte-2, #6B5B52); font-size: 14px; }
 /* Styles repris de l'ancienne page boutique.html */
 :root { --success: #16803C; }
 header { background: var(--sombre, var(--sombre, var(--ink))); color: #fff; padding: 22px 20px; display: flex; align-items: center; justify-content: space-between; }

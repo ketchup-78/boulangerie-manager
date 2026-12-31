@@ -5,6 +5,7 @@ import { unSeulAppui } from '@/lib/unSeulAppui.js';
 import { ref, reactive, computed, nextTick, onMounted, watch } from 'vue';
 import { db, sansAccent } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
+import { toastOk } from '@/lib/notif.js';
 import { nombreSaisi, nettoyerNomFichier } from './recettes/calcul.js';
 import ChoixMoules from './recettes/ChoixMoules.vue';
 import Calculateur from './recettes/Calculateur.vue';
@@ -14,6 +15,22 @@ import Roulette from './recettes/Roulette.vue';
 const props = defineProps({ profil: Object, atelier: String });
 const atelier = props.atelier;
 const estChef = props.profil.role === 'chef';
+// Onglet « Privé » : recettes perso de Hugo et de Lola (la vendeuse, pas Lola l'apprentie)
+const estPrive = ['hugo', 'lola'].includes((props.profil.nom || '').trim().toLowerCase());
+const peutAjouter = estChef || estPrive;
+const onglet = ref(estPrive && new URLSearchParams(location.search).get('onglet') === 'prive' ? 'prive' : 'atelier');   // 'atelier' ou 'prive'
+const recettesPrivees = ref([]);
+const toutes = computed(() => toutesRecettes.value.concat(recettesPrivees.value));
+// Menu « … » : ajouter une recette, roulette
+const menuOuvert = ref(false);
+const voirAjout = ref(false);
+const voirRoulette = ref(false);
+const ajoutPrive = ref(false);
+function ouvrirAjout() {
+  voirAjout.value = true; menuOuvert.value = false;
+  nextTick(() => document.getElementById('card-ajout-recette')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}   // case « Recette privée » du formulaire d'ajout
+watch(onglet, o => { ajoutPrive.value = o === 'prive'; });
 
 // ---------- Liste des recettes ----------
 const toutesRecettes = ref([]);
@@ -26,19 +43,25 @@ async function chargerRecettes() {
     .from('recettes')
     .select('*')
     .eq('atelier', atelier)
+    .eq('prive', false)
     .order('nom', { ascending: true });
   if (error) { erreurListe.value = error.message; return; }
   toutesRecettes.value = data || [];
+  if (estPrive) {
+    const { data: privees } = await db().from('recettes').select('*').eq('prive', true).order('nom', { ascending: true });
+    recettesPrivees.value = privees || [];
+  }
   afficherRecettes();
   ouvrirDepuisLien();
 }
 function afficherRecettes() { listePrete.value = true; erreurListe.value = ''; }
 
 const filtre = computed(() => sansAccent(recherche.value.trim()));
-const liste = computed(() => toutesRecettes.value.filter(r => !filtre.value || sansAccent(r.nom).includes(filtre.value)).sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom))));
+const base = computed(() => onglet.value === 'prive' ? recettesPrivees.value : toutesRecettes.value);
+const liste = computed(() => base.value.filter(r => !filtre.value || sansAccent(r.nom).includes(filtre.value)).sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom))));
 // Une lettre au-dessus de chaque groupe (A, B, C…)
 // Glisser pour supprimer : toute mise à jour de la liste referme la ligne ouverte
-const { vGlisse, fermerOuverte } = creerGlisse();
+const { vGlisse, fermerOuverte } = creerGlisse(estChef && estPrive ? 220 : 110);
 watch(liste, fermerOuverte);
 
 const listeAvecLettres = computed(() => {
@@ -51,13 +74,13 @@ const listeAvecLettres = computed(() => {
   });
 });
 const compte = computed(() => {
-  const n = toutesRecettes.value.length;
+  const n = base.value.length;
   if (!listePrete.value || !n) return '';
   return filtre.value ? liste.value.length + ' sur ' + n + ' recettes' : n + ' recette' + (n > 1 ? 's' : '');
 });
 
 // Carte du chef : combien de recettes ont déjà leur calcul
-const avecPdf = computed(() => toutesRecettes.value.filter(r => r.pdf_url));
+const avecPdf = computed(() => toutes.value.filter(r => r.pdf_url));
 const prets = computed(() => avecPdf.value.filter(r => r.calcul).length);
 const reste = computed(() => avecPdf.value.length - prets.value);
 
@@ -69,8 +92,9 @@ function ouvrirDepuisLien() {
   const id = p.get('ouvrir');
   if (!id) return;
   lienDejaOuvert = true;
-  const r = toutesRecettes.value.find(x => x.id === id);
+  const r = toutes.value.find(x => x.id === id);
   if (!r) return;
+  if (r.prive) onglet.value = 'prive';
   if (!r.calcul) { if (r.pdf_url) voirPdf(r.pdf_url); return; }
   const q = nombreSaisi(p.get('q') || '');
   ouvrirCalculateur(r, q === null ? null : { q, u: p.get('u') });
@@ -82,7 +106,7 @@ function voirPdf(url) {
   if (!w) window.location.href = url;
 }
 function ouvrirLigne(id) {
-  const r = toutesRecettes.value.find(x => x.id === id);
+  const r = toutes.value.find(x => x.id === id);
   if (!r) return;
   if (r.calcul) ouvrirCalculateur(r); else if (r.pdf_url) voirPdf(r.pdf_url);
 }
@@ -96,11 +120,21 @@ function toastRecette(t) {
 }
 
 // ---------- Suppression (recette ou moule) : panneau du bas ----------
-const sup = reactive({ affiche: false, on: false, titre: '', texte: 'La recette et son PDF seront supprimés pour de bon.' });
+const sup = reactive({ affiche: false, on: false, titre: '', texte: 'La recette et son PDF seront supprimés pour de bon.', coche: false });
 let aSupprimer = null;
 function ouvrirFeuilleSup() {
+  sup.coche = false;
   sup.affiche = true;
   requestAnimationFrame(() => { sup.on = true; });
+}
+// Glisser → « Privé » : range la recette dans l'onglet Privé (ou la remet dans l'atelier)
+async function basculerPrive(r) {
+  fermerOuverte();
+  const prive = !r.prive;
+  const { error } = await db().from('recettes').update({ prive }).eq('id', r.id);
+  if (error) { toastRecette('Erreur : ' + error.message); return; }
+  await chargerRecettes();
+  toastOk(prive ? '« ' + r.nom + ' » est rangée dans Privé.' : '« ' + r.nom + ' » est remise dans les recettes de l’atelier.');
 }
 function supprimerRecette(id, nom, pdfUrl) {
   if (props.profil.role !== 'chef') return;
@@ -115,7 +149,7 @@ function fermerSup() {
   aSupprimer = null;
 }
 async function confirmerSup() {
-  if (!aSupprimer) return;
+  if (!aSupprimer || !sup.coche) return;
   if (aSupprimer.moule) { const id = aSupprimer.moule; fermerSup(); return confirmerSupMoule(id); }
   const { id, pdfUrl } = aSupprimer;
   fermerSup();
@@ -173,13 +207,13 @@ const posFile = ref(0);
 let editeur = null;
 const enteteFile = computed(() => 'Recette ' + (posFile.value + 1) + ' sur ' + fileLecture.value.length);
 function demarrerFile() {
-  fileLecture.value = toutesRecettes.value.filter(r => r.pdf_url && !r.calcul).map(r => r.id);
+  fileLecture.value = toutes.value.filter(r => r.pdf_url && !r.calcul).map(r => r.id);
   posFile.value = 0;
   suivante();
 }
 function suivante() {
   if (posFile.value >= fileLecture.value.length) { fermerPanneau(); toastRecette('Terminé.'); toast.couleur = '#2E7D32'; return; }
-  lireEtVerifier(toutesRecettes.value.find(r => r.id === fileLecture.value[posFile.value]));
+  lireEtVerifier(toutes.value.find(r => r.id === fileLecture.value[posFile.value]));
 }
 function passer() { posFile.value++; suivante(); }
 function blobVers64(b) { return new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = () => rej(new Error('Fichier illisible')); f.readAsDataURL(b); }); }
@@ -231,7 +265,7 @@ async function lireEtVerifier(r) {
     ouvrirPanneau({ type: 'lecture', r, etat: 'erreur', erreur: e.message });
   }
 }
-function reessayer(r) { lireEtVerifier(toutesRecettes.value.find(x => x.id === r.id)); }
+function reessayer(r) { lireEtVerifier(toutes.value.find(x => x.id === r.id)); }
 function corrigerCalcul() { editeur = null; ouvrirEditeur(recetteCalc, JSON.parse(JSON.stringify(recetteCalc.calcul)), false); }
 function ouvrirEditeur(r, calcul, enFile) {
   editeur = reactive({ r, calcul, enFile, moule_id: r.moule_id || null });
@@ -309,10 +343,11 @@ const ajoutEnCours = ref(false);
 const msgRecette = reactive({ texte: '', couleur: '' });
 function messageRecette(t, bon) { msgRecette.texte = t; msgRecette.couleur = bon ? '#2E7D32' : '#B00020'; }
 const ajouterRecette = unSeulAppui(async function() {
-  if (props.profil.role !== 'chef') {
+  if (!peutAjouter) {
     messageRecette('Seul le chef peut ajouter une recette.', false);
     return;
   }
+  const prive = !estChef || ajoutPrive.value;   // Lola n'ajoute que des recettes privées
   const nom = nomRecette.value.trim();
   const fichier = champPdfRecette.value.files[0];
   if (!nom) { messageRecette('Merci de donner un nom à la recette.', false); return; }
@@ -332,12 +367,13 @@ const ajouterRecette = unSeulAppui(async function() {
   }
 
   const { error } = await db().from('recettes').insert([
-    { nom, atelier, pdf_url, moule_id: mouleAjout.value || null }
+    { nom, atelier, pdf_url, moule_id: mouleAjout.value || null, prive }
   ]);
   ajoutEnCours.value = false;
   if (error) { messageRecette('Erreur : ' + error.message, false); return; }
 
-  messageRecette('Recette ajoutée.', true);
+  messageRecette(prive ? 'Recette ajoutée dans Privé.' : 'Recette ajoutée.', true);
+  if (prive) onglet.value = 'prive';
   nomRecette.value = '';
   champPdfRecette.value.value = '';
   mouleAjout.value = null;
@@ -355,7 +391,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <details v-if="estChef" class="repli" id="card-ajout-recette">
+  <!-- Onglets : recettes de l'atelier / Privé (Hugo et Lola) -->
+  <div v-if="estPrive" class="onglets-recettes" role="tablist">
+    <button role="tab" :aria-selected="onglet === 'atelier'" :class="{ on: onglet === 'atelier' }" @click="onglet = 'atelier'">{{ atelier === 'patisserie' ? 'Pâtisserie' : 'Boulangerie' }}</button>
+    <button role="tab" :aria-selected="onglet === 'prive'" :class="{ on: onglet === 'prive' }" @click="onglet = 'prive'"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Privé</button>
+  </div>
+
+  <details v-if="peutAjouter && voirAjout" class="repli" id="card-ajout-recette" open>
     <summary><span class="t-ico"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter une recette</span></summary>
     <div class="corps">
       <label>Nom de la recette</label>
@@ -364,6 +406,8 @@ onMounted(() => {
       <div id="choix-moule-ajout"><ChoixMoules v-if="moulesCharges" :moules="moules" :choisi="mouleAjout" @choisir="mouleAjout = $event" /></div>
       <label>Fiche recette (PDF)</label>
       <input id="pdf-recette" ref="champPdfRecette" type="file" accept="application/pdf">
+      <label v-if="estChef && estPrive" class="case-prive"><input v-model="ajoutPrive" type="checkbox"> Recette privée (seulement Hugo et Lola)</label>
+      <p v-else-if="!estChef" class="aide-glisse" style="margin:10px 0 0;">Elle sera rangée dans Privé.</p>
       <button class="primary" id="btn-ajouter-recette" :disabled="ajoutEnCours" @click="ajouterRecette">{{ ajoutEnCours ? 'Enregistrement...' : 'Ajouter la recette' }}</button>
       <div id="msg-recette" :style="{ color: msgRecette.couleur }">{{ msgRecette.texte }}</div>
     </div>
@@ -403,11 +447,16 @@ onMounted(() => {
   </details>
 
   <!-- Roulette : seulement pour le chef, en boulangerie -->
-  <Roulette v-if="estChef && atelier === 'boulangerie' && listePrete" :recettes="toutesRecettes.slice().sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom)))" @voir="ouvrirLigne" />
+ <Roulette v-if="voirRoulette && estChef && atelier === 'boulangerie' && listePrete && onglet === 'atelier'" :recettes="toutesRecettes.slice().sort((a, b) => sansAccent(a.nom).localeCompare(sansAccent(b.nom)))" @voir="ouvrirLigne" />
 
-  <div class="recherche"><input id="recherche" v-model="recherche" type="search" placeholder="Chercher une recette" aria-label="Chercher une recette"></div>
+  <div class="recherche barre-recherche">
+    <input id="recherche" v-model="recherche" type="search" placeholder="Chercher une recette" aria-label="Chercher une recette">
+    <button v-if="peutAjouter" class="btn-plus-menu" aria-label="Plus d'options" :aria-expanded="menuOuvert" @click="menuOuvert = true">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+    </button>
+  </div>
   <div class="compte" id="compte">{{ compte }}</div>
-  <p v-if="estChef && liste.length" class="aide-glisse">Glisse une recette vers la gauche pour la supprimer.</p>
+  <p v-if="estChef && liste.length" class="aide-glisse">Glisse une recette vers la gauche pour {{ estPrive ? 'la ranger dans Privé ou la supprimer' : 'la supprimer' }}.</p>
   <div id="liste-recettes">
     <p v-if="erreurListe" class="empty">Erreur de chargement : {{ erreurListe }}</p>
     <p v-else-if="!listePrete" class="empty">Chargement...</p>
@@ -417,6 +466,7 @@ onMounted(() => {
       <div v-if="titre" class="lettre">{{ titre }}</div>
       <!-- Chef : la ligne glisse vers la gauche au-dessus du bouton rouge « Supprimer » -->
       <div class="ligne-recette" :class="{ glisse: estChef }">
+        <button v-if="estChef && estPrive" class="prive-ligne" tabindex="-1" @click="basculerPrive(r)">{{ r.prive ? 'Remettre' : 'Privé' }}</button>
         <button v-if="estChef" class="sup-ligne" tabindex="-1" @click="supprimerRecette(r.id, r.nom, r.pdf_url || '')">Supprimer</button>
         <div v-if="r.pdf_url || r.calcul" v-glisse="estChef" class="recette" role="button" tabindex="0" @click="ouvrirLigne(r.id)" @keydown="$event.key === 'Enter' && ouvrirLigne(r.id)">
           <div class="nom">{{ r.nom }}<span v-if="mouleDe(r)" class="moule-txt">Moule : {{ mouleDe(r).nom }}</span></div>
@@ -453,11 +503,23 @@ onMounted(() => {
     </div>
     <div id="loupe" :style="{ display: loupe.visible ? 'flex' : 'none' }" @click="fermerLoupe" role="dialog" aria-label="Photo agrandie"><img id="loupe-img" :src="loupe.url || null" alt=""><button @click="fermerLoupe" aria-label="Fermer">✕</button></div>
     <div id="toast-r" role="alert" :style="{ display: toast.visible ? 'block' : 'none', color: toast.couleur }">{{ toast.texte }}</div>
+    <div v-if="menuOuvert" class="voile-menu-rec" role="dialog" aria-modal="true" aria-label="Options des recettes" @click.self="menuOuvert = false">
+      <div class="menu-rec">
+        <button @click="ouvrirAjout">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Ajouter une recette{{ onglet === 'prive' ? ' privée' : '' }}
+        </button>
+        <button v-if="estChef && atelier === 'boulangerie' && onglet === 'atelier'" @click="voirRoulette = !voirRoulette; menuOuvert = false">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg> {{ voirRoulette ? 'Cacher la roulette' : 'Roulette des recettes' }}
+        </button>
+        <button class="annuler-menu" @click="menuOuvert = false">Annuler</button>
+      </div>
+    </div>
     <div id="feuille-sup" :class="{ on: sup.on }" :style="{ display: sup.affiche ? 'flex' : 'none' }" @click.self="fermerSup">
       <div class="f">
         <h2 id="sup-titre" style="margin:0 0 4px; font-family:'Fraunces',serif; font-size:20px;">{{ sup.titre }}</h2>
         <p id="sup-texte" style="margin:0; color:var(--texte-2, #6B5B52); font-size:15px;">{{ sup.texte }}</p>
-        <button class="rouge" @click="confirmerSup">Supprimer</button>
+        <label class="case-sup"><input v-model="sup.coche" type="checkbox"> Oui, je veux supprimer</label>
+        <button class="rouge" :disabled="!sup.coche" @click="confirmerSup">Supprimer</button>
         <button @click="fermerSup">Annuler</button>
       </div>
     </div>
@@ -511,6 +573,25 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: r
 
 /* Message en bas, panneau de suppression, photo agrandie */
 #toast-r { position: fixed; left: 20px; right: 20px; bottom: 24px; z-index: 50; max-width: 660px; margin: 0 auto; text-align: center; font-weight: 600; border-radius: 14px; padding: 12px; display: none; background: var(--surface, #fff); box-shadow: 0 6px 20px rgba(0,0,0,.15); color: var(--rouge-texte, #B00020); }
+.onglets-recettes { display: flex; gap: 8px; margin: 0 0 12px; }
+.onglets-recettes button { flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--bordure, #e0d6cc); background: var(--surface, #fff); color: var(--texte, #241A14); font: 700 15px 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.onglets-recettes button.on { background: var(--sombre, #2A1D17); color: #fff; border-color: transparent; }
+.barre-recherche { display: flex; gap: 8px; align-items: center; }
+.barre-recherche input { flex: 1; min-width: 0; }
+.btn-plus-menu { flex: none; width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--bordure, #e0d6cc); background: var(--surface, #fff); color: var(--texte, #241A14); display: flex; align-items: center; justify-content: center; }
+.btn-plus-menu:active { transform: scale(.96); }
+.voile-menu-rec { position: fixed; inset: 0; z-index: 70; background: rgba(36,26,20,.4); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+.menu-rec { width: 100%; max-width: 480px; background: var(--surface, #fff); border-radius: 22px; padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: monte-menu-rec .28s cubic-bezier(.2,.8,.2,1); }
+.menu-rec button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px; border: none; border-radius: 14px; background: none; color: var(--texte, #241A14); font: 600 17px 'Inter', sans-serif; text-align: left; }
+.menu-rec button:active { background: var(--surface-2, #F6F1EC); }
+.menu-rec .annuler-menu { justify-content: center; color: var(--texte-2, #6B5B52); font-weight: 500; }
+@keyframes monte-menu-rec { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .menu-rec { animation: none; } }
+.case-prive, .case-sup { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; font-size: 16px; font-weight: 600; min-height: 44px; }
+.case-prive input, .case-sup input { width: 22px; height: 22px; flex: none; }
+#feuille-sup button.rouge:disabled { opacity: .4; }
+.ligne-recette .prive-ligne { position: absolute; right: 110px; top: 0; bottom: 0; width: 110px; border: none; background: #5E35B1; color: #fff; font: 700 15px 'Inter', sans-serif; cursor: pointer; }
+.ligne-recette:not(:has(> .recette.tire, > .recette[data-ouvert="1"])) .prive-ligne { visibility: hidden; transition: visibility 0s .25s; }
 #feuille-sup { position: fixed; inset: 0; z-index: 60; background: rgba(36,26,20,.4); display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity .2s; }
 #feuille-sup.on { opacity: 1; }
 #feuille-sup .f { background: var(--surface, #fff); width: 100%; max-width: 700px; border-radius: 24px 24px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom)); transform: translateY(30px); transition: transform .25s; }

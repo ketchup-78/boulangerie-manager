@@ -8,7 +8,7 @@ import { produitDeRecette, ajouterALaFiche } from '@/lib/produits.js';
 // Recettes de l'atelier (rechargées à chaque affichage : une recette ajoutée entre-temps est connue)
 let recettes = [];
 export async function chargerRecettes(atelier) {
-  const { data } = await db().from('recettes').select('id, nom, atelier').eq('atelier', atelier);
+  const { data } = await db().from('recettes').select('id, nom, atelier').eq('atelier', atelier).eq('prive', false);
   recettes = data || [];
   return recettes;
 }
