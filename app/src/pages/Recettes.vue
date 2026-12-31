@@ -26,6 +26,8 @@ const menuOuvert = ref(false);
 const voirAjout = ref(false);
 const voirRoulette = ref(false);
 const ajoutPrive = ref(false);
+const voirMoules = ref(false); const voirCalcul = ref(false);
+function ouvrirCarte(quoi, id) { const v = quoi === 'moules' ? voirMoules : voirCalcul; v.value = !v.value; menuOuvert.value = false; if (v.value) nextTick(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
 function ouvrirAjout() {
   voirAjout.value = true; menuOuvert.value = false;
   nextTick(() => document.getElementById('card-ajout-recette')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -413,7 +415,7 @@ onMounted(() => {
     </div>
   </details>
 
-  <details v-if="estChef" class="repli" id="card-moules" style="display:block;">
+  <details v-if="estChef && voirMoules" class="repli" id="card-moules" style="display:block;" open>
     <summary><span class="t-ico"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10" rx="2"/><path d="M7 9V7h10v2"/></svg>Nos moules <small id="nb-moules" style="font-weight:500;color:var(--texte-2, #6B5B52);font-size:13px;">{{ moules.length ? '\u00a0· ' + moules.length : '' }}</small></span></summary>
     <div class="corps">
       <div class="grille-moules" id="grille-moules">
@@ -438,7 +440,7 @@ onMounted(() => {
     </div>
   </details>
 
-  <details v-show="estChef && listePrete" class="repli" id="card-calcul-chef" style="display:block;">
+  <details v-show="estChef && listePrete && voirCalcul" class="repli" id="card-calcul-chef" style="display:block;" open>
     <summary><span class="t-ico"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Calcul des quantités <small id="etat-calcul" style="font-weight:500;color:var(--texte-2, #6B5B52);font-size:13px;">{{ '\u00a0· ' + prets + ' prête' + (prets > 1 ? 's' : '') + ' sur ' + avecPdf.length }}</small></span></summary>
     <div class="corps">
       <p style="margin:0 0 4px; font-size:15px; color:var(--texte-2, #6B5B52);">Je lis les ingrédients et la méthode de chaque PDF, tu vérifies les quantités, puis tes boulangers tapent « combien de kilos » et tout se recalcule.</p>
@@ -510,6 +512,12 @@ onMounted(() => {
         </button>
         <button v-if="estChef && atelier === 'boulangerie' && onglet === 'atelier'" @click="voirRoulette = !voirRoulette; menuOuvert = false">
           <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 6"/></svg> {{ voirRoulette ? 'Cacher la roulette' : 'Roulette des recettes' }}
+        </button>
+        <button v-if="estChef" @click="ouvrirCarte('moules', 'card-moules')">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10" rx="2"/><path d="M7 9V7h10v2"/></svg> {{ voirMoules ? 'Cacher nos moules' : 'Nos moules' }}
+        </button>
+        <button v-if="estChef && listePrete" @click="ouvrirCarte('calcul', 'card-calcul-chef')">
+          <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg> {{ voirCalcul ? 'Cacher le calcul des quantités' : 'Calcul des quantités' }}
         </button>
         <button class="annuler-menu" @click="menuOuvert = false">Annuler</button>
       </div>
