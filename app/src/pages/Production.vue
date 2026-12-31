@@ -235,7 +235,7 @@ const FICHES_SPECIALES = [
   ],
   // Ajoutés à la main par le chef (en pièces)
   ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] },
-  { titre: 'Jeudi 31 décembre 2026', jours: [
+  { titre: 'Jeudi 31 décembre 2026', note: 'Ouverture de la boutique à 7 h, très calme jusqu’à 8 h 30.', jours: [
     { date: '2026-12-30', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement
     { date: '2026-12-31' }
   ],
@@ -280,7 +280,7 @@ async function ouvrirFicheSpeciale(f) {
     } else lignesEnPlus.push({ nom: a.nom, texte: a.kg ? String(a.kg).replace('.', ',') + ' kg' : a.pieces + ' pièces', detail: 'ajouté à la main' });
   });
   ficheSpe.value = {
-    titre: f.titre,
+    titre: f.titre, note: f.note || '',
     sousTitre: 'Production du ' + dates.map(jourCourt).join(' + ') + ' (la veille : spéciaux seulement)',
     lignes: TOUS_PRODUITS.filter(p => parProduit[p.nom]).map(p => {
       const e = parProduit[p.nom];
@@ -613,6 +613,7 @@ onMounted(() => {
     <template v-if="ficheSpe">
       <h3><Icone e="⭐" /> {{ ficheSpe.titre }}</h3>
       <p style="opacity:.7; font-size:13px; margin-top:0;">{{ ficheSpe.sousTitre }}</p>
+      <p v-if="ficheSpe.note" class="note-spe">{{ ficheSpe.note }}</p>
       <template v-for="l in ficheSpe.lignes" :key="l.nom">
         <div class="ligne-doc"><span>{{ l.nom }}<small class="detail-spe">{{ l.detail }}</small></span><strong>{{ l.texte }}</strong></div>
       </template>
@@ -750,6 +751,7 @@ button.primary:active, button.secondaire:active { transform: scale(0.98); }
 .document .ligne-doc { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--bordure, #f0ebe3); font-size: 14px; }
 .document .ligne-doc:last-child { border-bottom: none; }
 .fiche-spe { border: 2px solid var(--accent, #D81B78); }
+.note-spe { background: var(--jaune-clair, #FFF6DC); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 15px; font-weight: 600; }
 .fiche-spe .ligne-doc { align-items: center; gap: 10px; }
 .fiche-spe .ligne-doc strong { text-align: right; }
 .detail-spe { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
