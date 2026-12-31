@@ -236,7 +236,8 @@ const FICHES_SPECIALES = [
   // Ajoutés à la main par le chef (en pièces)
   ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] },
   { titre: 'Jeudi 31 décembre 2026', jours: [
-    { date: '2026-12-30', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) }   // la veille : les spéciaux seulement
+    { date: '2026-12-30', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement
+    { date: '2026-12-31' }
   ],
   // Spéciaux du 30 faits en tâche mais sans ligne dans la fiche, plus les ajouts du chef
   ajouts: [{ nom: 'Viking de Noël', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 16 }, { nom: 'Seigle figue', pieces: 36 }, { nom: 'Seigle noix', pieces: 20 },
