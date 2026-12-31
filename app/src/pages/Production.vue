@@ -240,7 +240,7 @@ const FICHES_SPECIALES = [
   ],
   // Spéciaux du 30 faits en tâche mais sans ligne dans la fiche, plus les ajouts du chef
   ajouts: [{ nom: 'Viking de Noël', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 16 }, { nom: 'Seigle figue', pieces: 36 }, { nom: 'Seigle noix', pieces: 20 },
-           { nom: 'Bûcheron', kg: 20 }, { nom: 'Breton', kg: 2 }] }
+           { nom: 'Bûcheron', kg: 26 }, { nom: 'Breton', kg: 2 }] }
 ];
 const ficheSpe = ref(null);
 const zoneFicheSpe = ref(null);
