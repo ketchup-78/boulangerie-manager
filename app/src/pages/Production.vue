@@ -235,7 +235,7 @@ const FICHES_SPECIALES = [
   ],
   // Ajoutés à la main par le chef (en pièces)
   ajouts: [{ nom: 'Viking de Noël', pieces: 64 }, { nom: 'Châtaigne figue', pieces: 20 }, { nom: 'Pain du réveillon', pieces: 30 }, { nom: 'Seigle noix', pieces: 46 }, { nom: 'Viennoise', kg: -7 }, { nom: 'Seigle figue', kg: 26 }] },
-  { titre: 'Jeudi 31 décembre 2026', note: 'Ouverture de la boutique à 7 h, très calme jusqu’à 8 h 30.', jours: [
+  { titre: 'Jeudi 31 décembre 2026', note: 'Ouverture de la boutique à 7 h, très calme jusqu’à 8 h 30. Manque de spéciaux en général à 14 h 30 : on peut augmenter un petit peu.', jours: [
     { date: '2026-12-30', sauf: (nom) => ['Baguettes', 'Graines', 'Héritage', 'Graines après-midi', 'Héritage après-midi'].includes(nom) || /^tradition/i.test(nom) },   // la veille : les spéciaux seulement
     { date: '2026-12-31' }
   ],
