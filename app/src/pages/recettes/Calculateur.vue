@@ -6,6 +6,8 @@ import { fmtN, fmtG, nombreSaisi, totalPateG, nomBase, farineG, libPuce, modeSai
 import VignetteMoule from './VignetteMoule.vue';
 import MettreEnTache from './MettreEnTache.vue';
 
+// Quantité hors grammes : pièces, ou l'unité écrite sur la fiche (ex. « c. à café »)
+const affAutre = (q, u) => fmtN(Math.round(q * 10) / 10, 1) + (!u || /^(pi[eè]ces?|u)$/i.test(u) ? ' pièce' + (q >= 2 ? 's' : '') : ' ' + u);
 const props = defineProps({
   r: Object,          // la recette (avec r.calcul)
   moule: Object,      // son moule, ou null
@@ -24,13 +26,13 @@ const kgBase = computed(() => Math.round(m.value.baseG / m.value.gParUnite * 100
 const sousTitre = computed(() => {
   const mm = m.value, base = mm.baseG, k = kgBase.value;
   return (mm.bacs ? fmtN(k, 2) + ' bac' + (k > 1 ? 's' : '') + ' (' + fmtN(base / 1000, 2) + ' kg de pâte)'
-    : mm.pots ? fmtN(k, 2) + ' pot' + (k > 1 ? 's' : '') + ' de ' + mm.gParUnite + ' g (' + fmtG(base) + ')'
+    : mm.pots ? fmtN(k, 2) + ' pot' + (k > 1 ? 's' : '') + ' de ' + mm.potLib + ' (' + fmtG(base) + ')'
     : fmtN(base / 1000, 2) + ' kg de ' + mm.quoi)
     + (mm.secNb ? ' · ' + fmtN(Math.round(mm.secNb * 10) / 10, 1) + ' ' + mm.secNom : '');
 });
 // Pour « Mettre en tâche » : la quantité de la case principale, et les pains/bacs en plus
 const qteTache = computed(() => facteur.value === null ? '' : kgTexte.value.trim());
-const quoiTache = computed(() => m.value.bacs ? 'bacs' : m.value.pots ? m.value.quoi : 'kg de ' + m.value.quoi);
+const quoiTache = computed(() => m.value.bacs ? 'bacs' : m.value.pots ? ((Number(String(qteTache.value).replace(',', '.')) || 0) > 1 ? m.value.quoi : 'pot de ' + m.value.potLib) : 'kg de ' + m.value.quoi);
 const piecesTache = computed(() => facteur.value !== null && m.value.secNb && !m.value.bacs && nbTexte.value.trim() ? nbTexte.value.trim() + ' ' + m.value.secNom : '');
 const ficheEnDonne = computed(() => fmtN(Math.round(m.value.secNb * 10) / 10, 1));
 
@@ -88,7 +90,7 @@ const resultat = computed(() => {
     if (l.unite === 'g') tot += q;
     return {
       nom: l.nom,
-      aff: l.unite === 'g' ? fmtG(q) : fmtN(Math.round(q * 10) / 10, 1) + ' pièce' + (q >= 2 ? 's' : ''),
+      aff: l.unite === 'g' ? fmtG(q) : affAutre(q, l.unite),
       kg: l.unite === 'g' && q >= 1000 ? fmtN(q / 1000, 2) + ' kg' : ''
     };
   });
@@ -111,7 +113,7 @@ const sousPates = computed(() => {
       nom: l.nom, recette: sous.nom, total: fmtN(besoin / 1000, 2) + ' kg',
       lignes: sous.calcul.lignes.map(x => {
         const q = (Number(x.quantite) || 0) * g;
-        return { nom: x.nom, aff: x.unite === 'g' ? fmtG(q) : fmtN(Math.round(q * 10) / 10, 1) + ' pièce' + (q >= 2 ? 's' : ''), kg: x.unite === 'g' && q >= 1000 ? fmtN(q / 1000, 2) + ' kg' : '' };
+        return { nom: x.nom, aff: x.unite === 'g' ? fmtG(q) : affAutre(q, x.unite), kg: x.unite === 'g' && q >= 1000 ? fmtN(q / 1000, 2) + ' kg' : '' };
       })
     };
   }).filter(Boolean);

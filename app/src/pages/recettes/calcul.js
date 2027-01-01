@@ -29,8 +29,8 @@ export const G_PAR_BAC = 7000;
 export const PATE_EN_PLUS = ['seigle'];
 // Recettes qu'on demande directement en kilos de pâte (même s'il y a de la farine dans la fiche)
 export const EN_PATE = ['pain surprise'];
-// Recettes qu'on demande en pots (poids d'un pot en grammes)
-export const EN_POTS = { 'caramel mcdo': 500 };
+// Recettes qu'on demande en pots : 1 pot = la recette telle qu'elle est écrite (taille du pot pour l'affichage)
+export const EN_POTS = { 'caramel mcdo': '500 ml' };
 // Boutons de kilos de farine proposés pour certaines recettes (nom sans accent)
 export const PUCES_RECETTE = { 'tradition': [25, 50, 75, 100], 'bucheron': [6, 10, 12, 14, 18], 'triple alliance': [1, 1.5, 2, 3, 4], 'viennoise': [7, 10], 'pave d’avoine': [1, 2, 3, 4], "pave d'avoine": [1, 2, 3, 4] };
 
@@ -44,7 +44,7 @@ export function modeSaisie(r) {
   }
   const pot = EN_POTS[sansAccent(r.nom).trim()];
   if (pot) {
-    return { bacs: false, pots: true, quoi: 'pots de ' + pot + ' g', question: 'Combien de pots de ' + pot + ' g ?', unite: 'pots', gParUnite: pot, baseG: totalPateG(c), puces: [1, 2, 3, 4, 6, 10], secNb: 0, secNom: 'pains' };
+    return { bacs: false, pots: true, potLib: pot, quoi: 'pots de ' + pot, question: 'Combien de pots de ' + pot + ' ?', unite: 'pots', gParUnite: totalPateG(c), baseG: totalPateG(c), puces: [1, 2, 3, 4], secNb: 0, secNom: 'pains' };
   }
   const pateEnPlus = PATE_EN_PLUS.includes(sansAccent(r.nom).trim());
   const f = EN_PATE.includes(sansAccent(r.nom).trim()) ? 0 : farineG(c), tradi = /^tradition$/.test(sansAccent(r.nom).trim());
