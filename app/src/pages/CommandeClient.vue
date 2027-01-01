@@ -14,6 +14,12 @@ const estCasino = props.boutique === 'casino';
 // Même client que db() de base.js, mais sans importer base.js (ses styles communs changeraient cette page)
 // eslint-disable-next-line no-undef
 const db = () => supabaseClient;
+// Vœux de nouvelle année : une fois par téléphone, jusqu'au 15 janvier 2027
+const CLE_VOEUX = 'bm_voeux_2027';
+const jourIci = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+const voeuxVus = ref((() => { try { return localStorage.getItem(CLE_VOEUX) === '1'; } catch (e) { return false; } })());
+const voirVoeux = computed(() => !voeuxVus.value && jourIci >= '2027-01-01' && jourIci <= '2027-01-15');
+function fermerVoeux() { voeuxVus.value = true; try { localStorage.setItem(CLE_VOEUX, '1'); } catch (e) { /* rien */ } }
 const rpc = (nom, args) => db().rpc(props.boutique + '_' + nom, args);
 
 // Casino : créneaux à la demi-heure ; après 8h c'est une demande à valider et seuls certains pains sont proposés
@@ -502,6 +508,21 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
     <button class="btn" :disabled="envoi || total === 0 || !!jourClos" @click="validerCommande">{{ texteBouton }}</button>
   </div>
   <Teleport to="body">
+    <div v-if="voirVoeux && ecran === 'boutique' && !popupLimite" class="fond-popup" @click.self="fermerVoeux">
+      <div class="popup-limite popup-voeux" role="dialog" aria-modal="true" aria-labelledby="titre-voeux">
+        <svg class="etoiles" viewBox="0 0 120 40" aria-hidden="true">
+          <path d="M60 4l3.2 9.8L73 17l-9.8 3.2L60 30l-3.2-9.8L47 17l9.8-3.2z" fill="#C9A24A"/>
+          <path d="M30 14l1.8 5.2L37 21l-5.2 1.8L30 28l-1.8-5.2L23 21l5.2-1.8z" fill="#E0BE6A" opacity=".8"/>
+          <path d="M90 10l1.8 5.2L97 17l-5.2 1.8L90 24l-1.8-5.2L83 17l5.2-1.8z" fill="#E0BE6A" opacity=".8"/>
+          <circle cx="14" cy="26" r="2" fill="#D81B7B" opacity=".6"/><circle cx="106" cy="28" r="2" fill="#D81B7B" opacity=".6"/>
+        </svg>
+        <p class="annee">2027</p>
+        <h3 id="titre-voeux">Bonne année !</h3>
+        <p>Toute l'équipe de la Pâtisserie Daniel Desauw vous remercie pour votre confiance et vous souhaite une très belle année 2027, pleine de bonheur, de santé… et de bon pain.</p>
+        <p class="signature">Hugo et toute l'équipe</p>
+        <button class="btn" @click="fermerVoeux">Merci, à vous aussi !</button>
+      </div>
+    </div>
     <div v-if="popupLimite && ecran === 'boutique'" class="fond-popup" @click.self="popupLimite = null">
       <div class="popup-limite" role="dialog" aria-modal="true" aria-labelledby="titre-popup-limite">
         <h3 id="titre-popup-limite">Commandes du {{ jourLongTexte(popupLimite.date_retrait) }}</h3>
@@ -616,6 +637,11 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .popup-compte { text-align: center; margin: 0 0 18px; padding: 14px; border-radius: 16px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #A8135E); font: 700 28px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 .popup-limite .btn { width: 100%; }
 .popup-limite .plus-tard { display: block; width: 100%; min-height: 48px; margin-top: 6px; border: none; background: none; color: var(--texte-2, #6B5B52); font: 600 15px 'Inter', sans-serif; cursor: pointer; }
+.popup-voeux { text-align: center; }
+.popup-voeux .etoiles { display: block; width: 120px; height: 40px; margin: 0 auto 4px; }
+.popup-voeux .annee { margin: 0; font: 600 44px/1 'Fraunces', serif; letter-spacing: -0.02em; color: #B8902F; }
+.popup-voeux h3 { font-size: 26px; margin: 6px 0 12px; }
+.popup-voeux .signature { font-family: 'Fraunces', serif; font-style: italic; color: var(--texte, #241A14); margin-bottom: 18px; }
 @keyframes monte { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .popup-limite { animation: none; } }
 </style>
