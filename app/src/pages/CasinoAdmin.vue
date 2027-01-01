@@ -42,6 +42,19 @@ async function chargerProduits() {
   if (error) { erreurListe.value = error.message; etatListe.value = 'erreur'; return; }
   produits.value = data || [];
   etatListe.value = 'ok';
+  const r = await db().from('sections_boutique').select('section, masquee').eq('boutique', 'casino');
+  sectionsMasquees.value = (r.data || []).filter(x => x.masquee).map(x => x.section);
+}
+
+// Onglets saisonniers : les afficher ou non chez le client, sans toucher aux produits
+const sectionsMasquees = ref([]);
+const sectionsPresentes = computed(() => Object.keys(SECTIONS).filter(cle => produits.value.some(p => p.section === cle)));
+async function basculerSection(cle) {
+  const masquee = !sectionsMasquees.value.includes(cle);
+  const { error } = await db().from('sections_boutique').upsert({ boutique: 'casino', section: cle, masquee }, { onConflict: 'boutique,section' });
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  sectionsMasquees.value = masquee ? [...sectionsMasquees.value, cle] : sectionsMasquees.value.filter(x => x !== cle);
+  toastOk(masquee ? 'Onglet « ' + SECTIONS[cle] + ' » caché chez le client.' : 'Onglet « ' + SECTIONS[cle] + ' » visible chez le client.');
 }
 
 // Formulaire (ajout ou modification)
@@ -359,6 +372,13 @@ onMounted(() => {
 
     <div class="card reserve-chef">
       <h2>Produits de sa boutique</h2>
+      <div v-if="sectionsPresentes.length" class="onglets-saison">
+        <p class="aide-onglets">Onglets affichés chez le client (les produits ne sont pas supprimés) :</p>
+        <label v-for="cle in sectionsPresentes" :key="cle" class="ligne-onglet">
+          <span><b>{{ SECTIONS[cle] }}</b><small>{{ sectionsMasquees.includes(cle) ? 'Caché chez le client' : 'Visible chez le client' }}</small></span>
+          <input type="checkbox" role="switch" class="interrupteur" :checked="!sectionsMasquees.includes(cle)" @change="basculerSection(cle)">
+        </label>
+      </div>
       <div id="liste">
         <p v-if="etatListe === 'chargement'" class="empty">Chargement…</p>
         <p v-else-if="etatListe === 'erreur'" class="empty">Erreur : {{ erreurListe }}</p>
@@ -427,6 +447,16 @@ button.primary:disabled { opacity: .5; }
 .prod .actions button { border: none; background: var(--surface-2, #f1e9da); padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .prod .actions button.danger { background: var(--rouge-clair, #fbe9ec); color: var(--danger); }
 .prod.cache { opacity: .5; }
+.onglets-saison { margin: 0 0 8px; }
+.aide-onglets { font-size: 13px; color: var(--texte-2, #6B5B52); margin: 0 0 6px; }
+.ligne-onglet { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--surface-2, #F6F1EC); cursor: pointer; }
+.ligne-onglet span { display: flex; flex-direction: column; }
+.ligne-onglet small { font-size: 13px; color: var(--texte-2, #6B5B52); }
+.interrupteur { appearance: none; -webkit-appearance: none; flex: none; width: 51px !important; height: 31px !important; min-width: 51px; padding: 0; border: none; border-radius: 999px; background: #D5CCC4; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.interrupteur::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.interrupteur:checked { background: #34A853; }
+.interrupteur:checked::after { transform: translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .interrupteur, .interrupteur::after { transition: none; } }
 .choix-admin { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
 .choix-admin span { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #8C1250); }
 .empty { opacity: .5; }

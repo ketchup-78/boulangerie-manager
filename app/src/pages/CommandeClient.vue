@@ -156,17 +156,36 @@ const ICONES_INFO = { info: 'ℹ️', ouvert: '✅' }; // « fermé » n'a pas d
 
 // ---------- Produits et quantités ----------
 async function chargerProduits() {
-  const { data, error } = await db().from('produits_' + props.boutique).select('*')
-    .eq('actif', true).order('ordre', { ascending: true }).order('nom', { ascending: true });
+  const [{ data, error }, sec, hab] = await Promise.all([
+    db().from('produits_' + props.boutique).select('*').eq('actif', true).order('ordre', { ascending: true }).order('nom', { ascending: true }),
+    db().from('sections_boutique').select('section, masquee').eq('boutique', props.boutique).then(r => r, () => ({ data: [] })),
+    rpc('mes_habitudes', { p_code: code }).then(r => r, () => ({ data: [] })),
+  ]);
   if (error) { etatProduits.value = 'erreur'; return; }
+  // Sections saisonnières masquées par la boulangerie : leurs produits ne s'affichent pas (sans être supprimés)
+  const masquees = (sec.data || []).filter(x => x.masquee).map(x => x.section);
+  // Nombre de jours où chaque produit a été commandé ces 60 derniers jours
+  habitudes.value = Object.fromEntries((hab.data || []).map(h => [sansAccentC(h.produit), Number(h.jours) || 0]));
   // Les produits saisonniers passent en premier, dans l'ordre des sections
   const rang = (p) => { const r = ORDRE_SECTIONS.indexOf(p.section); return r < 0 ? 99 : r; };
-  produits.value = (data || []).slice().sort((a, b) => rang(a) - rang(b));
+  produits.value = (data || []).filter(p => !masquees.includes(p.section)).sort((a, b) => rang(a) - rang(b));
   quantites.value = produits.value.map(() => 0);
   etatProduits.value = 'pret';
 }
 
-// Sections affichées : les saisons (s'il y a des produits), puis le reste
+// Produits habituels : ceux qu'il commande le plus souvent, affichés tout en haut
+const habitudes = ref({});
+const sansAccentC = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// Score d'un produit : jours de commande du produit, et pour une carte à choix, de tous ses choix (et de l'ancien nom)
+function scoreDe(i) {
+  const p = produits.value[i];
+  if (!p.groupe) return habitudes.value[sansAccentC(p.nom)] || 0;
+  let s = habitudes.value[sansAccentC(p.groupe)] || 0;
+  produits.value.forEach(x => { if (x.groupe === p.groupe) s += habitudes.value[sansAccentC(x.nom)] || 0; });
+  return s;
+}
+
+// Sections affichées : ses habituels, les saisons (s'il y a des produits), puis le reste
 const ORDRE_SECTIONS = ['fetes', 'epiphanie'];
 const TITRES_SECTIONS = { fetes: 'Fêtes de fin d\'année', epiphanie: 'Épiphanie' };
 const sections = computed(() => {
@@ -174,8 +193,16 @@ const sections = computed(() => {
   const saisons = ORDRE_SECTIONS
     .map(cle => ({ cle, titre: TITRES_SECTIONS[cle], indices: idx.filter(i => produits.value[i].section === cle) }))
     .filter(sec => sec.indices.length);
-  const reste = idx.filter(i => !ORDRE_SECTIONS.includes(produits.value[i].section));
-  return [...saisons, { cle: 'tous', titre: saisons.length ? 'Tous les jours' : 'Nos produits', indices: reste }];
+  let reste = idx.filter(i => !ORDRE_SECTIONS.includes(produits.value[i].section));
+  // Habituels : commandés au moins 3 jours et au moins 20 % aussi souvent que son produit le plus commandé
+  const scores = Object.fromEntries(reste.map(i => [i, scoreDe(i)]));
+  const max = Math.max(0, ...Object.values(scores));
+  const seuil = Math.max(3, max * 0.2);
+  const habituels = reste.filter(i => scores[i] >= seuil).sort((a, b) => scores[b] - scores[a] || a - b);
+  if (habituels.length) reste = reste.filter(i => scores[i] < seuil);
+  const debut = habituels.length ? [{ cle: 'habituels', titre: 'Vos produits habituels', indices: habituels }] : [];
+  const fin = (reste.length || !habituels.length) ? [{ cle: 'tous', titre: habituels.length ? 'Autres produits' : (saisons.length ? 'Tous les jours' : 'Nos produits'), indices: reste }] : [];
+  return [...debut, ...saisons, ...fin];
 });
 // Cartes d'une section : un produit seul, ou une carte commune pour les produits d'un même groupe
 // (ex. « Galettes des rois » avec les tailles 4 pers et 6 pers, chacune avec sa quantité)
@@ -385,7 +412,7 @@ onUnmounted(() => { document.removeEventListener('keydown', toucheEntree); clear
     </div>
 
     <!-- Chaque section est une ligne qui se déplie ; les produits du quotidien sont ouverts d'office -->
-    <details v-for="(sec, k) in sections" :key="sec.cle" class="section-produits" :open="sec.cle === 'tous'" :style="k === 0 ? 'margin-top:0;' : ''">
+    <details v-for="(sec, k) in sections" :key="sec.cle" class="section-produits" :open="sec.cle === 'tous' || sec.cle === 'habituels'" :style="k === 0 ? 'margin-top:0;' : ''">
       <summary :class="{ 'titre-saison': sec.cle !== 'tous', ['titre-' + sec.cle]: true }">
         <span class="nom-section">{{ sec.titre }}</span>
         <span class="compte-section">{{ choisisDans(sec) ? choisisDans(sec) + ' choisi' + (choisisDans(sec) > 1 ? 's' : '') : sec.indices.length + ' produit' + (sec.indices.length > 1 ? 's' : '') }}</span>
@@ -596,6 +623,7 @@ h2 { font-family: 'Fraunces', serif; font-size: 20px; margin: 26px 0 12px; }
 .bandeau-info.ouvert { background: var(--vert-clair, #DFF3E4); color: var(--vert-texte, #14602F); }
 .bandeau-info.ferme { background: var(--rouge-clair, #FDE3E3); color: var(--rouge-texte, #9B1C1C); }
 /* Sections saisonnières : fin d'année (flocon), Épiphanie (couronne) */
+.titre-habituels::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/%3E%3C/svg%3E") center / contain no-repeat; }
 .titre-saison { color: var(--accent-texte, #A8135E); }
 .titre-saison::before { content: ''; width: 22px; height: 22px; flex: none; background: currentColor; }
 .titre-fetes::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5'/%3E%3C/svg%3E") center / contain no-repeat; }
