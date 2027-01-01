@@ -2,7 +2,7 @@
 <script setup>
 import { demanderConfirmation, avertir, champManquant, toastOk } from '@/lib/notif.js';
 import { unSeulAppui } from '@/lib/unSeulAppui.js';
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { db, dateLocale } from '@/lib/base.js';
 import Icone from '@/components/Icone.vue';
 import ProduitsNonFournis from './casino/ProduitsNonFournis.vue';
@@ -167,6 +167,45 @@ const enregistrerProduit = unSeulAppui(async function() {
   enCours.value = false;
 });
 
+// Liste de l'admin : une seule ligne par carte à plusieurs choix (« Punchy » au lieu de Punchy / Punchy tranché /
+// Punchy non tranché). L'ancienne fiche masquée, remplacée par les choix, n'est plus affichée.
+const lignesAdmin = computed(() => {
+  const groupes = new Set(produits.value.filter(p => p.groupe).map(p => p.groupe));
+  const vus = {}; const out = [];
+  produits.value.forEach((p, i) => {
+    if (p.groupe) {
+      if (!vus[p.groupe]) { vus[p.groupe] = { cle: 'g' + p.groupe, groupe: p.groupe, indices: [] }; out.push(vus[p.groupe]); }
+      vus[p.groupe].indices.push(i);
+    } else if (!(p.actif === false && groupes.has(p.nom))) out.push({ cle: p.id, i });
+  });
+  out.forEach(l => {
+    if (!l.groupe) return;
+    const actives = l.indices.filter(i => produits.value[i].actif !== false);
+    l.actif = actives.length > 0;
+    l.i = (actives.length ? actives : l.indices)[0];
+    l.choix = (actives.length ? actives : l.indices).map(i => produits.value[i].variante).filter(Boolean)
+      .sort((x, y) => (TAILLES.indexOf(x) + 1 || 99) - (TAILLES.indexOf(y) + 1 || 99));
+  });
+  return out;
+});
+
+async function basculerGroupe(l) {
+  const ids = l.indices.filter(i => (produits.value[i].actif !== false) === l.actif).map(i => produits.value[i].id);
+  const { error } = await db().from('produits_casino').update({ actif: !l.actif }).in('id', ids);
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  chargerProduits();
+}
+
+async function supprimerGroupe(l) {
+  if (!(await demanderConfirmation('Supprimer « ' + l.groupe + ' » (tous ses choix) de la boutique ? (Ses anciennes commandes restent sur la facture.)'))) return;
+  const ids = l.indices.map(i => produits.value[i].id);
+  const ancienne = produits.value.find(p => !p.groupe && p.nom === l.groupe && p.actif === false);
+  if (ancienne) ids.push(ancienne.id);
+  const { error } = await db().from('produits_casino').delete().in('id', ids);
+  if (error) { avertir('Erreur : ' + error.message); return; }
+  chargerProduits();
+}
+
 async function basculerActif(i) {
   const p = produits.value[i];
   const { error } = await db().from('produits_casino').update({ actif: !p.actif }).eq('id', p.id);
@@ -325,7 +364,24 @@ onMounted(() => {
         <p v-else-if="etatListe === 'erreur'" class="empty">Erreur : {{ erreurListe }}</p>
         <p v-else-if="!produits.length" class="empty">Aucun produit pour l'instant.</p>
         <template v-else>
-          <div v-for="(p, i) in produits" :key="p.id" class="prod" :class="{ cache: !p.actif }">
+          <template v-for="l in lignesAdmin" :key="l.cle">
+          <div v-if="l.groupe" class="prod" :class="{ cache: !l.actif }">
+            <div class="vignette">
+              <img v-if="produits[l.i].photo_url" loading="lazy" decoding="async" :src="produits[l.i].photo_url" alt="" :style="{ objectPosition: (produits[l.i].photo_x ?? 50) + '% ' + (produits[l.i].photo_y ?? 50) + '%' }">
+              <Icone v-else e="🥖" />
+            </div>
+            <div class="infos">
+              <div class="nom">{{ l.groupe }}<span v-if="produits[l.i].section" class="badge-fetes">{{ SECTIONS[produits[l.i].section] }}</span><template v-if="!l.actif">{{ ' ' }}<small>(masqué)</small></template></div>
+              <div class="choix-admin"><span v-for="c in l.choix" :key="c">{{ c }}</span></div>
+              <div class="desc">{{ produits[l.i].description || 'Pas de descriptif' }}<template v-if="produits[l.i].quantite_max">{{ ' · ' }}<b>Max {{ produits[l.i].quantite_max }} par créneau</b></template><template v-if="produits[l.i].delai_jours">{{ ' · ' }}<b>{{ produits[l.i].delai_jours }} jours avant</b></template><template v-if="produits[l.i].dispo_debut">{{ ' · ' }}<b>dès le {{ produits[l.i].dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
+              <div class="actions">
+                <button @click="modifier(l.i)"><Icone e="✏️" /> Modifier</button>
+                <button @click="basculerGroupe(l)"><template v-if="l.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
+                <button class="danger" aria-label="Supprimer" @click="supprimerGroupe(l)"><Icone e="🗑️" /></button>
+              </div>
+            </div>
+          </div>
+          <template v-else><div v-for="p in [produits[l.i]]" :key="p.id" class="prod" :class="{ cache: !p.actif }">
             <div class="vignette">
               <img v-if="p.photo_url" loading="lazy" decoding="async" :src="p.photo_url" alt="" :style="{ objectPosition: (p.photo_x ?? 50) + '% ' + (p.photo_y ?? 50) + '%' }">
               <Icone v-else e="🥖" />
@@ -334,12 +390,13 @@ onMounted(() => {
               <div class="nom">{{ p.nom }}<span v-if="p.section" class="badge-fetes">{{ SECTIONS[p.section] }}</span><template v-if="!p.actif">{{ ' ' }}<small>(masqué)</small></template></div>
               <div class="desc">{{ p.description || 'Pas de descriptif' }}<template v-if="p.quantite_max">{{ ' · ' }}<b>Max {{ p.quantite_max }} par créneau</b></template><template v-if="p.delai_jours">{{ ' · ' }}<b>{{ p.delai_jours }} jours avant</b></template><template v-if="p.groupe">{{ ' · ' }}<b>{{ p.variante }} (carte « {{ p.groupe }} »)</b></template><template v-if="p.dispo_debut">{{ ' · ' }}<b>dès le {{ p.dispo_debut.split('-').reverse().slice(0, 2).join('/') }}</b></template></div>
               <div class="actions">
-                <button @click="modifier(i)"><Icone e="✏️" /> Modifier</button>
-                <button @click="basculerActif(i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
-                <button class="danger" @click="supprimer(i)"><Icone e="🗑️" /></button>
+                <button @click="modifier(l.i)"><Icone e="✏️" /> Modifier</button>
+                <button @click="basculerActif(l.i)"><template v-if="p.actif"><Icone e="🙈" /> Masquer</template><template v-else><Icone e="👁️" /> Afficher</template></button>
+                <button class="danger" aria-label="Supprimer" @click="supprimer(l.i)"><Icone e="🗑️" /></button>
               </div>
             </div>
-          </div>
+          </div></template>
+          </template>
         </template>
       </div>
     </div>
@@ -370,6 +427,8 @@ button.primary:disabled { opacity: .5; }
 .prod .actions button { border: none; background: var(--surface-2, #f1e9da); padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .prod .actions button.danger { background: var(--rouge-clair, #fbe9ec); color: var(--danger); }
 .prod.cache { opacity: .5; }
+.choix-admin { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.choix-admin span { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--rose-clair, #FBE4F0); color: var(--accent-texte, #8C1250); }
 .empty { opacity: .5; }
 /* Demandes de retrait (après 8h) */
 .demande { border-top: 1px solid var(--bordure, #f0ebe3); padding: 14px 0; }
